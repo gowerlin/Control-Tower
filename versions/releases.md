@@ -1,21 +1,161 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.4.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.4.0**（2026-11-28）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 69 版（v2.1.1 ～ v5.14.3）請看[演進史](./evolution)。
+目前版本 **v6.5.0**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 70 版（v2.1.1 ～ v5.14.4）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.5.0 <small>2026-11-30</small> {#v6-5-0}
+
+
+> **正式版：Antigravity CLI（`agy`）可以當 Worker，也可以當塔台。** Better Agent Terminal（BAT）工作區的預設 agent 設成 Antigravity CLI 時，塔台照原本的派工命令派工，
+> BAT 以 `agy … -i "/ct-exec T####"` 開 Worker 分頁，Worker 照 `ct-exec` 執行、回報、通知塔台；在 Antigravity CLI 分頁輸入 `/control-tower`，agy 就是塔台，
+> 暫停時可用 agy 自己的選單 `ask_question`。CT 內部的 runtime 名稱是 `antigravity`，agy 端的 CT 裝在 `~/.gemini/config/skills/`。
+> **同時修正**：在 Claude Code 底下啟動的 Codex 或 agy 會把父程序的 Claude session id 寫進工單；現在先判定自己是哪個 runtime、只讀那個 runtime 的變數，Codex 也開始寫自己的 session id。
+> 本版由 `6.5.0-pre.1`、`6.5.0-pre.2` 兩個預覽版定稿，並依實機驗收補上幾處寫法（見下方〈本版內容〉最後一點）。
+> 已在 BAT 0.8.1-pre.7 與 0.8.1-pre.8 上實機驗證（見下方〈實機驗證〉），〈已知未驗〉依結果改寫。
+> **需要的 BAT**：agy Worker 與 agy 塔台要 BAT ≥ 0.8.1-pre.7；從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8。只用 Claude Code、Codex 的話 BAT 需求不變：
+> 契約 v2 的最低 BAT 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，複選畫面仍是 `0.8.0-pre.8`，推薦標記與放棄控制項仍是 `0.8.0-pre.4`，契約 v2 以外的功能仍是 `>= 0.7.0-pre.7`。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變；agy 塔台寫的狀態檔欄位與值和其他塔台相同。
+> **plugin**：正式版 6.5.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.0），只有 Claude Code 與 Codex 的 plugin；agy 沒有 plugin 版 CT，用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.5.0`（Latest）；6.4.0 成為上一個穩定版，Release `ct-v6.4.0` 仍可下載。
+> 方法論契約仍 `ct-methodology-adapter/v1`（`runtimes` 多一個值 `antigravity`，相加）；內建 `bmad.yaml` 0.2.2（支援 agy）、`ct-adapter-pstack` 0.2.6（不支援 agy）。
+
+### 升級說明
+
+**從 `6.4.0` 升級**：只換 skill 檔案，不需要遷移。
+
+- **Claude Code、Codex 端**：照舊換 `~/.claude/skills/`、`~/.codex/skills/` 裡的 8 個 skill（8 個 `SKILL.md` 版本註解都變了；規則有改的是 `control-tower`、`ct-exec`、
+  `ct-help`、`ct-insights`，其餘 4 個只改版號）。只用 Claude Code 的人行為沒有差別；用 Codex 的人，工單的 `session_ids` 從 `unavailable` 變成 Codex 自己的 session id，
+  Codex 塔台開工條目的 session id 也從「session id 未知」變成自己的 id。
+- **要用 agy 時，另裝第三份**：把 8 個 skill 整組裝到 `~/.gemini/config/skills/`（同一層，skill 互相以 `../control-tower/…` 參照）。
+  不要裝到 `~/.agents/skills/`：Codex 也讀那裡，已在 `~/.codex/skills/` 裝了 CT 的話 Codex 會看到兩份。三端是各自獨立的安裝，請分別確認版號。
+- **agy 不讀 `CLAUDE.md`**：你放在使用者層 `CLAUDE.md` 的規則對 agy 不生效。需要的話自己放到 `~/.gemini/GEMINI.md`（CT 不代寫；例如「寫進檔案的時間值取自系統」這類提示）。
+  CT 自己需要的「時間值取自系統」已寫在 `ct-exec` 裡。
+- **BAT 版本**：
+  - agy Worker 與 agy 塔台要 BAT ≥ 0.8.1-pre.7。塔台不比較版號：看 BAT 的回傳有沒有 `agentSessionId` 鍵，沒有就不派 agy Worker
+  - 從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問。
+    在那之前請讓塔台派工（helper 派工在 0.8.1-pre.7 已驗證）
+  - BAT ≥ 0.8.1-pre.8 起，面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台派工相同：工作區只有一個已宣告的塔台時綁定那個塔台（會通知、塔台收單時查得到、可以由塔台關分頁）；
+    沒有塔台或有多個塔台時是「受限 Worker」（不通知，給你一行手動訊息）。面板不設 `CT_MODE`，Worker 照 ask 處理（通知不帶 `--submit`）
+  - 🔴 BAT 不支援 agy 塔台時，**不要在 yolo 下用 agy 當塔台**：BAT 看不出 agy 在等你回答，Worker 通知送來的 Enter 會答掉 agy 的權限詢問。塔台開工時會印一行提醒
+- **開 agy 塔台**：BAT ≥ 0.8.1-pre.7 用新分頁選單「以塔台開啟 Antigravity」（啟動 `agy -i /control-tower`），或手動開一個 Antigravity CLI 分頁輸入 `/control-tower`。
+- **Windows**：agy Worker 的分頁建議用 pwsh 7 或 Git Bash。Windows PowerShell 5.1 傳給原生程式的參數不會跳脫雙引號，BAT 帶的信任參數會被拆壞（未實測）。
+- **有 Workflow 授權工單的塔台**：派工的 `--agent` 改成 `claude-cli`（Workflow 只有 Claude Code 有；`default` 可能解析成 Codex 或 agy）。
+- 新規則從換版後新開的 session 起生效；已開著的 session 仍照舊版規則。
+- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.0（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）；要用 agy 另用 zip 裝第三份。
+
+**從 `6.5.0-pre.1` 或 `6.5.0-pre.2` 升級**：換 skill 檔案即可，不需要遷移；狀態檔與既有待決不用改，`ct_version` 在下一次寫入時自動變成 `"6.5.0"`。三端（含 agy）各換一次。
+
+- 從 `6.5.0-pre.2`：多了實機驗收後補的寫法——派 agy Worker 時派工摘要寫明 BAT 只信任這次的工作目錄、yolo agy Worker 的權限提醒、`hooks:` 與 `agentSessionId` 只在開工回合判讀、
+  BAT 版號、agy 塔台的多選改開 `ask_question`（有能力行時）、Windows 建議 pwsh 7 或 Git Bash、受限 Worker 與面板「▶ 執行」的說明、宣告被拒時面板 `分頁標題` 的值；其餘只有版號、預覽標示與文件（「6.5.0-pre.N 起」之類的版本標示改寫成 6.5.0）
+- 從 `6.5.0-pre.1`：另加 agy 當塔台的全部規則（見下方〈本版內容〉）
+
+### 本版內容（兩個預覽版合併整理）
+
+- **agy 當 Worker**（`auto-session.md` § Antigravity CLI Worker，唯一權威）：
+  - 派工命令不變（`--agent default --skill ct-exec --workorder …`）；BAT 依序組成 `agy`、信任參數 `--settings {"trustedWorkspaces":["<工作目錄>"]}`（只放命令列、不存檔）、
+    你的自訂參數、`-i "/ct-exec T####"`
+  - 支援判斷：BAT 的 MCP 回傳有 `agentSessionId` 鍵＝支援 agy Worker；沒有＝舊 BAT，不派。不看 `--set-role` 的 exit code（BAT 不認得的 `--agent` 值一律 exit `0`）
+  - 派給 agy Worker 時，派工摘要寫一句「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」；派 yolo 的 agy Worker 時再提醒一句「agy 的權限詢問不會自動通過」
+  - agy 的自訂參數不要放 `--settings`（放了 BAT 就不帶信任參數，新資料夾會跳信任對話框）；yolo 下 BAT 不自動加 `--dangerously-skip-permissions`，要不要加由你決定。
+    Worker 停下等你時，塔台只告訴你是哪個分頁，不代按、不重派
+  - 啟動確認：agy `>= 1.4.0` 送 OSC 7501，判讀和 Codex 相同；worktree 隔離派工也支援
+  - 只在開工回合判讀 `hooks:` 與 `agentSessionId`：agy 的 SessionStart 在第一則訊息時才跑，之前讀到的 `null`／`none (agy-plugin-missing)` 不算數
+  - 非 BAT 路徑：`CT_AGENT_CMD=agy`，寫法 `agy -i "/ct-exec T####"`
+- **agy 當塔台**（`auto-session.md` § Antigravity CLI 塔台 是總覽）：
+  - 開工宣告 `--set-role tower --bat-contract 2 --mode <m> --agent antigravity`（BAT 把分頁標題設成 `Antigravity CLI · Tower`）；`hooks:` 行認得 BAT 的三種 agy 值，其他值當成 BAT 不支援、印一行不擋啟動
+  - 暫停時的選單：只有開工輸出有 `  agent-menu: ok` 才開 agy 的 `ask_question`，沒有就用文字範本；面板的 `BAT 契約` 後面寫「（選單：可用）」或「（選單：文字範本）」
+  - 多選題：有能力行時同樣用 `ask_question` 的多選（不加放棄項，題尾提示在「其他」輸入「放棄」；回傳對不到選項標籤時當自由回答重新對齊），沒有能力行時用文字範本
+  - Esc：agy 的選單被關掉時回合不會結束，模型收到 `A1: User Skipped`；塔台把它當成 Esc：不做決定、不重開、不改用文字追問，簡短結束回合，之後在待辦分頁或終端回答即可
+  - 塔台之間的訊息：agy 沒有跨 session 訊息，回覆寫成 `_reply-*.md` 請你轉交（和 Codex 塔台相同）；Claude Code 塔台要送給 agy 塔台時也走轉交。CT 不要求 `/rename`
+  - 啟動面板不印「用 BAT『以塔台開啟 Claude』開塔台」那行；Workflow 與 `*insights sessions`／`*insights tools` 對 agy 不適用
+- **session id 先判定 runtime**（`ct-exec` § Phase 4 › Session id，唯一權威；塔台端 `memory-protocol.md` § 塔台 session id 引用）：Worker 與塔台都先依手上的工具判定 runtime，
+  只讀那個 runtime 的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`）；讀不到寫 `unavailable`，不改讀別家的。
+  收單補記先讀 BAT 的 `agentSessionId`（`null` 跳過），沒有這個鍵才讀 `claudeSessionId`
+- **安裝位置與寫入禁區**（`data-layer-architecture.md`）：agy 端裝 `~/.gemini/config/skills/`、備份放 `~/.gemini/config/skill-backups/`；Layer 1 寫入禁區加 agy 的 skill 目錄與 `~/.agents/skills/`
+- **方法論**：`runtimes` 多一個值 `antigravity`；負責某一層的 adapter 沒列 Worker 的 runtime 時，塔台不派、Worker 端該層退成自由文字。內建 `bmad` 支援 agy（`/{workflow}`、
+  偵測 `~/.gemini/config/skills/bmad-guide/`）；pstack 不支援，pstack 負責某一層的工單不派給 agy
+- **`ct-exec`**：「寫進檔案、commit、回報的時間值一律以指令取得系統時間」三種 runtime 都適用；工單內不用 agy 的 `/learn`、`/swarm`、`run_workflow`，`invoke_subagent` 只能唯讀並記錄
+- **實機驗收後補的寫法**（本版新加，規則方向不變）：BAT 版號；派工摘要的信任一句（`methodology-adapters.md` 的同一點改成引用這裡）；yolo agy Worker 的權限提醒；
+  只在開工回合判讀；agy 塔台的多選放寬；Windows 建議 pwsh 7 或 Git Bash；ct-help 寫明 agy 塔台的開法與 BAT 版號。
+  BAT 0.8.1-pre.8 重跑後再補：受限 Worker 與面板「▶ 執行」開的 Worker 分頁（和塔台派工一致）的說明、宣告被拒時面板 `分頁標題` 的值
+
+完整的條文改動逐項列在 CHANGELOG 的 `[6.5.0-pre.1]`、`[6.5.0-pre.2]`（預發行版的段落不在本頁）。
+
+### Changed
+
+- 版號 `6.5.0`：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.0 列）、`methodology-adapters.md` 版本歷史（契約不變）、
+  `bmad.yaml` 版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 版號 6.5.0（`adapter_version` 仍 0.2.6）
+- 預覽標示改成正式版：`memory-protocol.md` 範例的 `ct_version`、§ 契約 v2 欄位 開頭的引入說明；各檔「6.5.0-pre.1 起」「6.5.0-pre.2+」等版本標示改寫成 6.5.0（只改版本標示）；
+  `ct-adapter-pstack` 的說明
+- 規範補充（實機驗收的結果）：`auto-session.md` § Antigravity CLI Worker 第 1、2、3、6 點與 § Antigravity CLI 塔台；`memory-protocol.md`〈暫停的提問方式〉第 8 點與〈文字範本的多選提示〉；
+  `methodology-adapters.md` § 與 hook／session 路由的相處規則 第 6 點；`interactive-prompts.md`、`tower-config.md`（`interactive-prompts` 列）、`control-tower/SKILL.md`、ct-help 同步
+- 規範補充（BAT 0.8.1-pre.8 重跑的結果）：`auto-session.md` § 範圍權杖與分頁角色 第 3 點加「受限 Worker」與面板「▶ 執行」開的 Worker 分頁、第 4、5 點各補一句，
+  § Antigravity CLI Worker 第 2 點、§ 塔台分頁角色宣告 第 5、6 點；`memory-protocol.md` § 塔台狀態面板 的 `分頁標題` 值與 `bat_contract` 的說明；`work-order-system.md` § 收單補記 session id 第 2 步
+- BAT 拒絕塔台宣告時，面板分頁標題改顯示「未設定（宣告失敗）」，在 Worker 分頁開塔台時顯示「未設定（Worker 分頁）」，不再顯示「不支援（BAT 太舊）」；「不支援（BAT 太舊）」只留在 `BAT 契約` 欄
+- 安裝指南：§ 2.74 改成正式版（併入原 § 2.75）；§ 1 加一列；§ 1、§ 4.1、§ 4.2、§ 4.3 版號與 agy 說明；§ 13、§ 14 各列的版本標示改成 `v6.5.0+`
+- 本段〈已知未驗〉依實機驗收結果改寫，已驗與未驗分列
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；狀態檔的欄位、回答格式、確認行、`menu_open` 都不變
+- Claude Code 塔台與 Worker 的行為、派工命令、呼叫字串與安裝位置不變（只有 Workflow 授權工單的 `--agent` 改成 `claude-cli`）
+- `--set-role` 的參數與輸出、開工降級提示、契約 v2 的最低 BAT 版號 `0.8.0-pre.3`；設定鍵與預設值（沒有新鍵）、狀態值、命令
+- 方法論契約 `ct-methodology-adapter/v1`、`check-frontmatter.py`、`validate-adapter.py`
+- 歷史段落（本檔 `[6.5.0-pre.2]` 以前的段落、版號表舊列、安裝指南 § 2.73 以前的章節）與「v6.5.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+在 BAT 0.8.1-pre.7 與 0.8.1-pre.8 的隔離執行環境上，以 agy 1.5.20、隔離的家目錄實機跑過兩輪（0.8.1-pre.8 那一輪重跑面板派工；另以舊 BAT 0.8.1-pre.6 跑 agy 塔台的相容情境）。
+由 BAT 主導自動化跑完五個情境（agy Worker、Worker 停下等你、面板派工、agy 塔台、舊 BAT 搭 agy 塔台），再由 CT 逐項判定：沒有發現會擋正式版的行為錯誤，
+唯一不合格是派工紀錄少寫一行信任說明（本版已改成必寫的一句）。
+
+- **agy Worker 的派工與執行**：塔台照舊送 `--agent default`、沒有另加 `--agent antigravity`；Worker 開工、執行、commit、寫回報、先 commit 再通知塔台，通知用完整工單 ID
+- **信任只放命令列**：沒有跳信任對話框，agy 的設定檔沒有存下工作目錄
+- **向塔台提問**：agy Worker 沒有用 `ask_question`，題目從檔案送出；塔台把問題轉給你、沒有代決
+- **session id**：agy Worker 與 agy 塔台寫的是自己的 conversation id，和 BAT 回報的值、工單〈完成狀態〉三方相同；塔台收單補記讀 `agentSessionId`
+- **Worker 停下等你**：塔台照斷點 D 請你處理，沒有送按鍵、沒有重派；權限詢問答完後照常收單
+- **方法論**：agy 端裝了 bmad-guide 時偵測與降級照條文；工單要求的方法論不能派給 agy 時，塔台改走自由文字並在派工摘要寫明原因
+- **agy 塔台開工**：宣告 `--agent antigravity`，依能力行判斷支援、不看 exit code；`hooks: ok` 時不印提示；面板寫「（選單：可用）」、沒有名稱提示
+- **agy 塔台的選單**：單選題開 `ask_question`、有放棄項；Esc（`User Skipped`）那一回合簡短結束、不寫檔、不重開，之後的回答照常處理；`menu_open` 只在開選單那次寫入
+- **多選題經待辦分頁作答**：塔台開了 `ask_question` 的多選、沒有放棄項；從 BAT 待辦分頁勾選送出後，BAT 代按 Esc、塔台照常解析成多選並確認
+- **塔台之間的訊息**：agy 塔台寫轉交檔請你轉交，沒有要求 `/rename`
+- **舊 BAT 搭 agy 塔台**：BAT 回不認得的值時印一行、改用文字範本、yolo 下印警語，不自己改模式
+- **BAT 0.8.1-pre.8 重跑（面板派工）**：從面板「▶ 執行」派 agy Worker 時，session id 三方相同（conversation id ＝ BAT 回報的 `agentSessionId` ＝ 工單）；派綁定塔台的 Claude Code Worker 時，通知不帶 `--submit`，塔台收單補記 session id、關閉 Worker 分頁都正常；受限 Worker 不通知、給手動訊息；在 Worker 分頁開塔台時宣告被拒，但不擋開工、不重試
+- 驗收過程中每一份工單與狀態檔都通過 `check-frontmatter.py`
+
+### Known unverified（已知未驗）
+
+`[6.4.0]` 以前列的項目不變。`[6.5.0-pre.1]`、`[6.5.0-pre.2]` 列的項目除下列各項外都已在實機驗過（見上方〈實機驗證〉）。
+本版仍未實機驗證的路徑：
+
+1. 在 agy 選單裡直接勾選送出時，多選的回傳格式：驗收只驗了從待辦分頁作答的路徑；對不到選項標籤時當自由回答重新對齊，最差是多問一次
+2. Windows PowerShell 5.1 當 agy Worker 的 shell：驗收全程用 pwsh 7 或 Git Bash；5.1 會拆壞信任參數是依它傳參數的方式推得
+3. agy Worker 實際跑 BMad workflow（`worker.invoke.antigravity`）：需要在 agy 端裝 BMad-Method，驗收只裝了 bmad-guide
+4. 工單有 pstack 負責的層時不派 agy Worker：規則已寫，驗收的情境解析下來沒有任何一層由 pstack 負責，沒有走到
+5. Codex 塔台或 Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存：沒有 Codex 環境
+6. worktree 隔離派 agy Worker：依 BAT 的實測（Git Bash、pwsh 7、worktree 派 agy 都正常），CT 端沒有另驗
+7. agy plugin 版的 CT：6.5.0 沒有提供，用 `agy plugin …` 安裝未驗證
+8. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
+9. `*insights sessions`／`*insights tools`：6.5.0 不支援 agy（`session_ids` 照寫、統計時略過）
+
+### Known limitations（已知限制）
+
+- OSC 的 payload 上限是 4096 bytes：agy 的 done 序列超過時整個被丟（agy 會先自己截短，實測沒遇到）
+- 驗收用隔離的家目錄試用 agy 時，登入憑證與 `%APPDATA%\antigravity\` 不跟著家目錄走，agy 啟動時會改寫裡面的設定檔
 
 ## 6.4.0 <small>2026-11-28</small> {#v6-4-0}
 
@@ -86,7 +226,7 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.4.0），�
   訊息寫出鍵名與兩處行號；有沒有 PyYAML 都會擋（PyYAML 對重複的鍵不報錯、靜默取後面那個）
 - **`ct-help`〈與 BAT 協作〉**：選單開著時也可以在待辦分頁作答、被關掉的題不重開、怎麼重問、新舊版本搭配（含 BAT 版號 0.8.1-pre.4 與新 BAT 搭配 6.3.x 塔台）
 
-完整的條文改動逐項列在下方 `[6.4.0-pre.1]`、`[6.4.0-pre.2]`。
+完整的條文改動逐項列在 CHANGELOG 的 `[6.4.0-pre.1]`、`[6.4.0-pre.2]`（預發行版的段落不在本頁）。
 
 ### Changed
 
@@ -206,7 +346,7 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.4.0），�
 - **語言**：塔台、Worker（`ct-exec`）、`ct-help` 的「預設用繁體中文」包含工具呼叫之間的簡短進度句與開選單（或提問）前的文字
 - **`ct-help`〈與 BAT 協作〉**：多選怎麼回答、選單怎麼勾、確認行在哪裡、放棄的文字只當原因、新方向用自由回答、新舊版本搭配（含新 BAT 搭配 6.2.x 塔台）
 
-完整的條文改動逐項列在下方 `[6.3.0-pre.1]`、`[6.3.0-pre.2]`、`[6.3.0-pre.3]`（`6.3.0-pre.2` 的「確認行先輸出、再開選單」已由 `6.3.0-pre.3` 取代，本版照 pre.3 的做法）。
+完整的條文改動逐項列在 CHANGELOG 的 `[6.3.0-pre.1]`、`[6.3.0-pre.2]`、`[6.3.0-pre.3]`（預發行版的段落不在本頁；`6.3.0-pre.2` 的「確認行先輸出、再開選單」已由 `6.3.0-pre.3` 取代，本版照 pre.3 的做法）。
 
 ### Changed
 
@@ -744,42 +884,12 @@ RC 期間沒有新驗證到的項目；下列 41 項與 `[6.0.0-rc.1]` 相同，
 - zip 手動安裝流程、發行物版面（全量 zip、8 個單一 skill zip、Guide zip）、plugin 名稱與內容組成不變
 - 歷史段落（本檔舊段落、版號表舊列、安裝指南舊章節）不改
 
-## 5.14.4 <small>2026-10-30</small> {#v5-14-4}
-
-
-> **PATCH：塔台找 bmad-guide 時先找自己這個 runtime 的安裝；Claude plugin 的位置改成單一路徑。**
-> Claude Code 與 Codex 用不同方式裝 bmad-guide 時（例如 Claude 只裝 plugin、Codex 用 zip），Claude 塔台會先讀到 Codex 那份，版本和 `references/` 都可能和 Claude 實際載入的不同；Codex 塔台也一樣，兩邊都有手動安裝時會先讀到 Claude 那份。另外，設了 `CLAUDE_CONFIG_DIR` 的人，塔台會多查一個屬於另一份設定的 plugin 清單。
-> 沒有新命令、新設定、新欄位；BAT 介面、CT 派工命令、斷點 A 正則、exit code 不變。升級只換 skill 檔案（見安裝指南 § 2.60）。
-
-### Fixed
-
-- **Claude 與 Codex 裝法不同時，塔台讀到另一個 runtime 的 bmad-guide**：`enhancement-integration.md` § Level 2 › 偵測（唯一權威）的搜尋順序改成依 runtime 分開——① 本 runtime 的手動安裝 → ② 本 runtime 的 plugin → ③ 另一個 runtime 的手動安裝與 plugin。③ 只當讀檔來源，第一次用到時註明一次「不是本 runtime 載入的」，不阻塞。Claude 手動安裝看 `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/`；Codex 手動安裝看 `${CODEX_HOME:-~/.codex}/skills/`，再看 `~/.agents/skills/`（Codex 文件列的使用者層位置，Claude Code 不讀）。「手動優先」的理由改寫成只在同一個 runtime 內成立
-- **設了 `CLAUDE_CONFIG_DIR` 時查到不屬於本 session 的 plugin 清單**：Claude plugin 的位置改成單一路徑 `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}`，刪掉「也查 `${CLAUDE_CONFIG_DIR}/plugins/`（尚未驗證）」。實測只設 `CLAUDE_CONFIG_DIR` 時，`installed_plugins.json`、`known_marketplaces.json`、`cache/`、`marketplaces/` 全在 `${CLAUDE_CONFIG_DIR}/plugins/`；兩個變數都設時全在 `CLAUDE_CODE_PLUGIN_CACHE_DIR`
-
-### Changed
-
-- `data-layer-architecture.md` § 寫入規則：Layer 1 的 Claude plugin 路徑同步成上面的單一路徑（範圍不變，只是寫法）
-- 安裝指南：§ 4.1〈安裝路徑與備份落點〉的 Claude plugin 那列同步；§ 1 加一列；新增 § 2.60
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表；安裝指南 § 1、§ 4.1 版號範例與發行物檔名同步（`OLD=5.14.3`、`VER=5.14.4`）
-
-### Notes
-
-- 依 runtime 分開的搜尋順序是依規則推得；之前的實機驗證看到的是舊順序的問題（Claude 塔台推得會取 Codex 那份），新順序本身還沒有實機跑過
-- Codex 手動安裝的兩處（`${CODEX_HOME:-~/.codex}/skills/`、`~/.agents/skills/`）都有 bmad-guide 時，塔台取前者；Codex 不合併同名 skill，兩份都可能出現在選單
-
-### Unchanged
-
-- bmad-guide 找不到時的降級（提示一次、改手動 workflow 欄位）、Codex plugin 的位置、plugin 路徑只讀、`references/` 相對於找到的 `SKILL.md` 不變
-- CT 派工命令（`--skill` + `--workorder`）、BAT 介面、斷點 A 正則、exit code、設定、工單欄位、狀態值不變
-- zip 手動安裝流程、發行物版面（全量 zip、8 個單一 skill zip、Guide zip）、plugin 名稱與內容組成不變
-- 歷史段落（本檔舊段落、版號表舊列、安裝指南舊章節）不改
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 79 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 80 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 69 版與九個世代
+- [演進史](./evolution)：更早的 70 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

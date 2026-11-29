@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.4.0 -->
+<!-- ct-help-version: 6.5.0 -->
 
 # ct-help
 
@@ -43,6 +43,11 @@ Claude Code uses `/ct-exec T####` for both the zip and the plugin install; Codex
 `$ct:ct-exec T####` for the `ct` plugin install. BAT dispatch to Codex works with both installs on BAT `>= 0.7.2-pre.1` (BAT picks the
 call string; v6.0.0-beta.6+), and only with the zip install on older BAT. The examples below use the
 Codex zip-install form. The rule lives only in `../control-tower/references/auto-session.md` § 依安裝方式的 skill 呼叫字串; do not restate it.
+Antigravity CLI (`agy`, CT 6.5.0+, as a Worker and as a Tower) uses `/ct-exec T####` and `/control-tower` like Claude Code, with the zip install in
+`~/.gemini/config/skills/` (all 8 skills together; not `~/.agents/skills/`, which Codex reads too); see `../control-tower/references/auto-session.md` § Antigravity CLI Worker
+and § Antigravity CLI 塔台. It needs BAT 0.8.1-pre.7 or later; dispatching an agy Worker with the BAT panel's "▶ 執行" button needs BAT 0.8.1-pre.8.
+To open an agy Tower: on BAT 0.8.1-pre.7 or later, pick 「以塔台開啟 Antigravity」 in the new-tab menu (it starts `agy -i /control-tower`),
+or open an Antigravity CLI tab by hand and type `/control-tower`.
 
 
 - `$control-tower`: start or resume Tower.
@@ -72,7 +77,8 @@ Explain that `*` commands only make sense inside an active Tower session.
 1. Start Tower: $control-tower
 2. Discuss or select work
 3. Tower creates or dispatches T####
-4. Worker runs: $ct-exec T#### (call string per agent and install method: see Command Families)
+4. Worker runs: $ct-exec T#### (call string per agent and install method: see Command Families;
+   an Antigravity CLI Worker runs /ct-exec T####, CT 6.5.0+)
 5. Worker reports and commits when required
 6. Tower receives "T#### 完成" or related status
 7. Tower updates state and chooses next action
@@ -142,10 +148,17 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   "Other" takes free text, and text starting with 「放棄」 drops the item. A free-answer question (no options) is asked as text, because
   the menu needs at least 2 choices. Pressing Esc closes the menu and ends the Tower's turn: the item stays open, and the Tower's next
   reply reminds you which menus were closed; the next pause still opens a menu.
+  **Antigravity CLI Tower** (CT 6.5.0+): its menu is agy's own `ask_question`, opened only when BAT told the Tower at
+  startup that it can hand your inbox answers over to that menu (the startup declaration printed `agent-menu: ok`); otherwise the
+  pause is plain text. Esc in agy does not end the turn by itself (agy gets 「User Skipped」), so the Tower treats it as Esc: it makes no
+  decision for that question, does not reopen the menu or ask again in text, and ends its turn briefly; you answer later in the inbox
+  tab or the terminal. With `agent-menu: ok`, a multi-choice question is an agy multi-select menu too (no drop choice: type 「放棄」
+  in "Other"); without that line it is plain text.
   The item is still in the inbox and `U-n：…` typed in the terminal or sent from BAT still counts. The same setting as requirement
   questions controls it: `*config interactive-prompts off` gives the plain text pause of 6.1.x. The Tower falls back to text by itself
   on Codex (no menu) and in a BAT tab whose startup check did not report contract v2, because only such a BAT holds a Worker's Enter
-  while the menu is open (otherwise that Enter could pick an option for you).
+  while the menu is open (otherwise that Enter could pick an option for you). For an agy Tower the same reason means: when BAT does not
+  support an agy Tower, do not run it in yolo, because a Worker's Enter could answer agy's permission prompt; the Tower prints a warning.
 - **Multi-choice** (CT 6.3.0+): when several options can all be true at once, the Tower may mark a question it or a Worker asked as
   multi-choice; breakpoint pauses are always single-choice. Answer with several codes: `U-3：A、C` (`、`, `,`, `，` or a space between
   them; repeats are ignored; the Tower lists them back in the options' order, recommended first). One code is a single choice; anything that is not all codes counts as your own words. Several options may be
@@ -181,8 +194,13 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
     BAT adds them by itself to the Claude tabs it opens. You need BAT's optional `bat-hooks` plugin only when you start `claude` by hand in a
     shell tab, put `--settings` in the agent's custom arguments, or turned off BAT MCP in BAT's Settings. At startup the Tower prints one line
     when BAT reports `hooks: none (<reason>)`, with what to do.
+  - An Antigravity CLI Tower (CT 6.5.0+) gets its BAT reports from BAT's optional agy plugin instead; at startup the
+    Tower prints one line when that plugin is missing or outdated, or when the BAT is too old to report agy hooks at all.
   - CT's own hooks are a separate matter and not part of contract v2.
   - CT never installs a plugin for you and never changes your claude settings.
+- **Messages between Towers**: only a Claude Code Tower can message another project's Tower across sessions. Codex and Antigravity CLI
+  Towers write the reply file (`_reply-*.md`) in their own repo for you to forward, and a Claude Code Tower cannot find an agy Tower by
+  name either (agy tabs have no session name), so it does the same. CT never asks you to `/rename` an agy session.
 - **Versions**: both sides must be new enough — BAT 0.8.0-pre.3 or later and CT 6.1.0 or later. If either side is
   older, BAT's inbox tab says which version is needed and stays off; an old BAT simply has no inbox tab, and the Tower prints one fallback
   line at startup and keeps working. The recommended marker and the drop controls need BAT 0.8.0-pre.4 or later and CT 6.2.0 or later.
@@ -193,6 +211,8 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
 ## Claude Code Workflow (v5.11.0+)
 
 - Workflow is how a Worker may run one work order with several sub-agents; it is not CT's orchestration layer.
+- Workflow exists only in Claude Code: Codex and Antigravity CLI Towers and Workers never run it, and a work order that authorizes it is
+  dispatched to a Claude Code Worker (`--agent claude-cli`); `workflow_integration` does not apply to an agy Tower.
 - Worried about tokens? `*config workflow_integration off` stops Tower from suggesting or authorizing Workflow for this session;
   add `--save project` or `--save global` to keep it. Values and default: `../control-tower/references/tower-config.md` § 可用選項.
 - A Worker calls the Workflow tool only when its work order authorizes it, and records any sub-agents it starts itself
@@ -205,7 +225,8 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
 Summaries only; answer details from the authority sections named here, not from memory.
 
 - `*insights sessions [T#### …]` (Tower command): how many tokens, tool calls and failures each work order used, read from Claude Code's
-  local session logs; with ids it lists only those work orders. Claude Code only (no Codex or Copilot). Tower usage is listed separately and
+  local session logs; with ids it lists only those work orders. Claude Code only (no Codex, Copilot or Antigravity CLI; agy Towers and
+  Workers are not counted, though their work orders still record `session_ids`). Tower usage is listed separately and
   never split across work orders. Cost is an estimate (equivalent API price), for trends and comparison, not a bill. No session logs (new
   machine, logs cleaned up, not Claude Code) → it says "資料不可用" and nothing else is blocked. Authority:
   `../ct-insights/references/analysis-rules.md` § Session 用量統計. v6.0.0-beta.12+: skill counts include slash commands, and agent types
@@ -213,7 +234,8 @@ Summaries only; answer details from the authority sections named here, not from 
 - `*insights tools [--all-projects] [--keep …]` (Tower command, v6.0.0-beta.12+): which skills, plugins, MCP servers, agent types and built-in
   tools are always loaded but rarely used, from the same session logs. It only suggests and never changes a setting: each item says which
   layer to change it at (project, user, claude.ai account) and which key or interface, and a change takes effect in a new session. Items a
-  work order type uses are not suggested; built-in tools such as `Artifact` go to a "needs your decision" list. Authority:
+  work order type uses are not suggested; built-in tools such as `Artifact` go to a "needs your decision" list. No suggestions for
+  Antigravity CLI. Authority:
   `../ct-insights/references/analysis-rules.md` § 工具清單建議.
 - `/ct-evolve --facts-from <snapshot or facts file>`: feeds the candidate facts produced from those numbers into the normal learning flow.
   It only marks candidates (🔵, at most 🟡); promotion still goes through the usual gate and user approval, and it never edits work orders.

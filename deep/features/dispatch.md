@@ -59,12 +59,25 @@ Worker 是無狀態的：它**不讀**塔台的設定檔來決定自己用什麼
 
 - `--notify-id` 傳塔台自己的 `BAT_TERMINAL_ID`。BAT 會把它注入 Worker 環境成 `BAT_TOWER_TERMINAL_ID`，Worker 收尾時才知道要通知哪個塔台。
 - `--workspace` 和 `--cwd` 修的是**兩件不同的事**：`--cwd` 決定 Worker 在哪個目錄執行，`--workspace` 決定分頁落在哪個 workspace。實際發生過「目錄對了、分頁落錯 workspace」的情況，所以兩個都要傳，不能互相取代。
-- `--agent default` 交給 BAT 依 workspace 預設、全域預設解析要開 Claude Code 還是 Codex；`--skill` 加 `--workorder` 是不帶前綴的中立寫法，由 BAT 依 agent 組出 `/ct-exec T####` 或 `$ct-exec T####`。Codex 用 plugin 安裝時 skill 名稱一定帶前綴（`$ct:ct-exec`）：BAT `0.7.2-pre.1` 起會看 Codex 端的安裝方式，只裝 plugin 就改送 `$ct:ct-exec`，所以 zip 和 plugin 都能接派工（v5.14.2 起）；更舊的 BAT 一律送 `$ct-exec`，接它派工的 Codex 用 zip 手動安裝（見[安裝](/install#plugin)）。塔台的派工命令不因此改變，Claude Code 用 plugin 安裝也不受影響。CT 刻意不自己偏好任何一個 agent，避免同一個專案的工單今天由一個工具跑、明天換另一個，造成行為漂移。
+- `--agent default` 交給 BAT 依 workspace 預設、全域預設解析要開 Claude Code、Codex 還是 Antigravity CLI（agy，6.5.0 起，見 [agy 當 Worker 與塔台](./antigravity)）；`--skill` 加 `--workorder` 是不帶前綴的中立寫法，由 BAT 依 agent 組出 `/ct-exec T####` 或 `$ct-exec T####`。Codex 用 plugin 安裝時 skill 名稱一定帶前綴（`$ct:ct-exec`）：BAT `0.7.2-pre.1` 起會看 Codex 端的安裝方式，只裝 plugin 就改送 `$ct:ct-exec`，所以 zip 和 plugin 都能接派工（v5.14.2 起）；更舊的 BAT 一律送 `$ct-exec`，接它派工的 Codex 用 zip 手動安裝（見[安裝](/install#plugin)）。塔台的派工命令不因此改變，Claude Code 用 plugin 安裝也不受影響。CT 刻意不自己偏好任何一個 agent，避免同一個專案的工單今天由一個工具跑、明天換另一個，造成行為漂移。
 - `<工單 ID>` 是工單 frontmatter 的 `id` 原樣，設了前綴就含前綴、不截短（例 `--workorder CP-T0113`）。塔台傳什麼，BAT 就用什麼登記 Worker 分頁，之後的回報、回收都靠它對上分頁；v5.14.1 起塔台端的派工、回收範本都這樣寫，和 Worker 端的回報（v5.13.1 起）一致。
 
 環境變數分成兩組，各自只服務一個方向。塔台派工要 `BAT_SESSION`、`BAT_REMOTE_PORT`、`BAT_REMOTE_TOKEN`、`BAT_TERMINAL_ID`、`BAT_WORKSPACE_ID`；Worker 通知要 `BAT_TOWER_TERMINAL_ID`、`BAT_REMOTE_PORT`、`BAT_REMOTE_TOKEN`。拆開的原因很實際：混成一份清單的話，塔台會因為自己沒有 `BAT_TOWER_TERMINAL_ID` 而誤判「不在 BAT 裡」，退回剪貼簿派工。另外，Git Bash、MSYS 這類 helper shell 可能看不到 BAT 注入的變數，所以在 Windows 上要用原生 PowerShell 再查一次；PowerShell 看得到就照常走 BAT，記為 `shell env visibility mismatch`，不得因此降級。
 
-BAT `>= 0.7.0-pre.1` 起，`BAT_REMOTE_TOKEN` 是**每個分頁專屬的範圍權杖**。有 `BAT_TOWER_TERMINAL_ID` 的分頁就是 Worker 分頁，只能通知自己綁定的塔台；沒有的才是塔台分頁，能派工、回收自己派出的 Worker、宣告角色。權杖的值不得寫進日誌、工單、回報或任何輸出，需要記錄時只寫「已設定」。在 Worker 分頁裡啟動塔台，派工會被拒絕（`Forbidden`），這時降級訊息會多一句提示，請你到一般分頁啟動塔台。
+BAT `>= 0.7.0-pre.1` 起，`BAT_REMOTE_TOKEN` 是**每個分頁專屬的範圍權杖**。有 `BAT_TOWER_TERMINAL_ID` 的分頁就是 Worker 分頁，只能通知自己綁定的塔台；沒有的才是塔台分頁，能派工、回收自己派出的 Worker、宣告角色。權杖的值不得寫進日誌、工單、回報或任何輸出，需要記錄時只寫「已設定」。在 Worker 分頁裡啟動塔台，派工會被拒絕（`Forbidden`），這時降級訊息會多一句提示，請你到一般分頁啟動塔台；6.5.0 起狀態面板的 `分頁標題` 這時顯示 `未設定（Worker 分頁）`（見[待辦分頁 › 開工宣告](./bat-todo#declare)）。
+
+### 面板「▶ 執行」與受限 Worker（6.5.0 起） {#panel-run}
+
+BAT `>= 0.8.1-pre.8` 起，從 BAT 面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台用 helper 派工開的相同：都有 BAT 的 hooks、MCP 與 Worker 分頁標題。差別只在 BAT 發哪一種權杖：
+
+| 工作區的塔台 | 分頁拿到的權杖 | Worker 收尾時 |
+|---|---|---|
+| 只有一個已宣告的塔台 | 綁定那個塔台的 Worker 權杖（有 `BAT_TOWER_TERMINAL_ID`） | 照常通知那個塔台；塔台收單時查得到這個分頁、補記 session id，也可以關掉它 |
+| 沒有塔台，或有多個塔台 | **受限 Worker** 權杖（沒有 `BAT_TOWER_TERMINAL_ID`） | 不通知，給你一行手動訊息，請你轉給塔台 |
+
+**受限 Worker** 的環境變數看起來和塔台分頁一樣，但派工、`--set-role`、`--close-worker` 這些寫入類的 helper 都會被拒（`Forbidden`）。CT 只看環境變數，不另外判斷是不是受限 Worker（`bat_whoami` 的 `restricted` 只當診斷），行為也不變：`ct-exec` 找不到 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息；在受限 Worker 分頁開塔台，結果和在 Worker 分頁開一樣（宣告與派工被拒，照上面的降級處理，不擋開工、不重試）。
+
+面板不設 `CT_MODE`，所以從面板開的 Worker 照 `ask` 處理：通知不帶 `--submit`，只預填在塔台的輸入框。要 yolo 就讓塔台派工。從面板一鍵派 agy Worker 也要這一版 BAT（見 [Antigravity CLI（agy）](./antigravity#versions)）。
 
 塔台啟動時還會用 `--set-role tower --mode <m>` 向 BAT 宣告「這個分頁是塔台」，BAT 據此把分頁標題設成 `<Agent 顯示名> · Tower`，和 Worker 分頁的 `… · Worker · T####` 對應。分頁的權限模型與標題在 BAT 這一端怎麼呈現，見 <BatLink path="control-tower#permissions">BAT 站：權限模型</BatLink> 與 <BatLink path="control-tower#visibility">BAT 站：看得見每個 Agent</BatLink>。
 

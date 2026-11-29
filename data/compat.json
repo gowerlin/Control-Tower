@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.4.0",
+  "ctVersion": "6.5.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -20,7 +20,7 @@
       "feature": "塔台分頁角色宣告（--set-role tower）",
       "ct": "v5.2.0",
       "bat": ">= 0.6.1-pre.6",
-      "note": "更舊的 BAT 回 exit 1，視為不支援：面板記「不支援（BAT 太舊）」，塔台照常啟動。",
+      "note": "更舊的 BAT 回 exit 1，視為不支援：塔台照常啟動，面板 分頁標題 記「未設定（宣告失敗）」（CT 6.5.0 起；6.4.x 以前記「不支援（BAT 太舊）」）。",
       "source": "auto-session.md § 依賴的 BAT 基礎設施、§ 塔台分頁角色宣告（--set-role tower，v5.2.0+）"
     },
     {
@@ -228,6 +228,20 @@
       "bat": ">= 0.8.1-pre.4",
       "note": "MINOR。選單交接（選單開著時在待辦分頁作答、BAT 代按 Esc 再送出）需要 BAT >= 0.8.1-pre.4；複選畫面仍是 >= 0.8.0-pre.8，推薦標記與放棄控制項仍是 >= 0.8.0-pre.4，契約 v2 本身最低仍是 >= 0.8.0-pre.3：bat_contract 仍是 2、summary_version 不升，選單交接以狀態檔 inbox_features 的新值 menu 告訴 BAT。搭舊 BAT（例 0.8.1-pre.3）時 BAT 不理會 menu 與 menu_open，待辦分頁照舊，選單開著時在終端的選單作答即可（實機驗過）。新 BAT 搭 CT 6.3.x：狀態檔沒有 menu，BAT 照自己的預設處理；被關掉的選單裡沒答的題，6.3.x 塔台可能重開成新選單，從待辦分頁逐題回答時每題會多一次代按 Esc（不會錯套回答），升到 6.4.0 不重開。自檢擋重複的鍵是 CT 這一側的改動，沒有 BAT 門檻。契約 v2 以外的功能最低仍是 >= 0.7.0-pre.7。",
       "source": "CHANGELOG.md [6.4.0]；memory-protocol.md § 契約 v2 欄位（含〈暫停的提問方式〉、〈競態〉）與 § YAML frontmatter 字串寫法與寫入後自檢；interactive-prompts.md；check-frontmatter.py；ct-help/SKILL.md〈與 BAT 協作〉"
+    },
+    {
+      "feature": "Antigravity CLI（agy）當 Worker 與塔台：塔台照舊 --agent default 派工，BAT 以 agy --settings（只信任這次的工作目錄，不存檔）… -i \"/ct-exec T####\" 開 Worker；在 Antigravity CLI 分頁輸入 /control-tower（或 BAT「以塔台開啟 Antigravity」）就是 agy 塔台，開工宣告帶 --agent antigravity，暫停時有能力行才開 agy 的 ask_question；agy 端的 CT 裝在 ~/.gemini/config/skills/；session id 先判定 runtime（Claude Code、Codex、agy 各讀自己的變數）",
+      "ct": "v6.5.0",
+      "bat": ">= 0.8.1-pre.7",
+      "note": "MINOR。agy Worker 與 agy 塔台需要 BAT >= 0.8.1-pre.7；塔台不比較版號，看 BAT 的 MCP 回傳有沒有 agentSessionId 鍵，沒有就不派 agy Worker（舊 BAT 派了會讓 agy 立刻結束）。agy 塔台看開工輸出的 agent-menu: ok 能力行決定開不開 ask_question，不看 --set-role 的 exit code（BAT 對不認得的 --agent 值一律 exit 0）。舊 BAT：不派 agy Worker，也不要在 yolo 下用 agy 當塔台（BAT 看不出 agy 在等你回答，Worker 通知的 Enter 會答掉權限詢問；塔台啟動面板印一行警語）；BAT 0.8.1-pre.6 搭 agy 塔台時印一行、改用文字範本（實機驗過）。CT 6.4.x 以前搭支援 agy 的 BAT：不要把工作區預設 agent 設成 Antigravity CLI。agy 本身要 >= 1.4.0（啟動確認與等你處理的偵測）。只用 Claude Code、Codex 時 BAT 需求不變：契約 v2 最低仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、複選畫面仍是 >= 0.8.0-pre.8、推薦標記與放棄控制項仍是 >= 0.8.0-pre.4；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。",
+      "source": "CHANGELOG.md [6.5.0]；auto-session.md § Antigravity CLI Worker、§ Antigravity CLI 塔台、§ 塔台分頁角色宣告；memory-protocol.md § 契約 v2 欄位〈暫停的提問方式〉、§ 塔台 session id；ct-exec/SKILL.md § Phase 4 › Session id；data-layer-architecture.md § Antigravity CLI 端安裝位置"
+    },
+    {
+      "feature": "面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）與塔台派工一致：工作區只有一個已宣告的塔台時綁定那個塔台（會通知、塔台收單補記、可以關分頁）；沒有塔台或有多個塔台時是受限 Worker（不通知、給手動訊息）；面板不設 CT_MODE，Worker 照 ask 處理（通知不帶 --submit）",
+      "ct": "v6.5.0",
+      "bat": ">= 0.8.1-pre.8",
+      "note": "MINOR。從面板「▶ 執行」一鍵派 agy Worker 也要 BAT 0.8.1-pre.8：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問，在那之前請讓塔台派工（helper 派工在 0.8.1-pre.7 已驗證）。受限 Worker 的環境變數看起來和塔台分頁一樣，寫入類的 helper 都被拒（Forbidden）；CT 只看環境變數、行為不變（bat_whoami 的 restricted 只當診斷）。宣告被拒時面板 分頁標題 顯示「未設定（宣告失敗）」，在 Worker 分頁或受限 Worker 分頁開塔台時顯示「未設定（Worker 分頁）」；「不支援（BAT 太舊）」只留在 BAT 契約 欄。",
+      "source": "CHANGELOG.md [6.5.0]；auto-session.md § 範圍權杖與分頁角色（第 3～5 點）、§ 塔台分頁角色宣告（第 5、6 點）；memory-protocol.md § 塔台狀態面板"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

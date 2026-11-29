@@ -54,7 +54,7 @@ const towerRows = [
 | `$` | Codex 載入一個獨立 skill | 任何 Codex session | 同 `/` |
 | `*` | 塔台內建命令 | **只在**進行中的塔台 session 裡 | 不切換，處理完繼續塔台流程 |
 
-`/` 與 `$` 是**同一個 skill 的兩個入口**，差別只在宿主工具。在 BAT 裡由 BAT 依 Worker 用的 Agent 決定送哪一種，塔台不寫死。以下各節都用 `/` 示範，Codex 一律把 `/` 換成 `$`：
+`/` 與 `$` 是**同一個 skill 的兩個入口**，差別只在宿主工具。在 BAT 裡由 BAT 依 Worker 用的 Agent 決定送哪一種，塔台不寫死。以下各節都用 `/` 示範，Codex 一律把 `/` 換成 `$`；Antigravity CLI（agy，v6.5.0+）和 Claude Code 一樣用 `/`，BAT 派工時由 BAT 放在 `-i` 之後（見 [Antigravity CLI（agy）](/deep/features/antigravity)）：
 
 <CardTable caption="同一個 skill 在兩種 CLI 的寫法" :columns="['用途', 'Claude Code', 'Codex']" :rows="twoCliRows" />
 
@@ -73,19 +73,19 @@ const towerRows = [
 - **語法**：`/control-tower [一句話需求或情境]`（Codex：`$control-tower`）
 - **參數**：可選的自由文字，例如 `/control-tower 接手這個專案，前手只留了 README`。
 - **在哪用**：塔台 session。在 BAT 裡要從你自己開的一般分頁啟動；在被派出來的 Worker 分頁裡，派工類操作會被 BAT 拒絕。
-- **做什麼**：啟動或恢復塔台。依序讀專案規則（`AGENTS.md`、`_ct-workorders/_local-rules.md`、`CLAUDE.md`）→ 讀 `_tower-state.md`，有新鮮的環境快照就走快速恢復 → 讀設定（session > 專案 > 全域 > 預設）→ 計算熱區工單數 → 在 BAT 裡宣告這個分頁是塔台 → 顯示狀態面板。只有狀態檔不存在、快照空白或超過 7 天、或你輸入 `*rescan` 時，才做完整掃描。之後跟你對齊需求、開單、派工、收單；硬邊界是不實作產品程式碼、不讀原始碼與原始 log、不用背景 agent 取代工單、不寫已安裝的 skill、未經授權不 push。6.0.1 起，塔台每次寫完 frontmatter（`_tower-state.md`、工單、BUG／PLAN／EXP 等）都用附帶的腳本 `control-tower/scripts/check-frontmatter.py` 自檢，解析失敗不 commit；它是腳本，不是命令（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.1.0+：開工時先確認 `_tower-state.md` 有 `bat_contract: 2`（沒有就先寫入），在 BAT 內以 `--set-role tower --bat-contract 2` 宣告，狀態面板多一欄 `BAT 契約`；舊 BAT 不認得這個參數時不帶它重送一次並印一行降級提示；BAT 回 `hooks: none` 時印原因與怎麼修。有待決或待執行項目時，每次回覆的最後一行重列（見[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)）。
-- **起始版本**：CT 本體。現行的「塔台與 Worker 分成獨立 skill」自 v3.1.0（BAT ↔ CT 契約 v2 開工宣告：6.1.0）。
-- **權威出處**：`control-tower/SKILL.md` § Startup Protocol、§ Hard Boundaries、§ Request Routing；6.0.1 起 `control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢；6.1.0 起 `control-tower/references/auto-session.md` § 塔台分頁角色宣告、`memory-protocol.md` § 契約 v2 欄位
-- **相關**：[為什麼需要 CT](/why)、[塔台不讀程式碼](/deep/principles/tower-and-workers)、[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)
+- **做什麼**：啟動或恢復塔台。依序讀專案規則（`AGENTS.md`、`_ct-workorders/_local-rules.md`、`CLAUDE.md`）→ 讀 `_tower-state.md`，有新鮮的環境快照就走快速恢復 → 讀設定（session > 專案 > 全域 > 預設）→ 計算熱區工單數 → 在 BAT 裡宣告這個分頁是塔台 → 顯示狀態面板。只有狀態檔不存在、快照空白或超過 7 天、或你輸入 `*rescan` 時，才做完整掃描。之後跟你對齊需求、開單、派工、收單；硬邊界是不實作產品程式碼、不讀原始碼與原始 log、不用背景 agent 取代工單、不寫已安裝的 skill、未經授權不 push。6.0.1 起，塔台每次寫完 frontmatter（`_tower-state.md`、工單、BUG／PLAN／EXP 等）都用附帶的腳本 `control-tower/scripts/check-frontmatter.py` 自檢，解析失敗不 commit；它是腳本，不是命令（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.1.0+：開工時先確認 `_tower-state.md` 有 `bat_contract: 2`（沒有就先寫入），在 BAT 內以 `--set-role tower --bat-contract 2` 宣告，狀態面板多一欄 `BAT 契約`；舊 BAT 不認得這個參數時不帶它重送一次並印一行降級提示；BAT 回 `hooks: none` 時印原因與怎麼修。有待決或待執行項目時，每次回覆的最後一行重列（見[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)）。v6.5.0+：在 Antigravity CLI 分頁也能開塔台（BAT ≥ 0.8.1-pre.7 用新分頁選單「以塔台開啟 Antigravity」，或手動輸入 `/control-tower`）：宣告帶 `--agent antigravity`、認 BAT 的三種 agy `hooks:` 值、開工輸出有 `agent-menu: ok` 才開 agy 的選單，面板 `BAT 契約` 後註明選單能力；BAT 不支援 agy 塔台時不要在 yolo 下用 agy 當塔台（見 [Antigravity CLI（agy）](/deep/features/antigravity)）。宣告失敗時面板 `分頁標題` 記 `未設定（宣告失敗）`，在 Worker 分頁開塔台時記 `未設定（Worker 分頁）`（見[待辦分頁 › 開工宣告](/deep/features/bat-todo#declare)）。
+- **起始版本**：CT 本體。現行的「塔台與 Worker 分成獨立 skill」自 v3.1.0（BAT ↔ CT 契約 v2 開工宣告：6.1.0；Antigravity CLI 塔台：6.5.0）。
+- **權威出處**：`control-tower/SKILL.md` § Startup Protocol、§ Hard Boundaries、§ Request Routing；6.0.1 起 `control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢；6.1.0 起 `control-tower/references/auto-session.md` § 塔台分頁角色宣告、`memory-protocol.md` § 契約 v2 欄位；6.5.0 起 `auto-session.md` § Antigravity CLI 塔台
+- **相關**：[為什麼需要 CT](/why)、[塔台不讀程式碼](/deep/principles/tower-and-workers)、[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)、[Antigravity CLI（agy）](/deep/features/antigravity)
 
 ### `/ct-exec T####` {#ct-exec}
 
-- **語法**：`/ct-exec T####`，或工單檔路徑（Codex：`$ct-exec T####`；用 plugin 安裝時 Claude Code 也可寫完整的 `/ct:ct-exec T####`，Codex 一律 `$ct:ct-exec T####`）
+- **語法**：`/ct-exec T####`，或工單檔路徑（Antigravity CLI 同 Claude Code，v6.5.0+；Codex：`$ct-exec T####`；用 plugin 安裝時 Claude Code 也可寫完整的 `/ct:ct-exec T####`，Codex 一律 `$ct:ct-exec T####`）
 - **參數**：一個工單編號或路徑。同一個編號在 `_ct-workorders/` 下找到多張時，Worker 停下來請你指定。
 - **執行環境**：由塔台派工時傳入，Worker 不讀設定檔決定模式。`CT_MODE`：`yolo`／`ask`／`off`／`on`（沒有或不合法時當成 `ask`）；`CT_INTERACTIVE`：`1` 允許研究型互動、`0` 禁止；`CT_HOME`：在 BAT 的 worktree 隔離分頁裡才有，指向主 checkout。
 - **在哪用**：Worker session（一張工單一個新的 session）。
-- **做什麼**：執行一張工單的完整生命週期——讀專案規則與整張工單 → **落點檢查**（任何寫入之前；`repo` 不符就停）→ 標 `IN_PROGRESS` → 只在範圍內執行 → 跑驗收、證據分道記錄 → **反序收尾**（產品 commit → 回報區 → 最終狀態 → 工單 commit）→ 通知塔台。通知與提問用收到的**完整工單 ID**：`/ct-exec CP-T0113` 回的是 `CP-T0113 完成`，不會截成 `T0113`；送出前先和工單 frontmatter 的 `id` 比對，不一致就改用 `id`（v5.13.1 起）。工單原本就是 `IN_PROGRESS` 時記成接續執行。`CT_MODE=yolo` 時不問你，有問題寫進工單問塔台；一次問多題時只有最後一題叫醒塔台（v5.15.0 起）。6.0.0 起：收尾時把自己的 session id 寫進 frontmatter `session_ids`；在跑驗收前、產品 commit 前、寫回報前各看一次有沒有新的〈塔台補充（執行中 #N）〉段並照做（見[執行中補充](/deep/features/recovery#addenda)）；工單有 frontmatter `methodology` 時帶入方法論，呼叫方法論 skill 都記進回報；被 compact 或 resume 後先重讀整張工單。v6.0.1+：寫完 frontmatter 自檢——每次寫完 frontmatter、commit 前用 `control-tower/scripts/check-frontmatter.py` 檢查，解析失敗不得 commit（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.0.2+：長內容先寫檔——回報與長段落用 Edit／Write 工具直接寫進工單，腳本、JSON、要送 stdin 的內容先寫到 scratchpad 檔再執行或以 `<` 送入，Python 用 `python -X utf8 -I -B`（見[長內容先寫檔](/lifecycle#long-content)）。v6.4.0+：自檢另擋重複的鍵（`duplicate-key`，鍵名與兩處行號），有沒有 PyYAML 都擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
-- **起始版本**：v2.1.1（獨立 skill：v3.1.0；`$` 入口：v5.0.3；落點檢查：v5.0.4；yolo 向塔台提問：v5.5.0；完整工單 ID 通知：v5.13.1；一批提問只叫醒塔台一次：v5.15.0；session id、執行中補充、方法論：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0）
+- **做什麼**：執行一張工單的完整生命週期——讀專案規則與整張工單 → **落點檢查**（任何寫入之前；`repo` 不符就停）→ 標 `IN_PROGRESS` → 只在範圍內執行 → 跑驗收、證據分道記錄 → **反序收尾**（產品 commit → 回報區 → 最終狀態 → 工單 commit）→ 通知塔台。通知與提問用收到的**完整工單 ID**：`/ct-exec CP-T0113` 回的是 `CP-T0113 完成`，不會截成 `T0113`；送出前先和工單 frontmatter 的 `id` 比對，不一致就改用 `id`（v5.13.1 起）。工單原本就是 `IN_PROGRESS` 時記成接續執行。`CT_MODE=yolo` 時不問你，有問題寫進工單問塔台；一次問多題時只有最後一題叫醒塔台（v5.15.0 起）。6.0.0 起：收尾時把自己的 session id 寫進 frontmatter `session_ids`；在跑驗收前、產品 commit 前、寫回報前各看一次有沒有新的〈塔台補充（執行中 #N）〉段並照做（見[執行中補充](/deep/features/recovery#addenda)）；工單有 frontmatter `methodology` 時帶入方法論，呼叫方法論 skill 都記進回報；被 compact 或 resume 後先重讀整張工單。v6.0.1+：寫完 frontmatter 自檢——每次寫完 frontmatter、commit 前用 `control-tower/scripts/check-frontmatter.py` 檢查，解析失敗不得 commit（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.0.2+：長內容先寫檔——回報與長段落用 Edit／Write 工具直接寫進工單，腳本、JSON、要送 stdin 的內容先寫到 scratchpad 檔再執行或以 `<` 送入，Python 用 `python -X utf8 -I -B`（見[長內容先寫檔](/lifecycle#long-content)）。v6.4.0+：自檢另擋重複的鍵（`duplicate-key`，鍵名與兩處行號），有沒有 PyYAML 都擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.5.0+：Antigravity CLI 也用 `/ct-exec`；`session_ids` 依 Worker 的 runtime 讀自己的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`），讀不到寫 `unavailable`、不改讀別家的（見 [session id 先判定 runtime](/deep/features/antigravity#session-id)）；寫進工單、commit、回報的時間值一律以指令取得系統時間，三種 runtime 都適用。
+- **起始版本**：v2.1.1（獨立 skill：v3.1.0；`$` 入口：v5.0.3；落點檢查：v5.0.4；yolo 向塔台提問：v5.5.0；完整工單 ID 通知：v5.13.1；一批提問只叫醒塔台一次：v5.15.0；session id、執行中補充、方法論：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0；Antigravity CLI、session id 先判定 runtime：6.5.0）
 - **權威出處**：`ct-exec/SKILL.md`（§ Startup、§ Mode And Environment、§ Landing Zone Check、§ Phase 1～4、§ Questions For Tower (`CT_MODE=yolo`, v5.5.0+)、§ BAT Notify And Fallback；6.0.0 起另有 § Tower Addenda Check、§ Methodology、§ Phase 4 › Session id；6.0.1 起 § Frontmatter Rules 加字串寫法與寫入後自檢；6.0.2 起 § Long Content Via Files）；`control-tower/references/work-order-system.md` § 回報與通知用的工單 ID
 - **相關**：[一張工單的一生](/lifecycle#worker)、[落點檢查](/deep/features/landing-check)、[Worker 向塔台提問](/deep/features/worker-questions)
 
@@ -94,8 +94,8 @@ const towerRows = [
 - **語法**：`/ct-done T#### [DONE|FIXED|PARTIAL|BLOCKED|FAILED]`（Codex：`$ct-done …`）
 - **參數**：工單編號或路徑；可選的最終狀態。沒給狀態時，依回報區的證據判斷，判斷不了就問你。`ABANDONED` 這類退役狀態只在範圍決定要退役這張工單時使用。
 - **在哪用**：Worker session（補救用）。
-- **做什麼**：只做收尾的修補，**不做新的產品工作**——落點檢查 → 收集現況證據（`git status`、變更檔、最近的 commit）→ 先補齊回報區缺的欄位 → 再更新狀態 → commit 工單檔本身 → 通知塔台（和 `/ct-exec` 一樣用完整工單 ID）。產品改動不替你 commit，只告訴你哪些看起來還沒 commit。遇到原本是 `PARTIAL`、但卡點已經解除的工單，補一段事後註記並改成 `DONE`。不會送 `T#### 提問`。6.0.0 起寫回報前同樣檢查新的執行中補充段，並寫執行 `ct-done` 那個 session 的 id。v6.0.1+：寫完 frontmatter 自檢（同 `/ct-exec`）。v6.0.2+：補回報同樣用 Edit／Write 寫入，不用 heredoc 附加（同 `/ct-exec`）。v6.4.0+：自檢另擋重複的鍵（同 `/ct-exec`）。
-- **起始版本**：v2.1.1（獨立 skill：v3.1.0；session id、執行中補充檢查：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0）
+- **做什麼**：只做收尾的修補，**不做新的產品工作**——落點檢查 → 收集現況證據（`git status`、變更檔、最近的 commit）→ 先補齊回報區缺的欄位 → 再更新狀態 → commit 工單檔本身 → 通知塔台（和 `/ct-exec` 一樣用完整工單 ID）。產品改動不替你 commit，只告訴你哪些看起來還沒 commit。遇到原本是 `PARTIAL`、但卡點已經解除的工單，補一段事後註記並改成 `DONE`。不會送 `T#### 提問`。6.0.0 起寫回報前同樣檢查新的執行中補充段，並寫執行 `ct-done` 那個 session 的 id。v6.0.1+：寫完 frontmatter 自檢（同 `/ct-exec`）。v6.0.2+：補回報同樣用 Edit／Write 寫入，不用 heredoc 附加（同 `/ct-exec`）。v6.4.0+：自檢另擋重複的鍵（同 `/ct-exec`）。v6.5.0+：session id 同 `/ct-exec`，依執行 `ct-done` 那個 session 的 runtime 讀。
+- **起始版本**：v2.1.1（獨立 skill：v3.1.0；session id、執行中補充檢查：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0；session id 先判定 runtime：6.5.0）
 - **權威出處**：`ct-done/SKILL.md` § Workflow、§ Status Selection、§ Commit Check、§ BAT Notify（寫完 frontmatter 自檢照 `ct-exec/SKILL.md` § Frontmatter Rules；長內容先寫檔照 § Long Content Via Files）；`control-tower/references/work-order-system.md` § 回報與通知用的工單 ID
 - **相關**：[常見問題 › 卡在 IN_PROGRESS](/faq#in-progress)、[中斷、Renew 與補救收尾](/deep/features/recovery)
 
@@ -173,8 +173,8 @@ const towerRows = [
 - **語法**：`/ct-help`、`/ct-help <問題>`（Codex：`$ct-help …`）
 - **參數**：可選的自由文字問題，例如「`ct-done` 跟 `ct-exec` 差在哪？」。
 - **在哪用**：任何 session。
-- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。
-- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0）
+- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。
+- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0）
 - **權威出處**：`ct-help/SKILL.md` § Command Families、§ User Guidance Patterns；6.1.0 起 § 與 BAT 協作（Working With BAT, v6.1.0+）
 - **相關**：[`*help`](#help)、[CT Guide](#control-tower-guide)
 
@@ -226,10 +226,10 @@ const towerRows = [
   | 選項 | 值 | 預設 | 說明 |
   |---|---|---|---|
   | `alignment-rounds` | `0`–`5` | `3` | 開單前最少問幾輪；`0` = 關閉強制提問 |
-  | `interactive-prompts` | `on`／`off` | `on` | 選項式提問；`off` 退回純文字提問。6.2.0 起範圍擴大到塔台暫停（斷點、合併前確認、Worker 提問升級、塔台自己的提問）：`on` 時先寫待決再開原生選單，選項 1～3 個時最後一定有「放棄（停下等新方向）」、4 個時在「其他」打「放棄」，沒有選項或超過 4 個選項的題目用文字；按 Esc 後該筆照留、下一則回覆提醒並重列，之後仍開選單。Codex 塔台與 BAT 契約不是 `v2` 的分頁自動改用文字；`off` 時需求對齊與暫停都用純文字（見[待辦分頁 › 暫停改開原生選單](/deep/features/bat-todo#menu)）。6.3.0 起多選題（`multi: true`）開可以複選的選單、不加放棄項（在「其他」打「放棄」），用文字提問時多一行「可複選：回 `U-n：A、C`」；同一則回覆既處理回答又要開選單時，確認行（每個回答一段，以「；」分隔）寫進選單第一題的題目開頭、以「剛才的回答：」起頭；確認行超過 4 筆或自由回答需要說明時，這一則不開選單（見[待辦分頁 › 多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)）。6.4.0 起開暫停選單前同一次寫入也寫 `menu_open`（給 BAT 的內部欄位；需求對齊的選單不寫）；選單被 Esc 關掉（你按的或 BAT 代按的）後，沒答的題不重開選單、下一則回覆在確認行之後提醒，新的待決只放新題，說「重問 U-n」才重開；同一則回覆有的題開選單、有的題用文字問（選項超過 4 個或自由回答）時，文字問的題寫進選單第一題的題目，超過 2 題或寫不下時這一則不開選單、全部用文字（見[待辦分頁 › 選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)） |
+  | `interactive-prompts` | `on`／`off` | `on` | 選項式提問；`off` 退回純文字提問。6.2.0 起範圍擴大到塔台暫停（斷點、合併前確認、Worker 提問升級、塔台自己的提問）：`on` 時先寫待決再開原生選單，選項 1～3 個時最後一定有「放棄（停下等新方向）」、4 個時在「其他」打「放棄」，沒有選項或超過 4 個選項的題目用文字；按 Esc 後該筆照留、下一則回覆提醒並重列，之後仍開選單。Codex 塔台與 BAT 契約不是 `v2` 的分頁自動改用文字；`off` 時需求對齊與暫停都用純文字（見[待辦分頁 › 暫停改開原生選單](/deep/features/bat-todo#menu)）。6.3.0 起多選題（`multi: true`）開可以複選的選單、不加放棄項（在「其他」打「放棄」），用文字提問時多一行「可複選：回 `U-n：A、C`」；同一則回覆既處理回答又要開選單時，確認行（每個回答一段，以「；」分隔）寫進選單第一題的題目開頭、以「剛才的回答：」起頭；確認行超過 4 筆或自由回答需要說明時，這一則不開選單（見[待辦分頁 › 多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)）。6.4.0 起開暫停選單前同一次寫入也寫 `menu_open`（給 BAT 的內部欄位；需求對齊的選單不寫）；選單被 Esc 關掉（你按的或 BAT 代按的）後，沒答的題不重開選單、下一則回覆在確認行之後提醒，新的待決只放新題，說「重問 U-n」才重開；同一則回覆有的題開選單、有的題用文字問（選項超過 4 個或自由回答）時，文字問的題寫進選單第一題的題目，超過 2 題或寫不下時這一則不開選單、全部用文字（見[待辦分頁 › 選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)）。v6.5.0+：Antigravity CLI 塔台只有開工輸出有 `agent-menu: ok` 才開 agy 的 `ask_question`（多選同樣用它、不加放棄項，在「其他」輸入「放棄」），沒有就用文字範本（見 [Antigravity CLI（agy）](/deep/features/antigravity)） |
   | `experience-level` | `beginner`／`standard`／`expert` | `standard` | 提示詳細度與引導程度；`beginner` 啟用新手村教學 |
   | `verbose` | `on`／`off` | `on` | 派工摘要的詳細程度 |
-  | `auto-session` | `on`／`ask`／`off`／`yolo` | `ask` | 派工後的行為：`on` 靜默開新分頁；`ask` 先問；`off` 只給文字提示；`yolo` 是 `on` 的超集，Worker 自動送出、塔台自主決定下一張。在 BAT 內，生效值也以 `--set-role tower --mode` 宣告給塔台分頁；v6.1.0+ 同一個宣告另帶 `--bat-contract 2` |
+  | `auto-session` | `on`／`ask`／`off`／`yolo` | `ask` | 派工後的行為：`on` 靜默開新分頁；`ask` 先問；`off` 只給文字提示；`yolo` 是 `on` 的超集，Worker 自動送出、塔台自主決定下一張。在 BAT 內，生效值也以 `--set-role tower --mode` 宣告給塔台分頁；v6.1.0+ 同一個宣告另帶 `--bat-contract 2`。v6.5.0+：BAT 工作區預設 agent 是 Antigravity CLI 時也能派 Worker（BAT 回傳有 `agentSessionId` 鍵才派；agy 自訂參數不放 `--settings`；yolo 不自動加 `--dangerously-skip-permissions`）；Antigravity CLI 塔台以 `--agent antigravity` 宣告；BAT 不支援 agy 塔台時不要設 `yolo`，啟動面板會印一行警語（見 [Antigravity CLI（agy）](/deep/features/antigravity)） |
   | `yolo_max_retries` | `0`–`10` | `3` | 斷點 B 的門檻（Renew 次數或連續 `FAILED` 張數）；`0` = 停用斷點 B |
   | `worker_question_timeout` | `0`–`120`（分鐘） | `30` | yolo Worker 問塔台後最多等多久；逾時以 `BLOCKED` 收尾；`0` = 不等 |
   | `project-prefix` | 2–4 個大寫英文字母，或空 | 空 | 跨專案協調用的工單編號前綴。設了前綴時，Worker 回報、通知、提問一律用含前綴的完整 ID（v5.13.1 起） |
@@ -250,8 +250,8 @@ const towerRows = [
   | `worker_commit` | `required`／`recommended`／`off` | `required` | Worker 收尾的 commit 政策；`ct-done` 也依此檢查 |
   | `worker_auto_close` | `off`／`done` | `off` | `done` = 工單 `DONE` 且不 Renew、收單確認後請 BAT 回收 Worker 分頁 |
   | `worker_close_delay` | `0`–`300`（秒） | `10` | 回收前的延遲；期間只有你在該分頁的輸入會取消回收 |
-  | `workflow_integration` | `off`／`ask`／`on` | `on` | Claude Code Workflow 的整合強度：`off` 不建議也不授權；`ask` 每次授權前問你；`on` 知識卡到 ⭐ 之前問你 |
-  | `methodology` | `auto`／`none`／adapter id | `auto` | 6.0.0 起。主方法論，沒有個別指定的層都跟它；`auto` = 與 5.x 相同（見[方法論轉接](/features#methodology)） |
+  | `workflow_integration` | `off`／`ask`／`on` | `on` | Claude Code Workflow 的整合強度：`off` 不建議也不授權；`ask` 每次授權前問你；`on` 知識卡到 ⭐ 之前問你。v6.5.0+：有授權的工單派工送 `--agent claude-cli`（Codex、Antigravity CLI 不支援 Workflow）；Antigravity CLI 塔台不適用 |
+  | `methodology` | `auto`／`none`／adapter id | `auto` | 6.0.0 起。主方法論，沒有個別指定的層都跟它；`auto` = 與 5.x 相同（見[方法論轉接](/features#methodology)）。v6.5.0+：負責某一層的 adapter 沒列 `antigravity` 時（例 pstack），這張工單不派給 agy Worker |
   | `methodology_planning` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。規劃層交給哪個 adapter |
   | `methodology_execution` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。執行層 |
   | `methodology_review` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。審查層 |
@@ -371,7 +371,7 @@ const towerRows = [
 ### `*insights` {#insights}
 
 - **語法**：`*insights`
-- **做什麼**：在塔台角色裡，依 session 與工單歷史做有證據的使用模式分析，不離開塔台。完整報告用 [`/ct-insights`](#ct-insights)。v5.13.0 起，未結 BUG 超過門檻時，報告也帶和 `*sync` 同一行的清理提示。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`，沒設時 `~/.claude/projects`；塔台收單寫的用量快照也一樣），命令列明確給的位置優先。
+- **做什麼**：在塔台角色裡，依 session 與工單歷史做有證據的使用模式分析，不離開塔台。完整報告用 [`/ct-insights`](#ct-insights)。v5.13.0 起，未結 BUG 超過門檻時，報告也帶和 `*sync` 同一行的清理提示。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`，沒設時 `~/.claude/projects`；塔台收單寫的用量快照也一樣），命令列明確給的位置優先。v6.5.0+：Antigravity CLI 的塔台與 Worker 不統計。
 - **起始版本**：v3.4.0
 - **權威出處**：`control-tower/SKILL.md` § Built-In Commands；`ct-insights/SKILL.md` § Scope；`control-tower/references/bug-plan-system.md` § 未結 BUG 清理提示；6.1.1 起 `ct-insights/references/analysis-rules.md`（`ct-session-stats.py` 的參數說明）
 
@@ -385,14 +385,14 @@ const towerRows = [
 #### `*insights sessions [T#### …]` {#insights-sessions}
 
 - **語法**：`*insights sessions`、`*insights sessions T0123 T0124`、`*insights sessions --since 2026-11-01`
-- **做什麼**：讀 Claude Code 留在本機的 session 紀錄，依工單彙總 token 用量與估算成本；工單的 `session_ids`（Worker 收尾時寫、塔台收單時補記）讓原始紀錄清掉之後仍對得上工單。**只讀**，不改工單。產生的候選事實可以用 [`/ct-evolve --facts-from`](#ct-evolve) 接進學習流程。只支援 Claude Code。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（見 [`*insights`](#insights)）。
+- **做什麼**：讀 Claude Code 留在本機的 session 紀錄，依工單彙總 token 用量與估算成本；工單的 `session_ids`（Worker 收尾時寫、塔台收單時補記）讓原始紀錄清掉之後仍對得上工單。**只讀**，不改工單。產生的候選事實可以用 [`/ct-evolve --facts-from`](#ct-evolve) 接進學習流程。只支援 Claude Code。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（見 [`*insights`](#insights)）。v6.5.0+：不統計 Antigravity CLI 的 session（工單 `session_ids` 照寫、統計時略過；不讀 agy 的 `log/`、`brain/`）。
 - **起始版本**：6.0.0
 - **權威出處**：`ct-insights/references/analysis-rules.md` § Session 用量統計；`ct-exec/SKILL.md` § Phase 4 › Session id
 
 #### `*insights tools` {#insights-tools}
 
 - **語法**：`*insights tools`、`*insights tools --all-projects`、`*insights tools --keep bmad-guide`、`*insights tools --since 2026-10-06 --until 2026-11-05`
-- **做什麼**：用本機 Claude Code 的 session 紀錄，找出每一輪都載入、卻很少或從來沒用到的 skill、plugin、MCP server、agent 類型與內建工具，依工單類型分組，每項寫明層級（專案、使用者、claude.ai 帳號）與要改的設定。**只建議、不改設定**；套用與否由你決定，改完開新 session 才生效。v6.1.1+：讀的 session 紀錄與使用者設定位置預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`、`$CLAUDE_CONFIG_DIR`、`$CLAUDE_CONFIG_DIR/.claude.json`，沒設時 `~/.claude/…`）；報告裡顯示的設定位置字串（例 `~/.claude/settings.json`）照舊。
+- **做什麼**：用本機 Claude Code 的 session 紀錄，找出每一輪都載入、卻很少或從來沒用到的 skill、plugin、MCP server、agent 類型與內建工具，依工單類型分組，每項寫明層級（專案、使用者、claude.ai 帳號）與要改的設定。**只建議、不改設定**；套用與否由你決定，改完開新 session 才生效。v6.1.1+：讀的 session 紀錄與使用者設定位置預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`、`$CLAUDE_CONFIG_DIR`、`$CLAUDE_CONFIG_DIR/.claude.json`，沒設時 `~/.claude/…`）；報告裡顯示的設定位置字串（例 `~/.claude/settings.json`）照舊。v6.5.0+：不出 Antigravity CLI 的工具清單建議。
 - **起始版本**：6.0.0
 - **權威出處**：`ct-insights/references/analysis-rules.md` § 工具清單建議
 
@@ -503,7 +503,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.4.0）、§ 14. 命令速查表（v6.4.0）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.5.0）、§ 14. 命令速查表（v6.5.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

@@ -150,6 +150,7 @@ CT 的八個 skill 都能在 Claude Code（`/`）與 Codex（`$`）中執行；�
 
 `claude` 與 `codex` 都在、又沒有指定時，CT **不得自行偏好其中一個**——避免同一個專案的工單今天由 Claude 跑、明天由 Codex 跑，造成跨工具的行為漂移。
 Codex 端的使用面見 `integration.md` § Codex。
+6.5.0 起第三種 runtime 是 Antigravity CLI（`agy`）：一樣走 `--agent default`、非 BAT 時 `CT_AGENT_CMD` 多一個 `agy`；塔台也可以是 agy（塔台本身同樣不挑 agent，只在宣告自己時寫 `--agent antigravity`）；為什麼這樣做、session id 為什麼要先判定 runtime，見 `bat-integration.md` § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+）與 `preview-antigravity-worker.md`（預覽期間寫的專章）。
 
 ---
 

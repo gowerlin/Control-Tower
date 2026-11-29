@@ -102,6 +102,7 @@ beta 本身不提供 plugin，但同一台機器可能裝了穩定版的 plugin�
 - **備份落點**（皆為對應 `skills/` 的**同層兄弟目錄**，不在其下）：
   - `~/.claude/skills/` → `~/.claude/skill-backups/`
   - `~/.codex/skills/` → `~/.codex/skill-backups/`
+  - `~/.gemini/config/skills/` → `~/.gemini/config/skill-backups/`（Antigravity CLI，6.5.0 起；為什麼裝這裡、為什麼不裝 `~/.agents/skills/`，以及禁區補上 `~/.agents/skills/` 的原因，見 `preview-antigravity-worker.md`）
 - **plugin 安裝不備份**（v5.14.0／v6.0.0-beta.5 條文）：回退方式是用 plugin 指令移除，再把 zip 手動安裝裝回來
 
 這條規則在 CT 中只有一處權威定義（`data-layer-architecture.md` § 寫入規則），其他文件一律交叉引用。

@@ -2,7 +2,7 @@
 layout: home
 markdownStyles: false
 title: BMad Control Tower
-description: 檔案驅動的工單編排 skill 組：一個塔台指揮整隊 Agent，每個決定都留在檔案裡。在 Claude Code 或 Codex 上執行。
+description: 檔案驅動的工單編排 skill 組：一個塔台指揮整隊 Agent，每個決定都留在檔案裡。在 Claude Code、Codex 或 Antigravity CLI 上執行。
 ---
 
 <main class="home">
@@ -17,7 +17,7 @@ description: 檔案驅動的工單編排 skill 組：一個塔台指揮整隊 Ag
 <a class="home-btn is-secondary" href="./lifecycle">一張工單的一生</a>
 </div>
 <div class="home-hero-support">
-<ul aria-label="可執行的 Agent CLI"><li>Claude Code（<code>/</code> 指令）</li><li>Codex（<code>$</code> 指令）</li></ul>
+<ul aria-label="可執行的 Agent CLI"><li>Claude Code（<code>/</code> 指令）</li><li>Codex（<code>$</code> 指令）</li><li>Antigravity CLI（<code>/</code> 指令）</li></ul>
 <ul aria-label="可選的搭配"><li>BAT：自動派工與回報（可選）</li><li>bmad-guide：BMad 流程路由（可選）</li></ul>
 </div>
 </div>

@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.4.0 -->
+<!-- ct-exec-version: 6.5.0 -->
 
 # ct-exec
 
@@ -15,6 +15,15 @@ Arguments: `$ARGUMENTS`
 Act as Worker, not Tower. The work order file is authoritative. Read it fully, execute its explicit steps, update its report and metadata, and stop at scope boundaries.
 
 Use Traditional Chinese for user-facing discussion unless the work order or user requests another language, including the short progress lines between tool calls and any text shown before a question. Preserve exact paths, commands, IDs, commit hashes, enum values, API names, and error text.
+
+Rules for every runtime (Claude Code, Codex, Antigravity CLI; v6.5.0+):
+
+- **Time values come from the system.** Every time value written into a file, a commit, a work order or a report (`started_at`, `updated_at`,
+  `completed_at`, 「提問時間」, interaction-log times, dates in file names) is taken from a command run at that moment (bash
+  `date "+%Y-%m-%dT%H:%M:%S%z"`; PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`). Never work it out from an earlier value, from the order
+  of events, or from memory: a guessed time drifts further with each entry. A time the user states is written as given.
+- Not every runtime loads the same user-level rule files (for example Antigravity CLI does not read `CLAUDE.md`), so the rules this skill needs are
+  written here; where this file refers to a tool by its Claude Code name (Write, Edit, Monitor, AskUserQuestion), use the runtime's equivalent.
 
 ## Startup
 
@@ -46,10 +55,11 @@ BAT detection rules:
 
 - Check the real owning shell. If a bash-backed helper cannot see `BAT_*`, verify on Windows with native PowerShell, listing names only:
   `Get-ChildItem Env:BAT* | Select-Object -ExpandProperty Name | Sort-Object` (bash: `compgen -e | grep -E '^(BAT|CT)_' | sort`).
-  To read a named exception, run one command per variable (`printenv CT_MODE`, then `printenv CT_INTERACTIVE`); never put several names in
-  one `printenv`, and never chain a value read onto the name listing.
-  v6.0.0-beta.10+: `CLAUDE_CODE_SESSION_ID` is the one variable whose value is written into the work order; how and where is
-  § Phase 4 › Session id only.
+  To read a named exception, run one command per variable (`printenv CT_MODE`, then `printenv CT_INTERACTIVE`; PowerShell `$env:CT_MODE`, then
+  `$env:CT_INTERACTIVE`); never put several names in one `printenv`, and never chain a value read onto the name listing.
+  Antigravity CLI's shell on Windows is PowerShell 7 (v6.5.0+): use the PowerShell forms.
+  v6.0.0-beta.10+: the session id is the one value written into the work order (v6.5.0+: the variable of this session's own runtime only);
+  how and where is § Phase 4 › Session id only. Other `ANTIGRAVITY_*` and `CODEX_*` variables are listed by name only.
 - Detection checks presence only: never use a command that lists a whole group of variables with their values. `BAT_REMOTE_TOKEN` is
   always recorded only as 「已設定」. Named exceptions, each read as a single variable: `CT_MODE` / `CT_INTERACTIVE` (mode), `BAT_WORKSPACE_ID`
   (§ Landing Zone Check › Recording), `CT_HOME` / `CT_WORKTREE*` (§ Worktree Isolation evidence). Single authoritative rule:
@@ -341,7 +351,7 @@ For retry, scope, timeout, and escalation behavior, read `references/session-gua
 Applies only when `CT_MODE=yolo`. With any other `CT_MODE` (or none) this subsection does not apply and nothing above changes.
 The single authoritative definition is `../control-tower/references/yolo-mode.md` § Worker 向塔台提問; this is the Worker summary.
 
-- Never use AskUserQuestion or any other tool that asks the user. Ask only about an in-scope choice you cannot settle from the
+- Never use AskUserQuestion or any other tool that asks the user (v6.5.0+: on Antigravity CLI that includes `ask_question`). Ask only about an in-scope choice you cannot settle from the
   work order, decision log or project conventions, where a wrong guess means rework.
 - Write each question as `#### Q-n` under `### 待塔台決策` at the top of `## 回報區` (question, options incl. 「其他」, your
   recommendation and reason, impact, whether it blocks later steps). Do not pre-write any answer line.
@@ -361,7 +371,9 @@ The single authoritative definition is `../control-tower/references/yolo-mode.md
   The 120 s lease counts per question (v6.0.0-beta.9): every question needs its own first wait within 120 s of its `--ask`, and no gap over
   120 s between two of its waits; waiting on one question never renews another. Each wait's timeout is `min(45, floor(90 / K))` s for
   K questions still waiting; wait on all of them each round, at the same time when the platform can (at most 8), otherwise in turn,
-  doing nothing else in between. `answered` → log it in `### 互動紀錄` and continue. Any failure of the channel (`--ask` fails, `lost`, `cancelled`, the wait
+  doing nothing else in between. No BAT MCP in this session (for example an Antigravity CLI tab without BAT's agy plugin): wait with
+  `--wait-answer --timeout-ms`, and run each wait in the foreground until it returns; never let the shell tool move it to the background,
+  which breaks the 120 s lease (v6.5.0+). `answered` → log it in `### 互動紀錄` and continue. Any failure of the channel (`--ask` fails, `lost`, `cancelled`, the wait
   tools fail) drops that question to the work order wait below; `expired` goes to the fallback. `--ask` carries the notification itself:
   never send a plain one for a question whose `--ask` succeeded.
   Reading the helper's stdout (v6.0.0-beta.10, authority § Worker 端 3-A step 2): the `question:` / `expires:` / `notified:` lines, and the
@@ -391,7 +403,8 @@ The single authoritative definition is `../control-tower/references/yolo-mode.md
   (v5.6.1). The same words elsewhere in the work order body are not an answer, so never decide by grepping the whole file for
   `塔台答覆 Q-n`. Lines inside fenced code blocks do not count either (v5.7.1). The section-scoped `awk` check, which skips fenced
   code blocks, is in the authority, § Worker 端 3-B.
-- Fallback — timeout, `worker_question_timeout = 0`, BAT `expired`, no usable wait tool for the work order wait (say so in the report),
+- Fallback — timeout, `worker_question_timeout = 0`, BAT `expired`, no usable wait tool for the work order wait (for example Codex or
+  Antigravity CLI; say so in the report),
   or the `提問` notify failed: finish the report with the questions kept and `tower_question: open`, set `BLOCKED`, commit the work order
   (with `BLOCKED`) and product changes, cancel any question still waiting on the BAT channel (v5.7.0+), then notify `<工單 ID> 需要協助`.
   Tower answers in `## 塔台補充（Renew #N）` and re-dispatches.
@@ -413,14 +426,19 @@ in `../control-tower/references/workflow-engine.md` § 同意治理; the authori
 - Token use cannot be read while a run is going; compare it with the cap after each run. A run over its token cap: record it,
   do not re-run it, and ask Tower before starting the next authorized run, unless the block itself says to finish the remaining runs.
 - Record each run in the report: authorization row, `runId`, agents, tokens (tool-reported), duration, skipped items (`dropped`).
-- No Workflow tool in this session (for example a Codex Worker): do not emulate it under the authorization's name with other tools.
+- No Workflow tool in this session (for example a Codex or Antigravity CLI Worker): do not emulate it under the authorization's name with other tools.
   Do the work without Workflow if the work order allows that, otherwise ask Tower; record which.
+- Antigravity CLI (v6.5.0+): never use agy's `run_workflow` or `/swarm` in a CT work order — they count as an unauthorized Workflow,
+  and the Workflow authorization covers Claude Code only. Never use `/learn` (it rewrites `GEMINI.md`／`AGENTS.md`). Changes to `GEMINI.md`／`AGENTS.md`
+  outside `affects_files` show up in the closeout `git status` and are reported as usual.
 - The design rules R1–R5 in `../control-tower/references/workflow-engine.md` still apply (read-only shapes, no `isolation: 'worktree'`).
 
 **Sub-agents the Worker starts itself (general Agent tool, not Workflow).**
 
 - No authorization is needed for read-only sub-agents that read in parallel within the work order's scope; writes stay with the main
   Worker and within `affects_files`, as for any other work.
+- Antigravity CLI's `invoke_subagent`／`define_subagent` (v6.5.0+) count as sub-agents you start yourself: read-only only, recorded in the
+  table below, with how read-only was enforced. agy sub-agents can write on their own branches; if you cannot make one read-only, do not start it.
 - When any were used, the report must say so under `### 子代理與 Workflow 使用`: how many, what for, whether read-only and how that was
   enforced (agent type plus an explicit no-write prompt; an Explore agent still has a shell, see R4), approximate tokens (the tool-reported
   total when shown; otherwise state how it was estimated, e.g. "~31k fixed per agent + bytes read ÷ 1.9"), and what the main Worker
@@ -455,7 +473,8 @@ reason to stop the work order.
 
 **Injection self-check (Startup step 6).** Look at what the session start put into context: SessionStart hook output that names a
 methodology or tells the session to call a skill before working (for example pstack's `You have pstack.`). In Codex the injection is one
-developer message placed before the user prompt, opening with the same marker strings (V2a, T0307). Record it as the
+developer message placed before the user prompt, opening with the same marker strings (V2a, T0307). Antigravity CLI's `SessionStart` can inject
+too (v6.5.0+; its sub-event names are not verified): when the sub-event cannot be seen, write `事件不明`. Record it as the
 `methodology_ambient` line of `### 方法論執行紀錄`, in the format and with the required-when rule of the contract's § 工單欄位 ›
 `### 方法論執行紀錄` 的內容 (always written when the work order has frontmatter `methodology` or a `### 方法論邊界` section, `none` if nothing
 is seen; otherwise written only when something is seen). Check again after a compact or resume and add the event. Never block on it.
@@ -478,6 +497,8 @@ PLAN-002). This sentence is the single definition; other files refer here. V1 (T
 counts as a call and gets a row the same way (V2a measured a Codex Worker entering poteto-mode this way and not reporting it in 1 of 2 runs).
 A local copy under option ③ carries `disable-model-invocation: true`, so in Claude Code it cannot go through the Skill tool either:
 reading its `SKILL.md` by path and following it counts as a call and gets a row the same way (P3 measured 3/3 Workers recording it so).
+Antigravity CLI (v6.5.0+) has three ways in, and each counts as a call with its own row: a `/x` command expanding the skill, reading its
+`SKILL.md` and following it, and the model loading the skill on its own from the skill's description.
 With a `### 方法論邊界` section and no call, write the one-line statement the contract gives. Skills called **inside** a sub-agent that a
 methodology skill started also get a row each, with the step written as `<parent skill> 的子代理內（背景／前景）`; the sub-agents themselves
 (count, background or not, read-only or not) go in `### 子代理與 Workflow 使用` (Q-1: P1b reported counts only, twice).
@@ -490,7 +511,8 @@ methodology skill started also get a row each, with the step written as `<parent
    (§ Frontmatter Rules).
 2. Find each layer's adapter by id in the contract's search order (§ 散布與搜尋順序). Reading `methodology_adapters_path` from Tower config
    only to locate that directory is a lookup and is allowed; which adapter to use is never taken from config. Adapter not found or broken,
-   or the workflow skill not installed → that layer degrades to free text: do the work order's own steps without the methodology, record it
+   the workflow skill not installed, or (v6.5.0+) this session's runtime not in the adapter's `runtimes` (for example pstack on Antigravity CLI)
+   → that layer degrades to free text: do the work order's own steps without the methodology, record it
    in `### 遭遇問題` and the skill-use table, and never invent the methodology's behavior.
 3. Run the layers in order `planning` → `execution` → `review` → `verification`. Call each `workflow` the way the adapter's
    `worker.invoke.<runtime>` says, inline in this session (`run_mode: inline`; never a new session), passing `detail` and `inputs[].path` as
@@ -499,7 +521,7 @@ methodology skill started also get a row each, with the step written as `<parent
    (§ Questions For Tower); otherwise as for any in-scope question. A methodology gate that waits for the user's approval before going on
    (for example a design-approval gate) is handled the same way: never stop and wait on the gate itself.
 5. Files the methodology writes stay in `affects_files` or the Worker scratchpad (contract C7). Without a scratchpad (headless `claude -p`,
-   Codex, a plain terminal) use `ct-<work order id>/` under the system temp directory (`$TMPDIR` / `%TEMP%`) and delete it at closeout;
+   Codex, Antigravity CLI, a plain terminal) use `ct-<work order id>/` under the system temp directory (`$TMPDIR` / `%TEMP%`) and delete it at closeout;
    nothing is left outside the repo (wording: `### 方法論邊界` template). The closeout `git status` rule is unchanged.
 
 **Methodology sub-agents.** Sub-agents a methodology starts on its own (for example pstack's background agents) follow
@@ -603,7 +625,8 @@ Use reverse-order closeout to avoid watchers seeing terminal status before the r
    Run § Tower Addenda Check first (node 2, v6.0.0-beta.11+).
 2. Fill the report section: result summary, files changed, validation evidence, commit status (the product commit hashes), deviations,
    blockers, and follow-ups. Run § Tower Addenda Check first (node 3, v6.0.0-beta.11+); a section it reads may still change steps 1–2.
-   Write the report with the Edit or Write tool, never by appending with a heredoc or `cat >>` (v6.0.2+, § Long Content Via Files).
+   Write the report with the Edit or Write tool (another runtime: its file write／exact replace tool), never by appending with a heredoc or `cat >>`
+   (v6.0.2+, § Long Content Via Files).
 3. Include interaction history and Renew history when present, sub-agent / Workflow use when any (v5.11.0+, § Workflow And Sub-Agents),
    and the methodology sections when § Methodology requires them (v6.0.0-pre.1+).
 4. Only after the report is complete, update final metadata status and completion timestamps, and the frontmatter `session_ids`
@@ -625,21 +648,42 @@ With no commit required, skip steps 1 and 5 and say so in the report.
 ### Session id (v6.0.0-beta.10+)
 
 This subsection is the single authoritative definition of the Worker writing its own session id. Tower's closeout backup
-(reading the Worker tab's `claudeSessionId` before `--close-worker`) is `../control-tower/references/work-order-system.md`
+(reading the Worker tab's `agentSessionId`, or `claudeSessionId` on an older BAT, before `--close-worker`) is `../control-tower/references/work-order-system.md`
 § 收單補記 session id; the statistics that read it are `../ct-insights/references/analysis-rules.md` § Session 用量統計 (attribution ⓪).
+Tower's own session id is `../control-tower/references/memory-protocol.md` § 塔台 session id; since v6.5.0 it uses the same runtime
+decision, variable table and BAT cross-check as this subsection and refers here for them.
 
-- **Value.** Read exactly one variable, `CLAUDE_CODE_SESSION_ID`, with a command that prints only its value
-  (bash: `printf '%s' "$CLAUDE_CODE_SESSION_ID"`; PowerShell: `$env:CLAUDE_CODE_SESSION_ID`). Before writing, check it against
-  `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. Not set or not matching (Codex, an older Claude Code, another
-  runtime) → write `unavailable`. Never fail closeout over it.
+- **First decide which runtime this session is** (v6.5.0+). Decide it from the tools this session actually has, not from the environment:
+  Claude Code has tools such as Bash, Read, Edit, Write and Skill; Codex has its own shell and patch tools; Antigravity CLI has tools such as
+  `run_command` and `read_file`. 🔴 Never decide it from whether another runtime's variable exists: a program started under another runtime
+  inherits that runtime's variables (measured: Codex and agy started under Claude Code both see the parent's `CLAUDE_CODE_SESSION_ID`, and Codex
+  also sees `CLAUDECODE` and other `CLAUDE_*` names). Environment variables tell you which programs are your ancestors, not who you are.
+- **Value.** Read exactly one variable, the one of this session's runtime, with a command that prints only its value:
+
+  | Runtime | Variable | bash | PowerShell |
+  |---|---|---|---|
+  | Claude Code | `CLAUDE_CODE_SESSION_ID` | `printf '%s' "$CLAUDE_CODE_SESSION_ID"` | `$env:CLAUDE_CODE_SESSION_ID` |
+  | Codex | `CODEX_THREAD_ID` (UUIDv7; the same id as Codex's own session id and rollout file name) | `printf '%s' "$CODEX_THREAD_ID"` | `$env:CODEX_THREAD_ID` |
+  | Antigravity CLI | `ANTIGRAVITY_CONVERSATION_ID` | `printf '%s' "$ANTIGRAVITY_CONVERSATION_ID"` | `$env:ANTIGRAVITY_CONVERSATION_ID` |
+
+  Before writing, check it against `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` (a generic UUID shape with no version check,
+  so Claude's v4 and Codex's v7 both pass). Not set or not matching (an older runtime, another runtime, a runtime that cannot be decided)
+  → write `unavailable`. 🔴 When this runtime's variable cannot be read, never fall back to another runtime's variable. Never fail closeout over it.
+- **BAT cross-check** (optional, v6.5.0+; only when BAT MCP is available). `bat_whoami` from a BAT that supports Antigravity CLI carries
+  `agentKind` and `agentSessionId` (`../control-tower/references/auto-session.md` § BAT MCP 唯讀 tool). Use its `agentSessionId` only when `agentKind`
+  equals this session's runtime (`"claude"` = Claude Code, `"codex"` = Codex, `"antigravity"` = Antigravity CLI) and the value is not `null`:
+  it may stand in for a variable that could not be read; when both are there and differ, write the variable's value and note the difference in
+  `### 遭遇問題`. `agentKind` different from your runtime → do not use the BAT value, note it once. `claudeSessionId` is only ever a Claude value:
+  never use it for Codex or Antigravity CLI. No key, `null`, or no MCP → nothing to cross-check; that is not an error.
 - **The only value exception to "list environment variable names only".** A session id is not a secret, so this one value may be
-  written, and only in the two places below. Do not list or print any other variable for it, never in the same command as another
-  variable, and never write any token. The names-only rule itself is `../control-tower/references/auto-session.md` § BAT 內部終端路由 › 偵測條件.
+  written, and only in the two places below. Do not list or print any other variable for it (other `ANTIGRAVITY_*` such as `ANTIGRAVITY_CSRF_TOKEN`,
+  other `CODEX_*`), never in the same command as another variable, and never write any token. The names-only rule itself is
+  `../control-tower/references/auto-session.md` § BAT 內部終端路由 › 偵測條件.
 - **Frontmatter** (machine SoT): a YAML block list, quoted.
 
   ```yaml
   session_ids:
-    - "<value of CLAUDE_CODE_SESSION_ID>"
+    - "<value of this runtime's session id variable>"
   ```
 
   Renew or resume in a new session: append, never overwrite; skip a value already in the list. Do not append `unavailable` when the
@@ -700,6 +744,13 @@ Notify command pattern:
 "${BAT_HELPER_NODE:-node}" "<helper>\\bat-notify.mjs" --source "<工單 ID>" --target "$BAT_TOWER_TERMINAL_ID" [--submit] "<工單 ID> 完成"
 ```
 
+PowerShell (v6.5.0+ writes it out; for example an Antigravity CLI Worker on Windows):
+
+```powershell
+$n = if ($env:BAT_HELPER_NODE) { $env:BAT_HELPER_NODE } else { 'node' }
+& $n "<helper>\bat-notify.mjs" --source "<工單 ID>" --target $env:BAT_TOWER_TERMINAL_ID [--submit] "<工單 ID> 完成"
+```
+
 `"${BAT_HELPER_NODE:-node}"`: unset locally → `node`; remote PTYs (WSL / SSH / Docker) get BAT's bundled node. The authoritative rule, including the PowerShell form, is `../control-tower/references/auto-session.md` § 執行方式 › Node 解析.
 
 If BAT notify is unavailable, show the exact manual message for Tower. Use clipboard only when the platform supports it reliably; on Windows prefer PowerShell `Set-Clipboard` for Unicode.
@@ -733,6 +784,9 @@ a script or a program's stdin. The Tower follows the same rule when it writes wo
 
 - **Report, long paragraphs, addenda → Edit or Write.** Write the report section, long paragraphs and any section added to a work order
   with the Edit or Write tool, straight into the work order file. Do not append with a heredoc, `cat >>`, `echo >>` or `printf >>`.
+  Another runtime (v6.5.0+) uses its own file write and exact-replace tools the same way. Antigravity CLI's write tools have not been
+  checked for encoding: after writing a work order there, confirm it is still UTF-8 without a BOM and that its line endings did not change
+  (for example compare the first 3 bytes and the count of `\r\n` before and after); if either changed, restore them before committing.
 - **Scripts, JSON, stdin content → a file first.** Write the script, JSON or text with the Write tool to a file in the session scratchpad
   (no scratchpad: `ct-<work order id>/` under the system temp directory, deleted at closeout, as § Methodology item 5 says). Then run it
   with a short command (`python -X utf8 -I -B <script>`, `node <script>`) or send it on stdin: `< <file>` in bash,

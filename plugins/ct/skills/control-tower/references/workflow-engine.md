@@ -214,8 +214,11 @@ v5.11.0+ 的預篩腳本（`ct-insights/scripts/ct-workflow-prefilter.py`）只�
 ## Codex
 
 Workflow 是 Claude Code 的能力，**Codex 不支援**。本版不研究 Codex 的等價機制。
-有 Workflow 授權的工單只能派給 Claude Code Worker（`--agent` 不得是 codex）；授權段落要寫明這一點。
+有 Workflow 授權的工單只能派給 Claude Code Worker；授權段落要寫明這一點。v6.5.0 起派工一律送 **`--agent claude-cli`**，不用 `default`
+（`default` 依工作區設定可能解析成 codex 或 agy，原本「`--agent` 不得是 codex」的寫法擋不住；[auto-session.md](auto-session.md) § 執行方式）。
 Codex Worker 遇到授權段落，依 `ct-exec/SKILL.md` § Workflow And Sub-Agents 處理（不模擬、不呼叫）。
+Antigravity CLI（v6.5.0+）比照 Codex：不授權、不模擬；agy 自己的 `run_workflow`、`/swarm` 在 CT 工單內一律不用（等同未授權的 Workflow，
+[enhancement-integration.md](enhancement-integration.md) 第 5 點）。
 
 ## 寫入路徑檢查（知識卡）
 

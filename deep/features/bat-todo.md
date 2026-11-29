@@ -276,6 +276,17 @@ BAT 待辦分頁與原生選單的「其他」送出的就是自由回答；在�
 | `未知（宣告失敗）` | `--set-role` 本身失敗（連線、權杖等），照舊不重試、不擋開工 |
 | `略過（非 BAT）` | 不在 BAT 裡，或是 Claude 面板開的塔台 |
 
+同一次宣告也決定面板的 `分頁標題` 欄（6.5.0 起的值）：
+
+| `分頁標題` | 什麼情況 |
+|---|---|
+| `已設定` | `--set-role` 成功（標題已套用，或因你自己命名過而保留） |
+| `未設定（宣告失敗）` | `--set-role` 失敗（連線、權杖、BAT 太舊等），照舊不重試、不擋開工 |
+| `未設定（Worker 分頁）` | 失敗而且原因是 `Forbidden`：塔台開在 Worker 分頁或受限 Worker 分頁（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)），請到一般分頁啟動塔台 |
+| `略過（非 BAT）` | 不在 BAT 裡，沒有呼叫 |
+
+6.4.x 以前，宣告失敗時 `分頁標題` 寫成 `不支援（BAT 太舊）`，但被拒的原因多半不是 BAT 太舊；6.5.0 起這個值只留在 `BAT 契約` 欄。Antigravity CLI 塔台的 `BAT 契約` 後面另加「（選單：可用）」或「（選單：文字範本）」，見 [agy 當塔台](./antigravity#tower-diff)。
+
 CT 只看這一次呼叫的輸出；BAT MCP 雖然也查得到這個分頁的契約版本與 hooks 狀態，CT 不拿那些欄位判斷。
 
 ## 舊 BAT 與非 BAT：降級，不會半套 {#fallback}
@@ -406,12 +417,12 @@ CT 只看這一次呼叫的輸出；BAT MCP 雖然也查得到這個分頁的契
 
 - `control-tower/references/memory-protocol.md` § 契約 v2 欄位（v6.1.0+）（欄位、上限、回答格式的唯一權威；6.1.1 起含 `A-n：失敗` 與複查不符的處理；6.2.0 起含 `recommended`、`inbox_features`、放棄／略過與批次、〈暫停的提問方式〉；6.3.0 起含 `multi`、多選的回答與多個推薦項、放棄附的文字只當原因、確認行；6.4.0 起含 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目、〈競態〉）；同一份 § YAML frontmatter 字串寫法與寫入後自檢（6.4.0 起含 `duplicate-key`）
 - `control-tower/references/decision-log-system.md` § 注意事項（6.1.1 起：決策日誌還不存在時直接建立再記）
-- `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（開工宣告、降級提示、`hooks:` 提示）
+- `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（開工宣告、降級提示、`hooks:` 提示；6.5.0 起含面板 `分頁標題` 的值）
 - `control-tower/references/tower-config.md` § 可用選項（`user_inbox`；6.2.0 起 `interactive-prompts` 的範圍與 `pending_reminder`）
 - `control-tower/SKILL.md` § Output Style（回覆結尾重列；6.2.0 起 `pending_reminder` 的唯一權威）
 - `ct-help/SKILL.md` § 與 BAT 協作（Working With BAT, v6.1.0+；6.2.0 起含推薦標記、放棄與略過、選單、Esc、`pending_reminder`；6.3.0 起含多選、放棄的文字只當原因、確認行、新 BAT 搭 6.2.x 塔台；6.4.0 起含選單開著時在待辦分頁作答、被關掉的題不重開、怎麼重問、新 BAT 搭 6.3.x 塔台）
 - `control-tower-guide/references/bat-integration.md` § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）、§ 推薦項、放棄與暫停選單（v6.2.0+）、§ 放棄只當原因、多選與確認行（v6.3.0+）、§ 選單開著時待辦分頁作答（v6.4.0+）；`preview-bat-contract-v2.md`、`preview-inbox-recommended-dismiss.md`、`preview-dismiss-reason-multiselect.md`、`preview-inbox-menu-handoff.md`（預覽期間的專章，保留作參考）
-- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73
+- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`、`[6.5.0]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

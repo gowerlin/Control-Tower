@@ -79,6 +79,9 @@
 
 1. **環境內建機制**：檢查當前 AI 工具是否有原生選項 UI
    - Claude Code：`AskUserQuestion` 工具（如支援選項參數時使用）
+   - Antigravity CLI（v6.5.0+）：`ask_question` 工具，**只在**開工宣告的 `--set-role` 輸出有 `  agent-menu: ok` 時使用；沒有就用文字條列。
+     多選題同樣用 `ask_question` 的多選（沒有能力行時用文字條列；v6.5.0）；選單被關掉時 agy 收到 `A1: User Skipped`，視同 Esc、簡短結束回合（塔台暫停的完整規則見
+     [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈暫停的提問方式〉）
    - 其他工具：檢查對應的互動 API
 2. **文字條列 fallback**：無內建機制時使用上述格式
 

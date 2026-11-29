@@ -74,8 +74,8 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 | `adapter_status` | ✅ | `prototype` / `stable` / `deprecated` |
 | `maintainer` | ✅ | `kind`（`ct-builtin` / `external-skill` / `project-local`）、`owner`、`sync_rule` |
 | `upstream` | ✅ | `name`、`url`、`license`、`version_range`、`tested_version`、`version_source`；選填 `pinned_ref`、`original`、`guide` |
-| `runtimes` | ✅ | 支援的 runtime 清單（`claude-code`、`codex`）；不支援的 runtime 不列 |
-| `detection` | ✅ | `strategy`（`any` / `all`）、`probes[]`（`id`、`kind`：`skill` / `plugin` / `file`；`search` 路徑；`version_marker`；`required_files`；選填 `skill_root`：只用於 `kind: plugin`，v6.0.0-beta.6+；選填 `runtime`：probe 屬於哪個 runtime，值是 `runtimes` 內的一個 runtime 名（`claude-code`、`codex`），沒寫 = 所有 runtime 適用，v6.0.0-beta.8+；路徑怎麼解析、試的順序見下方 § probe 怎麼解析 skill 根目錄）、`min_version`、`on_below_min`、`on_missing`；**方法論有 hook 時必填** `hook_probe`（判斷注入是否開著、`off_switch` 可寫「無」）。注入條件依 runtime 不同時（例：Codex 的 hook 要信任才執行），`hook_probe` 以 runtime 名（`claude-code`、`codex`）為鍵分開寫：每個有 hook 的 runtime（`session.hooks[].runtime`，沒寫 = `runtimes` 全部）都要有自己的鍵，其他鍵為各 runtime 共用 |
+| `runtimes` | ✅ | 支援的 runtime 清單（`claude-code`、`codex`；v6.5.0 起加 `antigravity` = Antigravity CLI（`agy`），相加、契約仍 v1）；不支援的 runtime 不列（沒列 `antigravity` 的 adapter 怎麼處理見 § runtime 支援） |
+| `detection` | ✅ | `strategy`（`any` / `all`）、`probes[]`（`id`、`kind`：`skill` / `plugin` / `file`；`search` 路徑；`version_marker`；`required_files`；選填 `skill_root`：只用於 `kind: plugin`，v6.0.0-beta.6+；選填 `runtime`：probe 屬於哪個 runtime，值是 `runtimes` 內的一個 runtime 名（`claude-code`、`codex`，v6.5.0 起加 `antigravity`），沒寫 = 所有 runtime 適用，v6.0.0-beta.8+；同一個路徑兩個 runtime 都讀時各寫一個 probe，`runtime` 維持單值；路徑怎麼解析、試的順序見下方 § probe 怎麼解析 skill 根目錄）、`min_version`、`on_below_min`、`on_missing`；**方法論有 hook 時必填** `hook_probe`（判斷注入是否開著、`off_switch` 可寫「無」）。注入條件依 runtime 不同時（例：Codex 的 hook 要信任才執行），`hook_probe` 以 runtime 名（`claude-code`、`codex`、`antigravity`）為鍵分開寫：每個有 hook 的 runtime（`session.hooks[].runtime`，沒寫 = `runtimes` 全部）都要有自己的鍵，其他鍵為各 runtime 共用 |
 | `capabilities` | ✅ | 5 層各 `full` / `partial` / `none` |
 | `routing` | ✅ | `<需求類型>.<層>` → 入口（見下方 routing 入口欄位）。需求類型的值寫 `{}` = **明確缺席**（本方法論不處理這類需求）；缺鍵才算不完整 |
 | `workorder` | ✅ | `section_heading`、`annotations`、`required_when[]`（某 workflow 要加哪個段落與欄位）、`legacy`（舊段名、舊 observation 鍵） |
@@ -106,18 +106,19 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 
 （v6.0.0-beta.6+；本小節是 probe 路徑解析的唯一權威，各 adapter 的 `detection.probes` 只寫自己的路徑與順序。）
 
-1. **順序**（v6.0.0-beta.8 起依 runtime 分開）：塔台先認定自己跑在哪個 runtime（Claude Code 或 Codex，即塔台所在的 agent），再依下表試
+1. **順序**（v6.0.0-beta.8 起依 runtime 分開）：塔台先認定自己跑在哪個 runtime（Claude Code、Codex，v6.5.0 起加 Antigravity CLI；即塔台所在的 agent），再依下表試
    `detection.probes`；`strategy: any` 時第一個成功的 probe 決定 **skill 根目錄**（方法論 skill 的 `SKILL.md` 所在目錄）與偵測到的版本。
 
    | 順序 | 試哪些 probe | 命中時 |
    |---|---|---|
    | ① | `runtime` 是本 runtime 的 probe，以及沒寫 `runtime` 的 probe，依列出的順序 | 照常使用 |
-   | ② | `runtime` 是另一個 runtime 的 probe，依列出的順序 | **只當讀檔來源**（見下方） |
+   | ② | `runtime` 是其他 runtime 的 probe，依列出的順序 | **只當讀檔來源**（見下方） |
 
    - **同一個 runtime 內手動優先**：同一個 skill 有手動安裝與 plugin 兩種 probe 時，本 runtime 的 agent 實際載入的是手動安裝那份
      （[auto-session.md](auto-session.md) § 依安裝方式的 skill 呼叫字串），所以 adapter 要把同一個 runtime 的 `kind: skill` probe 排在 `kind: plugin` 前面。
      這個理由只在同一個 runtime 內成立：Claude Code 不載入 `~/.codex/skills/`、`~/.agents/skills/`，Codex 也不載入 Claude 的 `skills/`，
-     所以另一個 runtime 的手動安裝排在本 runtime 的 plugin 之後（②）。內建 bmad adapter 照這個規則試出來的順序是：本 runtime 手動 →
+     所以另一個 runtime 的手動安裝排在本 runtime 的 plugin 之後（②）。v6.5.0 起：Antigravity CLI 載入 `~/.gemini/config/skills/` 等自己的位置與
+     `~/.agents/skills/`，不載入 `~/.claude/skills/`、`~/.codex/skills/`；`~/.agents/skills/` 是 **Codex 與 agy 共讀**，所以兩個 runtime 各有一個 probe 列它。內建 bmad adapter 照這個規則試出來的順序是：本 runtime 手動 →
      本 runtime plugin → 另一個 runtime 手動 → 另一個 runtime plugin，和穩定版 5.14.4 `enhancement-integration.md` § Level 2 › 偵測 第 1 步的 ①②③ 相同。
      skill 名稱不同的 probe（例：`ct-adapter-pstack` 的 skills-only 安裝）在同一個 runtime 內依 adapter 自己的需要排，不受此限。
    - **② 只當讀檔來源**：本 runtime 的 agent 沒有載入這一份，版本與 `references/` 可能和使用者在本 runtime 呼叫得到的不同（① 都沒有命中時，
@@ -150,6 +151,17 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
    命中檔所在目錄（例：`ct-adapter-pstack` 的 `installed_plugins.json`）。路徑裡的 `<marketplace>`、`<version>` 代入第 3 點解析出的值。
 6. 🔴 **只讀**：probe 解析出的路徑都只讀不寫；plugin 安裝路徑屬 Layer 1（[data-layer-architecture.md](data-layer-architecture.md) § 寫入規則）。
    方法論檔案是 plugin 安裝時要回饋改動，改提議修改原始碼（[enhancement-integration.md](enhancement-integration.md) § Playbook → 方法論回饋）。
+
+### runtime 支援（v6.5.0+）
+
+- runtime id：`claude-code`（Claude Code）、`codex`（Codex）、`antigravity`（Antigravity CLI，指令 `agy`）。新增的 `antigravity` 是相加的值，
+  契約仍 `ct-methodology-adapter/v1`；舊 adapter 不必改。
+- **Worker 的 runtime 不在負責某一層的 adapter `runtimes` 裡**（例：pstack 沒有 `antigravity`）：
+  - 塔台：不把這張工單派給該 runtime 的 Worker，派工摘要寫明原因（例「execution 層由 pstack 負責，pstack 不支援 Antigravity CLI」）。
+    塔台派工前不知道 `--agent default` 會解析成誰時，照 [auto-session.md](auto-session.md) § Antigravity CLI Worker 第 2 點判斷
+  - Worker（已經派到了）：該層退成自由文字，照 `ct-exec/SKILL.md` § Methodology › Carrying the layers 第 2 點的降級，寫進 `### 遭遇問題` 與 skill 使用表；不模擬方法論的行為
+- 內建 `bmad` adapter 列了 `antigravity`（probe `guide-skill-antigravity`、`worker.invoke.antigravity`）；`ct-adapter-pstack` 沒列。
+- agy 叫用 skill 的方式（`/x` 展開、讀 `SKILL.md` 照做、模型依 description 自行載入）都算一次方法論 skill 呼叫，記錄規則在 `ct-exec/SKILL.md` § Methodology。
 
 ### 新 adapter 的最小檢查
 
@@ -229,6 +241,7 @@ methodology:
 
    - 值：`none`（沒看到）或逐家列出 `<adapter id>（<事件>；標記「<一句原文>」）`，多家以 `、` 分隔。認不出是哪個 adapter → `unknown`。
      事件寫看得到的 `SessionStart:<startup|resume|clear|compact>`；看不出事件寫 `事件不明`。compact／resume 後再看到同一家，把事件補在同一項。
+     Antigravity CLI（v6.5.0+）的 `SessionStart` 也能注入（官方文件；子事件名稱與注入在 context 的樣子未實測）：子事件不明時一律寫 `事件不明`。
      事件一律是 `SessionStart:` 加冒號加子事件，多個子事件以 `、` 分隔（P-5：P1、P1b 共 5 次寫成下列錯誤寫法）：
 
      | ❌ 不要寫 | ✅ 要寫 |
@@ -337,6 +350,9 @@ Worker 怎麼帶入方法論（讀 `methodology`、依 `worker.invoke` 呼叫、
        會再要求 review 一次（推論）。使用者可能在 review 畫面選信任，所以邊界段照 `trusted` 一樣依第 2 點加。
      - 外掛停用 → 不注入，不用處理。
    - Codex 的注入在 context 裡是一則 developer 訊息（位置在使用者 prompt 之前），標記字串與 Claude Code 相同；Worker 自查照第 4 點。
+6. **Antigravity CLI 的信任**（v6.5.0+；同第 5 點的原則延伸）：塔台**不替使用者按信任**——agy 的資料夾信任對話框、權限詢問、
+   plugin／hook 若另有信任（未實測）都一樣。支援 agy 的 BAT 派工時以 `--settings` 只信任這次的工作目錄（不存檔），這是 BAT 的派工行為；
+   派工摘要要寫的那一句照 [auto-session.md](auto-session.md) § Antigravity CLI Worker 第 1 點（v6.5.0 起寫在那裡，本點只引用），塔台不另外寫 agy 的設定。
 
 ## 引入方式
 
@@ -374,7 +390,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 
 1. **本地副本、鎖版**：從上游一個固定的 commit 把要用的 skill 複製到專案的 skill 目錄（例：`.claude/skills/mp-tdd/`），不裝標準 plugin（plugin 會自動更新，跑的版本和工單記的對不上）。
 2. **名稱加前綴**：副本 frontmatter 的 `name` 加前綴（例：`mp-`）。上游不為避開 harness 內建指令而改名（例：`code-review` 與 Claude Code 內建指令同名），不加前綴可能叫到內建的那一個。
-3. **關掉自動叫用**：副本 frontmatter 加 `disable-model-invocation: true`（Claude Code）；Codex 也要用時，同一個副本的 `agents/openai.yaml` 另寫 `policy.allow_implicit_invocation: false`。兩個 runtime 各看各的設定，只改一邊，另一邊仍會依描述自動叫用。
+3. **關掉自動叫用**：副本 frontmatter 加 `disable-model-invocation: true`（Claude Code）；Codex 也要用時，同一個副本的 `agents/openai.yaml` 另寫 `policy.allow_implicit_invocation: false`。兩個 runtime 各看各的設定，只改一邊，另一邊仍會依描述自動叫用。Antigravity CLI（v6.5.0+）沒有已知的關閉方式：agy 依 `description` 自行使用 skill，③ 副本在 agy 上可能被自動叫用；工單 `### 方法論邊界` 仍是主防線。
 4. **改寫副本裡的外部前提**：叫其他上游 skill 的句子改成副本路徑或刪掉；以外部 issue tracker 為規格來源的前提改成「規格 = 本工單檔」。
 5. **工單指名才用**：工單 `### 方法論邊界` 的【只允許】或執行步驟寫副本路徑（寫法見 `work-order-template.md` § 方法論邊界 的【只允許】例子）；Worker 用了照樣記入 `### 方法論執行紀錄`（G2，見 § 引入方式 表 ③ 列）。
    副本要問使用者或等核准的步驟，在邊界段逐條寫成 CT 的處理（例：寫進回報區不停下、改問塔台、回 `BLOCKED`）；通用條文仍保留。
@@ -460,7 +476,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 | 方式 | 位置 | 誰維護 |
 |---|---|---|
 | CT 內建 | `control-tower/references/adapters/<id>.yaml` | CT（目前只有 `bmad`） |
-| 外部 skill | `ct-adapter-<id>/`，裝在 `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/`、`${CODEX_HOME:-~/.codex}/skills/` | adapter 作者（CT 官方或社群） |
+| 外部 skill | `ct-adapter-<id>/`，裝在 `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/`、`${CODEX_HOME:-~/.codex}/skills/`、`~/.gemini/config/skills/`（Antigravity CLI，v6.5.0+） | adapter 作者（CT 官方或社群） |
 | 專案本地 | `_ct-workorders/_adapters/<id>/` | 專案 |
 
 **搜尋順序**：`methodology_adapters_path` > 專案 `_ct-workorders/_adapters/` > 外部 skill `ct-adapter-*` > CT 內建。
@@ -517,7 +533,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 
 | ID | 衝突 | 偵測 | 處置 |
 |---|---|---|---|
-| **C1** | SessionStart 注入搶路由（Worker 分頁一開就被導向某個方法論入口；**塔台 session 也會收到同一段注入**） | 塔台：adapter `hook_probe`；Worker：自查 context 注入標記（`methodology_ambient`） | ① 工單 `### 方法論邊界` 明寫用哪些 skill；② `methodology_guard: warn`（預設）= 塔台派工時**自動加邊界段**＋派工摘要提示，`block` 留給使用者自選（行為見 § 與 hook／session 路由的相處規則 第 2 點）；③ Worker 呼叫任何方法論 skill 都記入 `### 方法論執行紀錄`、`methodology_ambient` 必填（`ct-exec/SKILL.md` § Methodology）；④ 建議使用者在 CT 管理的機器上關掉該方法論的注入，或改用 § 引入方式 的 ②（只引用 skill）／③（部分參考）；⑤ **沒有 hook、靠 skill 描述讓模型自動叫用的第三方 skill**（G1，PLAN-002；例：mattpocock/skills 的標準安裝）也會搶路由，塔台 session 也可能被叫到（P3 M1：標準安裝、塔台開 bugfix 單 0/1，n=1），而且沒有注入可偵測：`hook_probe` 判斷為關、guard 不觸發、`methodology_ambient` 也看不到。這類方法論在 CT 管理的機器上建議用 ②（以路徑讀 skill 檔）或 ③（副本加 `disable-model-invocation: true`），不做會讓模型自動叫用的標準安裝（§ 引入方式）；要不要擴充 guard 偵測已安裝的模型可叫用 skill 留待 6.x（要動契約）。V1（T0299）：無邊界段 1/2 進 `pstack:poteto-mode` 且回報區沒寫、有邊界段 3/3 有效 → 維持 `warn`、不升 `block`（D342）。V2a（T0307，Codex）：未信任的 hook 不執行；信任後無邊界段 2/2 進 poteto-mode、有邊界段 2/2 有效。V2b（T0308）：Superpowers 的注入也送達並進 context；雙注入無邊界段 0/3、只有 Superpowers 0/1 呼叫 skill |
+| **C1** | SessionStart 注入搶路由（Worker 分頁一開就被導向某個方法論入口；**塔台 session 也會收到同一段注入**；v6.5.0 起 Antigravity CLI 的 `SessionStart` 同樣能注入，處置相同） | 塔台：adapter `hook_probe`；Worker：自查 context 注入標記（`methodology_ambient`） | ① 工單 `### 方法論邊界` 明寫用哪些 skill；② `methodology_guard: warn`（預設）= 塔台派工時**自動加邊界段**＋派工摘要提示，`block` 留給使用者自選（行為見 § 與 hook／session 路由的相處規則 第 2 點）；③ Worker 呼叫任何方法論 skill 都記入 `### 方法論執行紀錄`、`methodology_ambient` 必填（`ct-exec/SKILL.md` § Methodology）；④ 建議使用者在 CT 管理的機器上關掉該方法論的注入，或改用 § 引入方式 的 ②（只引用 skill）／③（部分參考）；⑤ **沒有 hook、靠 skill 描述讓模型自動叫用的第三方 skill**（G1，PLAN-002；例：mattpocock/skills 的標準安裝）也會搶路由，塔台 session 也可能被叫到（P3 M1：標準安裝、塔台開 bugfix 單 0/1，n=1），而且沒有注入可偵測：`hook_probe` 判斷為關、guard 不觸發、`methodology_ambient` 也看不到。這類方法論在 CT 管理的機器上建議用 ②（以路徑讀 skill 檔）或 ③（副本加 `disable-model-invocation: true`），不做會讓模型自動叫用的標準安裝（§ 引入方式）；要不要擴充 guard 偵測已安裝的模型可叫用 skill 留待 6.x（要動契約）。V1（T0299）：無邊界段 1/2 進 `pstack:poteto-mode` 且回報區沒寫、有邊界段 3/3 有效 → 維持 `warn`、不升 `block`（D342）。V2a（T0307，Codex）：未信任的 hook 不執行；信任後無邊界段 2/2 進 poteto-mode、有邊界段 2/2 有效。V2b（T0308）：Superpowers 的注入也送達並進 context；雙注入無邊界段 0/3、只有 Superpowers 0/1 呼叫 skill |
 | C2 | 指令撞名（例：`/loop`） | adapter `session.name_collisions` | `vocabulary` 區隔；ct-exec 內不用方法論的自動循環，工單之間的循環由 CT 派工／Renew 取代 |
 | C3 | 「playbook」撞詞 | adapter `vocabulary` | CT 文件一律寫「CT Playbook」（工單序列）；方法論的 playbook（工單內步驟）加方法論前綴；`*evolve` 不把方法論的 playbook 目錄當 CT Playbook 晉升 |
 | **C4** | 方法論的子代理 vs CT「寫入集中在主 Worker」 | adapter `session.subagents.writes`；工單 `methodology.subagent_writes` | 預設 `deny`：工單寫「子代理只能唯讀」。`methodology_subagent_writes: per-workorder` 時塔台預設仍寫 `deny`，只有工單有明確的〈方法論子代理授權〉段才寫 `authorized`（D336 G-5）。要開放 → 工單加「**方法論子代理授權**」段（比照 `Workflow 使用授權`：列出 adapter、用途、上限、能不能 commit；worktree 一律走 BAT `--isolation worktree`，不用方法論自建的 worktree）。這不是 Workflow 工具，R1–R5 不直接套用，但 R3／R4 的理由（BAT 看不到自建 worktree、寫入要對得上 `affects_files`）同樣成立。Worker 怎麼照授權執行、超出時停、回報什麼：`ct-exec/SKILL.md` § Methodology › 方法論子代理。V1：8 次未出現寫入型子代理 |
@@ -530,7 +546,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 | C11 | ID 撞號（方法論自己的 task ID vs CT `T####`） | — | 文件與回報區把方法論 ID 加前綴（`<id>:<原 ID>`）；`ct-status` 只掃 `_ct-workorders/` |
 | C12 | 規則來源重疊（方法論的 constitution／include vs CT FIELDGUIDE） | adapter `artifacts.user_config` | 衝突時以工單／使用者指示為準，列入 followups |
 | C13 | 「workflow」一詞多義 | — | 工單段名用「方法論工作流程」；Workflow 工具維持「Workflow 使用授權」（`workflow-engine.md`） |
-| C14 | 常駐 token 成本 | adapter `session.always_on_tokens` | 列在派工摘要的方法論行。`always_on_tokens` 要含 hook 實測注入量（直接執行 hook 或看 stream-json 的 `hook_response`）：`claude plugin details` 對 hook 寫「no model context cost」，只抄它會低估（V2b；pstack 注入 Claude Code 998 bytes、Codex 996 bytes）。沒有 adapter 的注入方法論寫「未量測」，不填估值（量法見 § 與 hook／session 路由的相處規則 第 2 點；Q-4） |
+| C14 | 常駐 token 成本 | adapter `session.always_on_tokens` | 列在派工摘要的方法論行。`always_on_tokens` 要含 hook 實測注入量（直接執行 hook 或看 stream-json 的 `hook_response`）：`claude plugin details` 對 hook 寫「no model context cost」，只抄它會低估（V2b；pstack 注入 Claude Code 998 bytes、Codex 996 bytes）。沒有 adapter 的注入方法論寫「未量測」，不填估值（量法見 § 與 hook／session 路由的相處規則 第 2 點；Q-4）。Antigravity CLI 的注入量法未知（v6.5.0），一律寫「未量測」 |
 | C15 | 方法論自己開 issue／PR 處理缺陷 | — | 範圍守衛照 ct-exec；寫進 followups，由塔台開 BUG／工單 |
 | C16 | 方法論的單一 active 指標 vs 平行 Worker | — | adapter `invoke` 要求每單指定獨立的指標（例：每單設定的環境變數） |
 
@@ -581,3 +597,6 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 - v6.4.0-pre.1（T0582）：預覽；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改動是契約 v2 待辦清單的選單交接（`menu_open`、`inbox_features` 的 `menu`、被關選單不重開），見 `memory-protocol.md` § 契約 v2 欄位）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.1）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.4.0-pre.2（T0585）：預覽；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改動是 6.4.0-pre.1 實機驗收後補的選單交接寫法，見 `memory-protocol.md` § 契約 v2 欄位）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.1）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.4.0（T0587）：正式版 MINOR（自 6.4.0-pre.2 定稿，取代 6.3.0 成為穩定版）；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.1）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.5.0-pre.1（T0592）：預覽；**契約仍 `ct-methodology-adapter/v1`、新增 runtime 值**：`runtimes`、probe 的 `runtime`、`hook_probe` 的鍵多一個值 `antigravity`（Antigravity CLI；相加，舊 adapter 不必改），新 § 描述檔格式 › runtime 支援（Worker 的 runtime 不在負責某一層的 adapter `runtimes` 裡時塔台不派、Worker 端該層退成自由文字）；§ probe 怎麼解析 skill 根目錄 寫明`~/.agents/skills/` 是 Codex 與 agy 共讀；§ 與 hook／session 路由的相處規則 加第 6 點（agy 的信任同樣不代按）；③ 本地副本、外部 adapter 位置、`methodology_ambient`、C1、C14 加 agy；`validate-adapter.py` M7、M8 認得 `antigravity`。內建 `adapters/bmad.yaml` `adapter_version` 0.2.1 → 0.2.2（`runtimes` 加 `antigravity`、`worker.invoke.antigravity`、probe `guide-skill-antigravity`）；`ct-adapter-pstack` 只改版號與一行註解（不支援 agy），`adapter_version` 仍 0.2.6。
+- v6.5.0-pre.2（T0593）：預覽；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改的是 Antigravity CLI 當塔台，塔台判定 Worker 的 runtime 與 adapter `runtimes` 的規則照 6.5.0-pre.1）。
+- v6.5.0（T0598）：正式版 MINOR（自 6.5.0-pre.2 定稿，取代 6.4.0 成為穩定版）；**契約不變**（仍 `ct-methodology-adapter/v1`，`runtimes` 的值 `antigravity` 照 6.5.0-pre.1）；§ 與 hook／session 路由的相處規則 第 6 點「派工摘要寫明 BAT 只信任這次的工作目錄」改成引用 `auto-session.md` § Antigravity CLI Worker 第 1 點（實機驗收發現寫在這裡不像必寫的一行，規則本身不變）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。

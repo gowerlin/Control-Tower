@@ -291,13 +291,16 @@ interface PreflightCheck {
 
 ### B.0.1 Agent CLI 解析
 
-`<agent-cli>` 是 B 面非 BAT 路由的 placeholder，支援 Claude 與 Codex，但不得寫死任一工具：
+`<agent-cli>` 是 B 面非 BAT 路由的 placeholder，支援 Claude、Codex 與 Antigravity CLI（`agy`，v6.5.0+），但不得寫死任一工具：
 
 1. BAT 內部路由已在 A.2 Step 0 短路：使用 `bat-terminal.mjs --agent default --skill ct-exec --workorder <工單 ID>`，由 BAT Default Agent 設定解析，B 面不參與。
-2. 非 BAT 路由解析順序：`CT_AGENT_CMD`（只允許 `claude` / `codex`）→ 安全自動偵測（只在兩者唯一可用時採用）→ C 面剪貼簿/文字提示。
-3. 若 `claude` 與 `codex` 同時存在且 `CT_AGENT_CMD` 未指定，不得自行偏好其中一個，避免跨工具行為漂移。
+2. 非 BAT 路由解析順序：`CT_AGENT_CMD`（只允許 `claude` / `codex` / `agy`）→ 安全自動偵測（只在三者中唯一可用一個時採用）→ C 面剪貼簿/文字提示。
+3. 若 `claude`、`codex`、`agy` 有兩個以上同時存在且 `CT_AGENT_CMD` 未指定，不得自行偏好其中一個，避免跨工具行為漂移。
 4. 實際 spawn 前必須將 `<agent-cli>` 替換為解析後的 allowlist literal；失敗則回傳 `null` 交 C 面。
 5. 本節與 B.1、C 面寫的 `"/ct-exec T####"` 是 Claude 寫法的樣板；解析為 `codex` 時依 § BAT 內部終端路由 › 依安裝方式的 skill 呼叫字串（v6.0.0-beta.5+）替換成 Codex 寫法並改用單引號（v6.0.0-beta.5+）。
+6. 解析為 `agy`（v6.5.0+）：呼叫字串同 Claude（`/ct-exec T####`），但要放在 `-i` 之後：`agy -i "/ct-exec T####"`（位置參數會讓 agy exit `2`）。
+   雙引號即可（`/` 不會被 shell 展開）；Windows Git Bash 另在命令前加 `MSYS2_ARG_CONV_EXCL='*'`，避免 `/ct-exec` 被改寫成路徑。
+   其他規則見 § BAT 內部終端路由 › Antigravity CLI Worker。
 
 **映射原則**：
 - `d.is_bat_internal === true` → **不走 B 面**（BAT 路由已在 A.2 Step 0 短路處理，見「BAT 內部終端路由」章節）
@@ -777,6 +780,8 @@ compgen -e | grep -E '^(BAT|CT)_' | sort                                     # b
   （例：`printenv CT_MODE`，再另一個指令 `printenv CT_INTERACTIVE`）：不把多個名稱放進同一個 `printenv`，也不把讀值的指令和列名稱的指令串成同一行。
 - **唯一可以寫值的例外**（v6.0.0-beta.10+）：`CLAUDE_CODE_SESSION_ID`（Claude Code session id，不是秘密）。Worker 收尾時把它的值寫進工單 frontmatter
   `session_ids` 與回報區鏡像行，塔台啟動時寫進 `_tower-state.md` 開工條目；同樣一次只讀這一個變數，其他變數照舊只列名稱、權杖照舊不寫。
+  v6.5.0 起 Worker 的例外改成「**本 session 所屬 runtime 的 session id 變數**」：Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、
+  Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`，只讀自己那一個；🔴 其他 `ANTIGRAVITY_*`（例 `ANTIGRAVITY_CSRF_TOKEN`）、`CODEX_*` 照舊只列名稱。
   取值、驗證與寫入位置的唯一權威是 `ct-exec/SKILL.md` § Phase 4 › Session id（塔台端：[memory-protocol.md](memory-protocol.md) § 塔台 session id）。
 - 只改偵測寫法；判讀邏輯（`shell env visibility mismatch`、Tower dispatch 五要件、Worker notify 三要件、exit code）與落點檢查的證據規則不變。
 
@@ -801,22 +806,28 @@ BAT `>= 0.7.0-pre.1` 起，本機分頁的 `BAT_REMOTE_TOKEN` 不再是全權的
 
 **3. 分頁角色決定 helper 權限**
 
-判定依據只有一個：分頁環境裡**有沒有** `BAT_TOWER_TERMINAL_ID`。本機與遠端同一張表：
+CT 只看 env：分頁環境裡**有沒有** `BAT_TOWER_TERMINAL_ID`。本機與遠端同一張表。受限 Worker（BAT `>= 0.8.1-pre.8`）在 env 上和 tower 一樣，CT 不另外查（`bat_whoami` 的 `restricted` 只當診斷），行為不變：`Forbidden` 照第 5 點處理，`ct-exec` 缺 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息：
 
 | 分頁角色 | 判定 | 可用的 helper |
 |---|---|---|
 | tower | **沒有** `BAT_TOWER_TERMINAL_ID`（使用者自己開的分頁、塔台分頁） | `bat-terminal.mjs` 派工（agent 模式 `--skill` / `--prompt` 與 raw command 模式）、`--close-worker`（只能關自己派出的 Worker）、`--set-role`（只能設自己） |
 | worker | **有** `BAT_TOWER_TERMINAL_ID`（被塔台派出的分頁） | `bat-notify.mjs`：只能通知／預填／`--submit` 給**綁定的那個塔台**；預填只收可列印文字 |
+| 受限 Worker（BAT `>= 0.8.1-pre.8`） | **沒有** `BAT_TOWER_TERMINAL_ID`：BAT 面板「▶ 執行」在工作區沒有已宣告塔台、或有多個塔台時開出的 Worker 分頁。env 和 tower 分頁看起來一樣，`bat_whoami` 回 `role: worker`、`restricted: true` | 沒有寫入類的 helper：派工、`--set-role`、`--close-worker` 都 exit `1`（`Forbidden: role-not-allowed`），`bat-notify` exit `1`（`No target terminal ID`，CT 不會呼叫）；可以用 BAT MCP 查自己 |
 
 表外的操作一律被拒：helper exit `1`，stderr 為 `Error: Forbidden: <原因>`（`role-not-allowed` / `channel-not-allowed` / `target-not-bound`）。
 CT 的正常流程都在表內（塔台只在自己分頁派工、回收、`--set-role`；`ct-exec` / `ct-done` 只以
 `bat-notify --target "$BAT_TOWER_TERMINAL_ID"` 回報自己的塔台），行為不需要改。
+
+**面板「▶ 執行」開的 Worker 分頁**（BAT `>= 0.8.1-pre.8`，v6.5.0）：和 helper 派工相同——claude、codex、agy 的 Worker 分頁都有 BAT 的 hooks、MCP、`agentKind` 與 Worker 分頁標題（claude 另有 `--name <工作區> · Worker · T####`）。
+工作區只有一個已宣告的塔台時，BAT 發綁定那個塔台的 Worker 權杖（上表 worker）：Worker 會通知、會出現在那個塔台的 `bat_list_terminals`（`scope: mine`）、塔台可以 `--close-worker`。
+沒有已宣告的塔台、或有多個時，BAT 發受限 Worker 權杖（上表受限 Worker）：`ct-exec` 不通知、給手動訊息。面板不設 `CT_MODE`，Worker 照 `ask` 處理（`ct-exec` § Mode And Environment；通知不帶 `--submit`）。CT 的規則不因此改變。
 
 **4. 塔台必須在非 Worker 分頁啟動**
 
 在有 `BAT_TOWER_TERMINAL_ID` 的分頁（Worker 分頁）執行 `/control-tower`／`$control-tower`，派工、`--close-worker`、
 `--set-role` 都會 exit `1`。請在一般分頁（使用者自己開的分頁）啟動塔台。塔台不因這個變數拒絕啟動、也不預先跳過呼叫；
 照常呼叫，失敗依第 5 點處理。狀態面板 BAT 欄位在 Worker 分頁的值見 [memory-protocol.md](memory-protocol.md) § 塔台狀態面板。
+在受限 Worker 分頁（第 3 點）開塔台，結果和在 Worker 分頁開一樣：派工、`--close-worker`、`--set-role` 都 exit `1`（`Forbidden`），照第 5 點處理；這種分頁的 env 沒有 `BAT_TOWER_TERMINAL_ID`，面板 BAT 欄照 env 判定（不是 `不可派發（Worker 分頁）`）。
 
 **5. `Forbidden` 的處理**
 
@@ -826,6 +837,7 @@ CT 的正常流程都在表內（塔台只在自己分頁派工、回收、`--se
   `--set-role` 依 § 塔台分頁角色宣告 第 5 點；`--close-worker` 依 [work-order-system.md](work-order-system.md) § 回報處理流程 的 exit code 表（收單回收與 v5.12.0+ 重派前回收各一張）。
 - **stderr 只用來挑提示文字**：若 stderr 含 `Forbidden`，該次的降級訊息／警告**多一句**原因提示：
   `此分頁是 Worker 分頁（BAT 範圍權杖），請在一般分頁啟動塔台`
+  `--set-role` 另外用它挑面板 `分頁標題` 的值（`未設定（Worker 分頁）`，見 § 塔台分頁角色宣告 第 5 點），同樣不改變處理。
 - stderr 是否含 `Forbidden`，**不得**用來決定是否降級、是否重試，也**不得**用來判斷 BAT 版本（同 § 舊版 BAT 降級規則 的明文禁止）。
   stderr 不含 `Forbidden` 時，訊息與 v5.2.3 相同。
 - 這句提示是 § 降級鏈「靜默降級」的例外：在 Worker 分頁啟動了塔台是使用者要處理的狀況，必須讓使用者看到。
@@ -893,6 +905,14 @@ Fallback：
 - `--mode`：v4.3.0+ 顯式傳遞 runtime mode 給 Worker（注入 `CT_MODE` env），Worker 不讀 config（D062 無狀態原則）
 - `--interactive` / `--no-interactive`：研究型工單 Worker 互動旗標（注入 `CT_INTERACTIVE` env），由塔台啟動詢問決定（見 [yolo-mode.md](yolo-mode.md) § 啟動詢問）
 - `--agent default` 由 BAT 解析為 workspace defaultAgent → global defaultAgent → fallback CLI；Skill 不硬編碼 `codex` / `claude`
+- **`--agent` 的值**（v6.5.0+）：
+
+  | 工單 | `--agent` | 理由 |
+  |---|---|---|
+  | 一般工單 | `default` | 照工作區設定，可能是 Claude、Codex 或 Antigravity CLI |
+  | 有 `Workflow 使用授權` 的工單（[workflow-engine.md](workflow-engine.md) § 同意治理） | **`claude-cli`** | Workflow 只有 Claude Code 有；`default` 可能解析成 codex 或 agy，授權會被靜默違反。`claude`、`claude-code` 在 BAT 也解析成 `claude-cli`，CT 一律寫 `claude-cli`。所有支援 `--skill` 派工的 BAT 都接受，不需要判斷版本 |
+
+  其他派工參數不變。Antigravity CLI Worker 的支援判斷與限制見 § Antigravity CLI Worker
 - `--skill` + `--workorder` 是 agent-neutral payload；Tower skill 不寫 `/` 或 `$` prefix（也不寫 `ct:`），由 BAT app `terminal:create-agent-command` 依 resolved agent 組出 `/ct-exec T####`（Claude）或 Codex 寫法（`$ct-exec T####`；Codex 只裝 CT plugin 時，BAT `>= 0.7.2-pre.1` 送 `$ct:ct-exec T####`，更舊的 BAT 叫不到），各 agent／安裝方式／BAT 版本的寫法見下方 § 依安裝方式的 skill 呼叫字串（v6.0.0-beta.5+）
 - `--workorder` 的合法值依 [work-order-system.md](work-order-system.md) § 工單 ID 格式（權威定義），**含帶前綴的 ID**
 - **範本裡的 `<工單 ID>`**（v6.0.0-beta.6+）：本檔與其他文件的塔台端指令範本（派工 `--workorder`、`--close-worker`、`--worktree-status`）
@@ -929,6 +949,8 @@ Fallback：
 | Codex | zip 手動安裝 | `$ct-exec T####` | ✅ |
 | Codex | plugin `ct` | **`$ct:ct-exec T####`**（`$ct-exec` 叫不到：不會注入 plugin 的 `SKILL.md`） | BAT `>= 0.7.2-pre.1`：✅（BAT 判斷為 plugin 安裝，送 `$ct:ct-exec T####`）；更舊的 BAT：❌ **不支援**（送 `$ct-exec`），Codex 要接受 BAT 派工就用 zip 手動安裝 |
 | Codex | 兩者並存（不建議） | `$ct-exec` 用**手動安裝**那份；`$ct:ct-exec` 用 plugin 版 | ✅，但用的是手動安裝那份 |
+| Antigravity CLI（v6.5.0+） | zip 手動安裝（`~/.gemini/config/skills/`） | `/ct-exec T####`（同 Claude）；放在 `-i` 之後：`agy -i "/ct-exec T####"` | 支援 agy 的 BAT：✅（BAT 送 `-i "/ct-exec T####"`，見 § Antigravity CLI Worker）；舊 BAT：❌ 不派 |
+| Antigravity CLI | plugin | 6.5.0 沒有 agy 的 plugin 版 CT；未驗證 | — |
 
 規則：
 
@@ -941,6 +963,7 @@ Fallback：
      兩種都裝時送手動那份，與 Codex 自己載入的一致。判斷位置與細節（`CODEX_HOME` 的來源、遠端分頁）以 BAT 為準，CT 不複述
    - Codex，更舊的 BAT：一律 `$ct-exec T####`，所以只有手動安裝能接受 BAT 派工
    - Codex＋BAT＋plugin 的端到端派工尚未實機驗證（BAT 以隔離試裝驗證判斷結果與 Codex 一致，D453）
+   - Antigravity CLI（v6.5.0+）：支援 agy 的 BAT 一律送 `/ct-exec T####`，放在 `-i` 之後（6.5.0 只有 zip，不需要判斷安裝方式）
 3. **非 BAT 路徑**（B 面開新分頁、C 面剪貼簿、`auto-session = ask`／`off` 的文字提示、§ 安全邊界 白名單）：本檔寫的 `/ct-exec T####`
    是樣板（Claude 寫法）。`<agent-cli>` 解析為 `codex` 時改用 Codex 寫法：預設寫手動安裝的 `$ct-exec T####`，並在文字提示加一行
    「只裝 CT plugin 時改輸入 `$ct:ct-exec T####`」。塔台不偵測 Worker 端的安裝方式（判斷依據不足，T0348 B2）。
@@ -953,6 +976,8 @@ Fallback：
 
 > 本小節是「在 BAT 下 Claude 啟動參數與 skill 組合」的**唯一權威**；`control-tower/SKILL.md` § BAT And Auto-Session 只放一句指回。
 > 依據：BAT ADVISORY 回覆（BAT D197；本專案 D517，PLAN-004〈⑥ 規格追加〉第 6 點）。
+> 本小節第 1～4 點**只適用 Claude**（v6.5.0 寫明）。Antigravity CLI 的自訂參數同樣不要放 `--settings`，但理由不同（BAT 用它帶信任資料夾），
+> 見 § Antigravity CLI Worker 第 3 點。
 
 1. 🔴 在 BAT 下**不得**在 Claude 的啟動參數（BAT 設定的自訂參數、工作區的 agent 參數）放 `--settings`。
    帶了 `--settings` 時 BAT 不會注入它的 hooks，於是 blocked 偵測（[yolo-mode.md](yolo-mode.md) § 斷點 D：`blockedDetection: none`）、
@@ -967,6 +992,103 @@ Fallback：
    在 BAT 下不成立。真的需要分角色的組合時另開工單設計，不得改用 `--settings` 繞過。
 4. 塔台不檢查、不改使用者的 BAT 設定。看到上面第 1 點的症狀（例：每個 Worker 都是 `blockedDetection: none`、`started: unknown`、
    `claudeSessionId: null`）時，在回覆裡提示使用者一次，請使用者檢查啟動參數有沒有 `--settings`。
+
+### Antigravity CLI Worker（v6.5.0+）
+
+> 本小節是「BAT 派 Antigravity CLI（`agy`，CT runtime id `antigravity`）當 Worker」的**唯一權威定義**；其他檔只放一句並引用這裡。
+> 介面字串以 Better Agent Terminal（BAT）的回覆為準（`agentSessionId`、`agentKind`、`antigravity`、`claude-cli`、`--settings` 的說明），
+> CT 不得更改欄位名、值或判斷方式。本小節只講 agy 當 **Worker**；agy 當塔台（v6.5.0+）見下方 § Antigravity CLI 塔台。
+
+**1. 派工命令不變**
+
+- 塔台照 § 執行方式 送 `--agent default --skill ct-exec --workorder <工單 ID>`（Workflow 授權工單送 `--agent claude-cli`，同節）。
+  工作區預設 agent 是 Antigravity CLI 時，BAT 依序組成：
+  `agy`、BAT 的信任參數 `--settings {"trustedWorkspaces":["<cwd>"]}`（`<cwd>` = BAT 交給分頁的工作目錄；只放命令列、不寫檔、不存進 agy 設定）、
+  使用者對 `antigravity-cli` 的自訂參數、`-i "/ct-exec T####"`。BAT 不加 `--name`、不加 BAT MCP 參數。
+- 塔台不另外指定 `--agent antigravity`；用哪個 agent 由使用者的 BAT 工作區設定決定。
+- 塔台知道這次是派給 agy Worker 時（第 2 點：使用者說要用 agy，或已知工作區預設是 agy），派工摘要加一句「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」（v6.5.0）。
+- Windows 上 agy Worker 的分頁建議用 pwsh 7 或 Git Bash（v6.5.0）：Windows PowerShell 5.1（沒有 pwsh 7 時的預設 shell）傳給原生程式的參數不會跳脫雙引號，
+  BAT 信任參數的 JSON 會被拆壞（未實測）。這是使用者的 BAT 設定，塔台不改；看到 agy Worker 一開工就停在信任對話框時，提示使用者一併檢查分頁的 shell。
+
+**2. BAT 支不支援：看 `agentSessionId` 鍵**
+
+- 支援 agy Worker 的 BAT，在 `bat_whoami`、`bat_list_terminals`（`scope: mine` / `workspace` 每列）、`bat_get_state` 的回傳都有
+  `agentSessionId` 與 `agentKind` 兩個鍵（§ BAT MCP 唯讀 tool）。**有 `agentSessionId` 鍵 = 這版 BAT 支援 agy Worker**（派工參數、啟動確認、
+  worktree 隔離都在同一版）；**沒有這個鍵 = 舊 BAT，不派 agy Worker**。舊 BAT 派 agy 會讓 agy exit `2`、`--wait-started` 只得到 `started: unknown`。
+- BAT 最低版號（v6.5.0）：agy Worker 與 agy 塔台要 BAT `>= 0.8.1-pre.7`（helper 派工、agy 塔台已在這版實機驗證）；
+  從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT `0.8.1-pre.8`（較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測：`agentKind` 是 `null`、
+  `blockedDetection: none`，塔台看不到 Worker 停在權限詢問）。判斷支援與否仍只看 `agentSessionId` 鍵，不比較版號。
+  面板「▶ 執行」開的 Worker 分頁和 helper 派工一致（綁定唯一的已宣告塔台，或受限 Worker），見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 3 點。
+- 🔴 不得用 `--set-role` 的 exit code 判斷 BAT 認不認得 agy：BAT 不認得的 `--agent` 值一律忽略並 exit `0`。
+- 塔台派工前不知道 `default` 會解析成哪個 agent。使用者說要用 agy 當 Worker，或塔台已知工作區預設是 agy（例：之前派出的 Worker
+  `agentKind: "antigravity"`）時，派工前看自己的 `bat_whoami` 有沒有 `agentSessionId` 鍵；沒有 → 不派，告訴使用者「這版 BAT 不支援 agy Worker：
+  請升級到支援 agy 的 BAT，或把工作區預設 agent 改成 Claude Code／Codex」。BAT MCP 不可用、判斷不了時照常派工，派工摘要多一句
+  「若 Worker 是 agy 而 BAT 不支援，分頁會立刻結束（agy exit 2）」；之後照 § Worker 啟動確認 處理，不自動重派。
+- 工單有 frontmatter `methodology`，而負責某一層的 adapter `runtimes` 沒有 `antigravity`（例 pstack）→ 不派給 agy Worker，派工摘要說明原因
+  （[methodology-adapters.md](methodology-adapters.md) § runtime 支援）。
+
+**3. 自訂參數（使用者的 BAT 設定，塔台不改）**
+
+- 🔴 agy 的自訂參數**不要放 `--settings`**：agy 重複的 `--settings` 只取最後一個，無法合併，所以使用者的自訂參數已有 `--settings` 時，
+  BAT 不加自己的信任參數。新資料夾會跳信任對話框，Worker 停在 `blocked`（`permission`），塔台照一般 blocked Worker 處理（[yolo-mode.md](yolo-mode.md) § 斷點 D）。
+- yolo 下 BAT **不會**自動加 `--dangerously-skip-permissions`：要不要加是使用者對 `antigravity-cli` 自訂參數的決定。沒加時，需要核准的指令會讓
+  Worker 停在 `blocked`（`permission`），塔台照一般 blocked Worker 處理；塔台不代按、不建議使用者加。
+- 派 yolo 的 agy Worker 時（v6.5.0），派工摘要提醒一句「agy 的權限詢問不會自動通過（BAT 不加 `--dangerously-skip-permissions`）」，讓使用者知道 Worker 可能停下等他。
+- 塔台不檢查、不改使用者的 BAT 設定；看到每個 agy Worker 一開工就 `blocked`（`permission`）時，在回覆裡提示使用者一次，請使用者檢查自訂參數。
+
+**4. 啟動確認與斷點 D**
+
+- 判讀不變（§ Worker 啟動確認、[yolo-mode.md](yolo-mode.md) § 斷點 D）。agy `>= 1.4.0` 時 BAT 一開始就是 `blockedDetection: osc`：
+  第一個 OSC 7501 之前 `agentStarted: false`、之後 `true`；確認不到版本 → `none`（`started: unknown`，不是失敗）。
+- `blockedReason` 依 agy 的提示種類是 `permission`、`question` 或 `input`；全部照斷點 D 處理。
+
+**5. worktree 隔離派工**
+
+- 支援，條件同第 2 點（有 `agentSessionId` 鍵）。BAT 每次派工都把 worktree 內的最終工作目錄當信任參數帶上（agy 只信任完全相同的路徑）；
+  派工 exit `0`、`--wait-started` 回 `started` 且之後不是 `blocked`（`permission`）= 正常。其餘照 § worktree 隔離派工。
+
+**6. BAT MCP 與 hooks**
+
+- agy 分頁只有使用者自己裝了 BAT 的 agy plugin 才有 `mcp__bat__*`；沒有時 Worker 照 ct-exec 的降級走 helper CLI 與檔案（CT 規則本來就不依賴 MCP）。
+- agy 不讀 `CLAUDE.md`；需要的使用者層規則由使用者自己放到 `~/.gemini/GEMINI.md`（安裝指南 Antigravity CLI 一節）。
+- 🔴 **只在開工回合判讀**（v6.5.0）：agy 的 SessionStart 在新對話**第一則訊息**時才跑，啟動後、第一則訊息前 BAT 回的 `agentSessionId` 是 `null`、
+  `hooks:` 是 `none (agy-plugin-missing)`。所以 `hooks:` 與 `agentSessionId` 只在開工回合（第一則訊息之後）判讀；Worker 由 `-i` 帶第一則訊息，
+  `ct-exec` 開工時已經有值。第一則訊息之前讀到的 `null`／`none (agy-plugin-missing)` 不算數，不據此提示或改寫。
+
+**7. 非 BAT 路徑**：§ B.0.1 第 6 點（`agy -i "/ct-exec T####"`）。
+
+### Antigravity CLI 塔台（v6.5.0+）
+
+> 本小節是「Antigravity CLI（`agy`）當塔台」的**總覽**，以及塔台等使用者時**通知保護**的 agy 規則的**唯一權威**。其他各項的規則只在下表的「權威」各寫一次，
+> 這裡不重抄。介面字串以 Better Agent Terminal（BAT）的回覆為準（`antigravity`、`Antigravity CLI · Tower`、三種 `hooks:` 值、`  agent-menu: ok`、
+> `A1: User Skipped`、`agentKind`、`agentSessionId`），CT 不得更改。agy 塔台寫的 `_tower-state.md` 欄位與值和其他塔台相同（`bat_contract: 2`、
+> `summary_version` 不升、`inbox_features` 不變）。
+
+| 項目 | agy 塔台怎麼做 | 權威 |
+|---|---|---|
+| 開工宣告 | `--set-role tower --bat-contract 2 --mode <m> --agent antigravity`；標題由 BAT 組（`Antigravity CLI · Tower`）；exit code 不是支援信號 | § 塔台分頁角色宣告 第 2 點 |
+| `hooks:` 行 | BAT 的三種 agy 值；其他值（含 `none (not-launched-by-bat)`）當成 BAT 不支援 agy hooks，印一行、不擋啟動 | 同上 第 5 點 |
+| 原生選單 | `ask_question` 只在開工輸出有 `  agent-menu: ok` 時開；`A1: User Skipped` 視同 Esc，簡短結束回合；多選題有能力行時用 `ask_question` 的多選、沒有時用文字範本（v6.5.0 依實機驗收放寬）；`menu_open` 照現行寫 | [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈暫停的提問方式〉 |
+| 塔台 session id | 先判定 runtime，只讀 `ANTIGRAVITY_CONVERSATION_ID`；`agentKind` 一致才用 `agentSessionId` | [memory-protocol.md](memory-protocol.md) § 塔台 session id（引用 `ct-exec` 的權威段） |
+| 跨 session 訊息與命名 | 沒有跨 session 訊息 → 寫 `_reply-*.md` 請使用者轉交；以 `bat_list_terminals scope=towers` 的分頁 id／標題辨識塔台；CT 不要求 `/rename` | [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 |
+| 狀態面板 | 不印「名稱不是 `· Tower`」提示；`BAT 契約` 後加選單能力 | [memory-protocol.md](memory-protocol.md) § 塔台狀態面板 |
+| Workflow、`*insights sessions／tools` | 不適用（Workflow 只有 Claude Code；agy 塔台與 Worker 不統計、不出工具清單建議） | [tower-config.md](tower-config.md) `workflow_integration`；`ct-insights/references/analysis-rules.md` |
+| BAT 版號 | agy 塔台要 BAT `>= 0.8.1-pre.7`；支援與否仍看 BAT 回傳與開工輸出，不比較版號 | § Antigravity CLI Worker 第 2 點 |
+
+🔴 **只在開工回合判讀**（v6.5.0）：agy 的 SessionStart 在新對話第一則訊息時才跑，啟動後、第一則訊息前 BAT 回的 `agentSessionId` 是 `null`、`hooks:` 是 `none (agy-plugin-missing)`。
+agy 塔台在開工回合（使用者送出 `/control-tower` 之後）才宣告並判讀 `hooks:` 行與 `agentSessionId`（§ 塔台分頁角色宣告、[memory-protocol.md](memory-protocol.md) § 塔台 session id）；
+第一則訊息之前看到的值不算數。用 BAT「以塔台開啟 Antigravity」開的分頁（以 `-i /control-tower` 啟動）也是送出那則訊息後才開工。
+
+**通知保護**（塔台停在權限詢問或 `ask_question` 時）：
+
+- 支援 agy 的 BAT 從 agy 的 OSC `blocked` 知道塔台在等使用者，照 § Worker 完成自動通知 的「塔台停在權限對話框…時 Worker 通知會延後送進塔台輸入框」延後送出；CT 的收單與判讀規則不變。
+- 🔴 **BAT 不支援 agy 塔台時，不要在 yolo 下用 agy 當塔台**：BAT 看不出 agy 在等使用者，Worker 通知送進來的 Enter 會答掉 agy 的權限詢問。
+  判斷：`bat_whoami` 沒有 `agentSessionId` 鍵＝不支援；agy 分頁沒有 BAT MCP（沒裝 BAT 的 agy plugin）時，以同一次 `--set-role` 的 `hooks:` 值是不是 BAT 的三種 agy 值代替
+  （同一版 BAT 才有）。不支援、而 auto-session 生效值是 `yolo` 時，啟動面板（YOLO 警語區塊之前）印一行，**不擋啟動、不自己改模式**：
+  `⚠️ 這版 BAT 不支援 Antigravity CLI 塔台：Worker 通知可能答掉 agy 的權限詢問。請不要在 yolo 下用 agy 當塔台（改 *config auto-session ask，或改用 Claude Code／Codex 當塔台）`。
+
+**回合訊息卡**：支援 agy 的 BAT 會為契約 2 的 agy 塔台分頁解碼 agy OSC `done` 帶的訊息，做成待辦分頁的回合訊息卡（收件即遮罩、只在記憶體）。這是 BAT 的功能，
+CT **不依賴**它，也不因此新增任何行為。
 
 ### worktree 隔離派工（`--isolation worktree`，v5.3.0+）
 
@@ -1003,6 +1125,7 @@ base 為主 checkout 當下的 `HEAD`；同工單重派（Renew）沿用既有 w
 
 Worker 在 worktree 中的行為（工單寫回主 checkout、C-0、commit、SHA 回報）見 `ct-exec/SKILL.md` § Worktree Isolation。
 BAT **不安裝依賴**（D152），由 Worker 依專案規則安裝。
+Antigravity CLI Worker 的隔離派工（v6.5.0+）：支援 agy 的 BAT 才可派，條件與信任參數見 § Antigravity CLI Worker 第 5 點。
 
 **2. 成功判讀**
 
@@ -1053,7 +1176,8 @@ stderr 為 `create: WORKTREE_FAILED`（前一行是原因，例：不是 git rep
 
 > 本小節是 CT 使用 BAT MCP 的**唯一權威定義**。介面以 BAT T0582 / T0584 / T0585 為準（CT-T015），CT 不得更改 tool 名、參數或錯誤碼語意。
 
-BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預設開）有一組 `mcp__bat__*` 唯讀 tool：
+BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預設開）有一組 `mcp__bat__*` 唯讀 tool
+（v6.5.0+：Antigravity CLI 分頁只有使用者裝了 BAT 的 agy plugin 才有，見 § Antigravity CLI Worker 第 6 點）：
 
 | tool | 用途 | 對應 helper CLI |
 |---|---|---|
@@ -1088,6 +1212,13 @@ BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預�
   🔴 **鍵不存在 = 舊 BAT（不支援）**，不要當成 `null`。🔴 `claudeSessionId: null` **不代表沒有 session**（還沒回報、沒有 hooks、hooks 被關、headless 重開）。
   名稱格式與用途只寫在 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人；面板提示見
   [memory-protocol.md](memory-protocol.md) § 塔台狀態面板。
+- **`agentKind` / `agentSessionId`**（v6.5.0+，支援 agy 的 BAT；語意以 BAT 的回覆為準）：`bat_whoami`、`bat_list_terminals`（`scope: mine` / `workspace` 每列）、
+  `bat_get_state` 多這兩個鍵；`scope: towers` 的列只多 `agentKind`，仍不給任何 session id。
+  - `agentKind`：`"claude"` / `"codex"` / `"antigravity"` / `null`，依分頁的 agent preset（沒有 preset 或其他 → `null`）
+  - `agentSessionId`：`string | null`。claude = 與 `claudeSessionId` 同值；antigravity = BAT agy plugin 回報的 conversation id；codex 一律 `null`。
+    值只收分頁自己那個 runtime 的回報；🔴 `null` 不代表沒有 session（同 `claudeSessionId`）。`claudeSessionId` / `claudeSessionName` 語意不變，永遠不放 agy 的值
+  - 🔴 **`agentSessionId` 鍵存在 = BAT 支援 agy Worker**；鍵不存在 = 舊 BAT（§ Antigravity CLI Worker 第 2 點）
+  - 用途：收單補記 session id（[work-order-system.md](work-order-system.md) § 收單補記 session id）與 Worker 的交叉確認（`ct-exec/SKILL.md` § Phase 4 › Session id）
 - **`scope: towers`**（v5.9.0+，BAT `>= 0.7.1-pre.1`；語意以同一總表 C-6 為準）：只給已 `--set-role tower` 宣告的塔台（未宣告、Worker → `NOT_OWNER`，
   與 `scope: workspace` 同一條規則）。回傳同一個 BAT host 上**所有工作區**中執行中、已宣告的塔台（含自己），每列**只有** `id`、
   `workspaceId`（`string | null`）、`workspaceName`（`string | null`，工作區 alias 或名稱；headless 一律 `null`）、`title`（可省略，只有本機）、
@@ -1167,21 +1298,24 @@ v6.1.0+ 同一個呼叫另帶 `--bat-contract 2`，向 BAT 宣告這個塔台使
 **2. 指令**
 
 ```bash
-"${BAT_HELPER_NODE:-node}" "<helper>\\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo|ask|off|on> --agent <claude|codex>
+"${BAT_HELPER_NODE:-node}" "<helper>\\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo|ask|off|on> --agent <claude|codex|antigravity>
 ```
 
 PowerShell（不支援 `${VAR:-default}` 時的等價寫法，參數完全相同）：
 
 ```powershell
 $n = if ($env:BAT_HELPER_NODE) { $env:BAT_HELPER_NODE } else { 'node' }
-& $n "<helper>\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo|ask|off|on> --agent <claude|codex>
+& $n "<helper>\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo|ask|off|on> --agent <claude|codex|antigravity>
 ```
 
 - `<helper>`：解析方式同上方 § 執行方式（`BAT_HELPER_DIR` 優先，未設定才 fallback 到 BAT 安裝目錄；Windows 路徑，不轉 POSIX）。
 - `"${BAT_HELPER_NODE:-node}"` 與 PowerShell 的 `$n`：解析規則見上方 § 執行方式 的「Node 解析」（所有 helper 呼叫共用）。
 - `--bat-contract 2`（v6.1.0+）：本 session 已判定這個 BAT 不認得這個參數（第 5 點的舊 BAT 重送）之後就不再帶。
 - `--mode`：session > project > global > defaults 解析後**生效的** `auto-session` 值（見 [tower-config.md](tower-config.md) § 三層設定架構），只能是 `yolo` / `ask` / `off` / `on`。
-- `--agent`：Claude Code 塔台 → `claude`；Codex 塔台 → `codex`。只是顯示名提示，分頁本身有 agent 設定時 BAT 以分頁為準。
+- `--agent`：Claude Code 塔台 → `claude`；Codex 塔台 → `codex`；Antigravity CLI 塔台（v6.5.0+）→ `antigravity`。只是顯示名提示，分頁本身有 agent 設定時 BAT 以分頁為準。
+  標題由 BAT 組出（agy 分頁是 `Antigravity CLI · Tower`），CT 不寫死。
+  🔴 BAT 對不認得的 `--agent` 值**一律忽略並 exit `0`**，所以 exit code **不能**當成「BAT 支援 Antigravity CLI 塔台」的信號；
+  支援與否看 `bat_whoami` 的 `agentKind`（§ BAT MCP 唯讀 tool）與第 5 點的 `agent-menu:` 能力行。
 - **不傳** `--terminal-id`（BAT 預設取 `BAT_TERMINAL_ID`，即塔台自己的分頁）。
 
 **3. 時機與順序**
@@ -1192,14 +1326,14 @@ Startup Protocol 完成 BAT 偵測與設定載入之後、顯示狀態面板之�
 1. `_tower-state.md` frontmatter 沒有 `bat_contract: 2`（含沒有這個檔、首次啟動）→ **先寫入**（照 [memory-protocol.md](memory-protocol.md)
    § 機器可讀摘要 的同一次寫入規則，含 `updated_at`、`ct_version`；寫完自檢）。這樣 BAT 看到分頁宣告時，狀態檔已經是 v2。
 2. 呼叫第 2 點的指令。
-3. 依第 5 點解析 exit code 與 stdout 的 `bat-contract:`、`hooks:` 兩行。
+3. 依第 5 點解析 exit code 與 stdout 的 `bat-contract:`、`hooks:` 兩行（Antigravity CLI 塔台另看 `agent-menu:` 行，v6.5.0+）。
 
 **4. 模式變更時再呼叫**
 
 session 中 auto-session 的生效值改變時（`*config auto-session <m>`，含 `--save`；或任何改變生效值的流程），
 用新的 `--mode` 再呼叫一次。不帶 `--mode` **不會清除** BAT 記錄的模式，所以每次呼叫都要帶 `--mode`。
 v6.1.0+ 再呼叫時也帶 `--bat-contract 2`（本 session 判定為舊 BAT 的除外），否則 BAT 會把契約宣告清掉；再呼叫的輸出只看 exit code，
-`bat-contract:`／`hooks:` 不重新提示。
+`bat-contract:`／`hooks:` 不重新提示；Antigravity CLI 塔台的選單能力也沿用開工那一次的判斷，不重新判斷。
 
 **5. exit code 與輸出**
 
@@ -1207,7 +1341,7 @@ v6.1.0+ 再呼叫時也帶 `--bat-contract 2`（本 session 判定為舊 BAT 的
 |---|---|---|
 | `0` | 已處理（標題已套用，或因使用者命名而保留） | 面板 `分頁標題` 記「已設定」；`BAT 契約` 依下表解析 stdout |
 | `1`，且 stderr 含 `Unknown option '--bat-contract'`（v6.1.0+） | 舊 BAT：helper 不認得 `--bat-contract`，**沒有**設定角色 | **只重送一次**、不帶 `--bat-contract`（其他參數相同），本 session 之後都不再帶。重送的結果照本表其他列決定 `分頁標題`；`BAT 契約` 記「不支援（BAT 太舊）」並印降級提示。重送那次的輸出**不**解析 `bat-contract:`／`hooks:` |
-| 其他非 `0`（含 `3` NOT_FOUND、`1` 用法錯誤／連線失敗／權杖不允許／BAT 太舊） | 不支援 / 未設定 | `分頁標題` 記「不支援（BAT 太舊）」、`BAT 契約` 記「未知（宣告失敗）」；**不重試、不改用其他方式、不影響 Tower 啟動**；stderr 含 `Forbidden` 時多一句原因提示（見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5 點） |
+| 其他非 `0`（含 `3` NOT_FOUND、`1` 用法錯誤／連線失敗／權杖不允許／BAT 太舊） | 不支援 / 未設定 | `分頁標題` 記「未設定（宣告失敗）」；stderr 含 `Forbidden` 時改記「未設定（Worker 分頁）」，並多一句原因提示（見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5 點）。`BAT 契約` 記「未知（宣告失敗）」；**不重試、不改用其他方式、不影響 Tower 啟動** |
 
 exit `0` 時（只看帶 `--bat-contract 2` 的那一次）解析 stdout，**允許行首空白**（BAT 以兩個空白縮排），其他行照舊不解析：
 
@@ -1247,13 +1381,38 @@ exit `0` 時（只看帶 `--bat-contract 2` 的那一次）解析 stdout，**允
 - 文字可以精簡，意思不變。CT 不替使用者安裝 plugin、不改 claude 設定；`bat-hooks` plugin 怎麼裝見 BAT 文件，概念說明見 `ct-help` § 與 BAT 協作。
 - CT 不讀 BAT MCP 的 `towerContract`、`hooksStatus` 欄位判斷契約版本；只看本點這次呼叫的輸出。
 
-判斷**以 exit code 為主**：除了上面兩張表的 `bat-contract:`／`hooks:` 行（v6.1.0+）與 stderr 的 `Unknown option '--bat-contract'`，stdout / stderr 不參與判斷；另一個例外是 stderr 含 `Forbidden` 時用來挑選提示文字（不改變上表的處理），見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5 點。成功時 stdout 的 `✓ Tower role set: <id>`、`  mode: <m>` 與
+**Antigravity CLI 塔台的 `hooks:` 行**（v6.5.0+；值與提示文字照 Better Agent Terminal（BAT）的回覆）：agy 塔台改看下表，不用上面兩張表
+（上面的 `plugin-outdated` 一行是 claude 的 `bat-hooks` plugin，不適用 agy）。
+
+| agy 塔台的 `hooks:` 值 | 面板 |
+|---|---|
+| `ok (plugin, set <n>)` | 不印 |
+| `ok (plugin, set <n>, plugin-outdated)` | 印一行：`BAT agy plugin 比這版 BAT 舊，請重新安裝 plugin（缺少的事件不會回報）` |
+| `none (agy-plugin-missing)` | 印一行：`這個 agy 分頁沒有 BAT agy plugin 的回報：session id 與被中斷後的 resume 不可用；等待使用者的偵測與回合訊息卡走 OSC，不受影響。安裝方式見 BAT README〈BAT agy plugin〉，裝好後重開分頁` |
+| 上面三種以外的值（🔴 含舊 BAT 對 agy 塔台印的 `none (not-launched-by-bat)`） | 一律當成「這版 BAT 不支援 agy 的 hooks」，印一行：`這版 BAT 不支援 Antigravity CLI 塔台的 hooks（hooks: <原值>）：請升級到支援 agy 的 BAT。` 不套用上面 claude 代號表的修法 |
+| 沒有 `hooks:` 行 | 不印（同上） |
+
+- 三種值的 `<n>` 是 BAT 的 agy hook 組版號，和 claude 的分開計；CT 不比較它。agy 沒有 `injected`（BAT 只能經 plugin），也不會出現 `n/a (antigravity)`。
+- 以上提示都**不擋啟動**；CT 不替使用者安裝 BAT 的 agy plugin。
+
+**`agent-menu:` 行**（v6.5.0+，只對 Antigravity CLI 塔台；介面照 BAT 的回覆）：同一次帶 `--bat-contract 2`、exit `0` 的輸出裡，BAT 在 `hooks:` 行之後
+（沒有 `hooks:` 行就在 `bat-contract:` 行之後）可能多印一行 `  agent-menu: ok`（兩個空白縮排，解析時允許行首空白）。
+
+| stdout | 選單能力 | 面板 `BAT 契約` |
+|---|---|---|
+| 有一行 `agent-menu: ok`，且 `BAT 契約` 是 `v2` | 可以開 `ask_question` | 值後加「（選單：可用）」 |
+| 沒有這一行（或 `BAT 契約` 不是 `v2`） | 用文字範本 | 值後加「（選單：文字範本）」 |
+
+- BAT 只在這個分頁是 agy（`agentKind: "antigravity"`）、收過 agy 的 OSC、而且 BAT 夠新時印這一行；沒有 `none` 版本，Claude／Codex 分頁永遠不印（Claude／Codex 塔台看到也不理會）。
+- 有沒有這一行**只**決定 agy 塔台開不開 `ask_question`；怎麼開、Esc 與略過結果、多選，唯一權威是 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈暫停的提問方式〉。
+
+判斷**以 exit code 為主**：除了上面幾張表的 `bat-contract:`／`hooks:` 行（v6.1.0+）、`agent-menu:` 行（v6.5.0+）與 stderr 的 `Unknown option '--bat-contract'`，stdout / stderr 不參與判斷；另一個例外是 stderr 含 `Forbidden` 時用來挑選提示文字與 `分頁標題` 的值（不改變上表的處理），見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5 點。成功時 stdout 的 `✓ Tower role set: <id>`、`  mode: <m>` 與
 stderr 的 `set-role: <CODE>` 只當診斷參考。
 
 **6. 狀態面板**
 
 面板的 `分頁標題`、`BAT 契約` 欄位與提示行（格式與位置）定義在 [memory-protocol.md](memory-protocol.md) § 塔台狀態面板。取值規則在本小節：
-第 5 點決定 `已設定` / `不支援（BAT 太舊）` 與 `BAT 契約` 的值；依第 1 點 env 不齊或非 BAT 而未呼叫 → 兩欄都是 `略過（非 BAT）`。
+第 5 點決定 `已設定` / `未設定（宣告失敗）` / `未設定（Worker 分頁）` 與 `BAT 契約` 的值；依第 1 點 env 不齊或非 BAT 而未呼叫 → 兩欄都是 `略過（非 BAT）`。
 
 **7. 禁止**
 
@@ -1327,6 +1486,8 @@ Worker（ct-exec / ct-done）收尾時，若偵測到下列 Worker notify 環境
 BAT **`>= 0.7.3-pre.8`** 起（BAT BUG-196／T0788），塔台停在權限對話框、AskUserQuestion 或 elicitation 時，Worker 通知會延後送進塔台輸入框，
 塔台分頁縮圖顯示「待送通知 N」；塔台離開等待後才依序送出。這是 BAT 的送出時機，Worker 的 exit code 判讀與塔台收單規則都不變；
 限制與相容性見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端、§ BAT / Worker 版本相容。
+Antigravity CLI 塔台（v6.5.0+）停在權限詢問或 `ask_question` 時，支援 agy 的 BAT 靠 agy 的 OSC `blocked` 同樣保留；BAT 不支援時不要在 yolo 下用 agy 當塔台
+（§ Antigravity CLI 塔台 › 通知保護）。
 
 ### 路由優先級
 
@@ -1441,6 +1602,8 @@ helper 在建立 PTY 後就回 exit `0`，啟動指令約 500 ms 後才寫入，
 BAT `>= 0.7.0-pre.6` 讓 claude 的 `SessionStart` hook 回報「已啟動」，helper 帶 `--wait-started <ms>` 時會等這個信號再結束。
 v5.8.0+：BAT `>= 0.7.0-pre.9` 對 codex `>= 0.163.0` 的 Worker 以 codex 自己送的第一個 OSC 7501 當同一個信號（BAT T0621），
 helper 的輸出格式與 exit code 語意不變。
+v6.5.0+：支援 agy 的 BAT 對 agy `>= 1.4.0` 的 Worker 同樣以第一個 OSC 7501 當信號（OSC 類 Worker：codex、agy）；判讀、輸出與 exit code 不變，
+支援判斷見 § BAT 內部終端路由 › Antigravity CLI Worker 第 2 點。
 
 **2. 何時帶**
 
@@ -1488,6 +1651,10 @@ stdout **最後**多一行 `started:`；塔台取 stdout 中最後一個符合 `
   hook 信任的規則與派工前的提示見 [methodology-adapters.md](methodology-adapters.md) § 與 hook／session 路由的相處規則 第 5 點。
   處理照上方：不重派，有 MCP 看 `bat_read_output`，否則請使用者看分頁標題對應的分頁。另一個誤報來源：BAT 以主行程的 PATH 判定 codex 版本，分頁 shell 實際跑到較舊的 codex 時也可能 exit `8`
   （BAT 已知限制），同樣不重派。
+- Antigravity CLI Worker（v6.5.0+）常見的兩個原因：新資料夾的「Do you trust the contents of this project?」（使用者自訂參數放了 `--settings`、
+  BAT 沒有帶信任參數時；這個對話框本身會送 `blocked`（`permission`），所以多半看到的是 `started` 之後立刻 blocked，而不是 exit `8`），
+  以及沒有登入時停在 OAuth 登入提示。全新的 agy 家目錄第一次啟動另有 onboarding 選單。處理照上方：不重派、不代按，有 MCP 看 `bat_read_output`，
+  否則請使用者看那個分頁；🔴 不得替使用者登入或按信任。
 - 斷點 D 不受影響：exit `8` 不是 yolo 的斷點，不暫停 yolo 流程。
 
 **5. 舊 BAT 降級（`Unknown option '--wait-started'`）**
@@ -1520,7 +1687,7 @@ stdout **最後**多一行 `started:`；塔台取 stdout 中最後一個符合 `
 
 - 有信號的是 claude-cli Worker（hooks）與（v5.8.0+）codex `>= 0.163.0` 的 Worker（OSC 7501，需 BAT `>= 0.7.0-pre.9`）；
   codex 低於 `0.163.0`、BAT 確認不到 codex 版本、舊 BAT（≤ `0.7.0-pre.8`）上的 codex、自訂 CLI、raw command → `unknown`（MCP `agentStarted: null`），
-  與 v5.7.2 相同。
+  與 v5.7.2 相同。v6.5.0+：agy `>= 1.4.0` 在支援 agy 的 BAT 上有信號（OSC 7501）；agy 低於 `1.4.0` 或版本確認不到 → `unknown`。
 - 時間是 BAT 收到回報的時間，不是 claude／codex 程序啟動時間。
 - MCP 的 `agentStarted` 以 PTY 為單位、只記第一次 `SessionStart`（codex：第一個 OSC 7501）；BAT 重開（Terminal Server 存活）後重開前的值會遺失、回 `false`；
   codex 分頁則由重播內容補掃，有 OSC 7501 就恢復為 `true`（時間 = 掃描時間，BAT T0621 C-7）。
@@ -1552,6 +1719,7 @@ BAT 內部終端（BAT_SESSION=1）
 |------|------|------|
 | 開新終端分頁 | `wt -w 0 nt <agent-cli> "/ct-exec T####"` | Windows Terminal |
 | 開新 CLI session | `<agent-cli> "/ct-exec T####"` | 跨平台 |
+| 開新 CLI session（Antigravity CLI） | `agy -i "/ct-exec T####"`（Windows Git Bash 前面加 `MSYS2_ARG_CONV_EXCL='*'`） | 跨平台（v6.5.0+；`<agent-cli>` 解析為 `agy` 時，見 § B.0.1 第 6 點） |
 | 寫入剪貼簿 | `pwsh -Command "Set-Clipboard -Value '/ct-exec T####'"` | Windows（優先） |
 | 寫入剪貼簿 | `echo /ct-exec T#### \| clip` | Windows（降級，僅英文） |
 | 寫入剪貼簿 | `echo "/ct-exec T####" \| pbcopy` | macOS |
@@ -1560,12 +1728,13 @@ BAT 內部終端（BAT_SESSION=1）
 | BAT 內部終端 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --notify-id "$BAT_TERMINAL_ID" --workspace "$BAT_WORKSPACE_ID" --cwd "<專案根目錄>" --mode <yolo\|ask\|off\|on> [--interactive\|--no-interactive] --agent default --skill ct-done --workorder <工單 ID>` | BAT（Tower dispatch；使用 BAT 預設 Agent；未設 `BAT_HELPER_DIR` 時 fallback 到 `C:\\Program Files\\BetterAgentTerminal\\resources\\scripts\\bat-terminal.mjs`） |
 | BAT 隔離派工 | 上兩列的指令尾端加 `--isolation worktree` | BAT（v5.3.0+，僅工單有 `isolation: worktree` 時；見 § BAT 內部終端路由 › worktree 隔離派工） |
 | BAT 派工啟動確認 | 上三列的指令最尾端加 `--wait-started 30000` | BAT（v5.6.0+，BAT `>= 0.7.0-pre.6`；本塔台 session 未判定「不支援 `--wait-started`」時一律加，已判定就不加、指令與上三列相同；見 § Worker 啟動確認） |
+| BAT 強制 Claude Worker | 上四列（BAT 內部終端兩列及其隔離、啟動確認的寫法）的 `--agent default` 換成 `--agent claude-cli`，其他參數不變 | BAT（v6.5.0+，僅工單有 `Workflow 使用授權` 時；見 § BAT 內部終端路由 › 執行方式 的 `--agent` 值表） |
 | 回收 Worker 分頁 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --close-worker <工單 ID> --notify-id "$BAT_TERMINAL_ID" --delay-ms <worker_close_delay × 1000>` | BAT（v5.1.0+，收單後；僅 `worker_auto_close: done` 時，條件與 exit code 處理見 [work-order-system.md](work-order-system.md) § 回報處理流程；helper 路徑 fallback 同上）。v5.12.0+ 也用於重派前（`--delay-ms 0`，不受 `worker_auto_close` 影響；見 [work-order-system.md](work-order-system.md) § 重派前回收舊 Worker 分頁） |
 | 回收隔離 Worker 分頁 | 上一列的指令尾端加 `--worktree keep`（收單時）或 `--worktree remove`（合併完成後） | BAT（v5.3.0+，僅隔離工單；見 [work-order-system.md](work-order-system.md) § 收單後回收 Worker 分頁 與 [merge-workorder.md](merge-workorder.md) § 合併完成後清理） |
 | 查詢隔離 Worker 狀態 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --worktree-status <工單 ID> --notify-id "$BAT_TERMINAL_ID"` | BAT（v5.3.0+，唯讀；見 [merge-workorder.md](merge-workorder.md) § 合併判準資料來源） |
 | 塔台直接合併（模式 ①） | [merge-workorder.md](merge-workorder.md) § 直接合併的做法 列出的 git 指令（整合 worktree `--no-ff`、`main` 只 `--ff-only`） | git（v5.3.0+，僅直接合併五條判準全部成立時；其他 git 寫入操作不在此列） |
 | 答覆 Worker 的 BAT 題目 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --answer <questionId> --notify-id "$BAT_TERMINAL_ID" [--choice <n>]`，答覆文字只從 stdin 傳入 | BAT（v5.7.0+，BAT `>= 0.7.0-pre.7`，僅 yolo 塔台收到 `T#### 提問` 時；用法與 exit code 見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端 第 3 點；helper 路徑 fallback 同上） |
-| 宣告塔台分頁角色 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo\|ask\|off\|on> --agent <claude\|codex>` | BAT（v5.2.0+，僅 Tower session；啟動時與 auto-session 生效值改變時；`--bat-contract 2` v6.1.0+，舊 BAT 不帶重送一次；條件、PowerShell 寫法、exit code 與輸出解析見 § 塔台分頁角色宣告；helper 路徑 fallback 同上） |
+| 宣告塔台分頁角色 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo\|ask\|off\|on> --agent <claude\|codex\|antigravity>` | BAT（v5.2.0+，僅 Tower session；啟動時與 auto-session 生效值改變時；`--bat-contract 2` v6.1.0+，舊 BAT 不帶重送一次；條件、PowerShell 寫法、exit code 與輸出解析見 § 塔台分頁角色宣告；helper 路徑 fallback 同上） |
 
 ### 安全規則
 
@@ -1583,7 +1752,7 @@ BAT 內部終端（BAT_SESSION=1）
   （BAT T0600 介面契約：併用或缺 `--notify-id` 為用法錯誤 exit `1`）。BAT 另接受 `--prompt` 與 raw command 模式，CT 不使用（§ 舊版 BAT 降級規則 的 `--prompt` 改送不帶此參數）
 - `--worktree`（v5.3.0+）：值只收 `keep` / `remove` / `archive`，且只在 `--close-worker` 模式使用；CT 規則只用 `keep` 與 `remove`（`archive` 會把分支改名，合併前不得用）
 - `--worktree-status`（v5.3.0+）：工單編號同樣只接受上方「防注入」所指的權威正則；帶工單編號時 `--notify-id` 只傳塔台自己的 `$BAT_TERMINAL_ID`；不得與建立分頁的參數、`--close-worker`、`--delay-ms`、`--worktree`、`--set-role` 同時使用（BAT T0585 介面契約）
-- `--set-role`（v5.2.0+）：值只收 `tower`；`--mode` 只收 `yolo` / `ask` / `off` / `on`（同上方正則）；`--agent` 只收 `claude` / `codex`；**不得與建立分頁的參數（`--prompt` / `--skill` / `--workorder` / `--cwd` / `--workspace` / `--notify-id` / `--interactive` / 位置參數等）或 `--close-worker` / `--delay-ms` 同時使用**（BAT T0562 / T0565 介面契約）
+- `--set-role`（v5.2.0+）：值只收 `tower`；`--mode` 只收 `yolo` / `ask` / `off` / `on`（同上方正則）；`--agent` 只收 `claude` / `codex` / `antigravity`（`antigravity` v6.5.0+）；**不得與建立分頁的參數（`--prompt` / `--skill` / `--workorder` / `--cwd` / `--workspace` / `--notify-id` / `--interactive` / 位置參數等）或 `--close-worker` / `--delay-ms` 同時使用**（BAT T0562 / T0565 介面契約）
 - `--answer`（v5.7.0+）：`<questionId>` 只收 `bat_list_questions` 回傳的 id（BAT 格式 `^q-[0-9a-f]{8}-[0-9a-f]{16}$`，不符 → 不呼叫）；`--notify-id` 只傳塔台自己的 `$BAT_TERMINAL_ID`；
   `--choice` 只收 `1` 起算、不超過該題選項數的整數；🔴 答覆文字只走 stdin，不得放進命令列參數；不得與建立分頁的參數、`--close-worker`、`--set-role`、`--worktree-status` 同時使用（BAT T0608 介面契約）。
   Worker 端的 `bat-notify.mjs --ask` / `--wait-answer` / `--cancel-question` 屬 `ct-exec`，**不在**塔台白名單內，塔台不得執行

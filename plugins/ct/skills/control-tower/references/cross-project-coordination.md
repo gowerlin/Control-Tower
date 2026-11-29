@@ -91,6 +91,7 @@ HANDOVER 本身不改狀態成 `DONE`——它的終點是 `ACKNOWLEDGED` 或 `D
 > 🔒 **維持既有唯讀原則**：接收塔台只讀不寫來源專案的檔案。
 > 回覆稿一律寫在自己的 repo，由使用者轉交，塔台不得跨 repo 寫入。
 > v5.9.0+：Claude Code 塔台可另用跨 session 訊息通知對方塔台，收件人怎麼選見下方 § 跨 session 選收件人；找不到收件人時仍由使用者轉交。
+> Codex、Antigravity CLI 塔台（v6.5.0+）沒有跨 session 訊息，一律由使用者轉交。
 
 ### frontmatter 欄位
 
@@ -151,7 +152,13 @@ ADVISORY 使用同一組檔名與欄位，`schema_kind` 為 `cross-tower-advisor
 > 與 BAT `docs/agent-guide/claude-session-name.md` 為準（BAT CT-T021；D069），CT 不得更改名稱格式、欄位、值域或錯誤碼語意。
 
 **適用**：Claude Code 塔台用 Claude Code 現有的跨 session 訊息（ListAgents 列出 session、SendMessage 送訊息）把 HANDOVER、回覆或通知送給
-**另一個專案的塔台**時。Codex 塔台沒有這兩個 tool，不適用，照上方 § 命名與落點慣例 由使用者轉交。
+**另一個專案的塔台**時。Codex、Antigravity CLI 塔台（agy，v6.5.0+）沒有跨 session 訊息，不適用：寫 `_reply-*.md`（或 `_handover-*.md`），
+照上方 § 命名與落點慣例 請使用者轉交。
+
+**Antigravity CLI 塔台怎麼辨識塔台**（v6.5.0+）：agy 不能在啟動時命名（只有 session 中的 `/rename`，改的是 agy 自己的對話標題，不在 ListAgents），
+BAT 也不替 agy 注入名稱，`claudeSessionName` 一律 `null`。agy 塔台需要知道自己或其他塔台是哪個分頁時（例：寫回覆稿要註明對方），
+以 `bat_list_terminals`、`scope: towers` 的分頁 `id`／`title`（agy 分頁是 `Antigravity CLI · Tower`）與 `workspaceName` 辨識；CT 不要求、不代下 `/rename`。
+這只用來辨識，傳訊仍走使用者轉交。
 
 **為什麼**：Claude Code 未命名的 session 在 ListAgents 上叫「工作目錄名＋兩字元」（例 `better-agent-terminal-93`），分不出塔台與 Worker。
 2026-10-18 曾把 CT-T020 完成回覆送給 `better-agent-terminal-d1`，對方其實是 BAT T0627 的 Worker；另一次只能靠使用者截圖與 idle／busy 狀態
@@ -176,12 +183,13 @@ Worker 的名稱由 BAT 加，CT 派工命令不變、不用做任何事。
 2. **BAT 塔台清單**：只在**自己在 BAT 內、且本 session 已宣告塔台**（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 exit `0`，面板 `分頁標題` 為 `已設定`）時做。
    呼叫 MCP `bat_list_terminals`、`scope: towers`（helper CLI 沒有對應的 list 參數），在回傳中找 `workspaceName` 等於目標工作區、`self: false` 的列，
    取它的 `claudeSessionName`，到 ListAgents 找**完全相同**的名稱再送；同名多列仍附 `[ref]`。以下情況都算「找不到」，進第 3 步：
-   - 該列 `claudeSessionName: null`：codex 塔台、在 shell 手動打 `claude` 開的塔台、BAT 沒注入名稱（使用者自訂參數已有 `--name`、system claude 太舊等）。
+   - 該列 `claudeSessionName: null`：codex 塔台、Antigravity CLI 塔台（v6.5.0+；agy 一律 `null`，Claude 塔台要送給 agy 塔台時也走第 3 步）、
+     在 shell 手動打 `claude` 開的塔台、BAT 沒注入名稱（使用者自訂參數已有 `--name`、system claude 太舊等）。
    - 沒有符合的列、`workspaceName` 為 `null`（headless）、或符合的列不只一列而對不出是哪個。
    - ListAgents 沒有同名的 session（例如對方在 session 中 `/rename` 過）。
    - 呼叫回錯誤：`INVALID_ARGS`（`scope` 不支援 = 舊 BAT）、`NOT_OWNER`（自己還沒宣告塔台）、MCP client 依舊 BAT 的 schema 擋下 `towers`、tool 不存在等。
      不重試、不改用其他 scope。
-3. **都找不到**（含對方是 codex 塔台、在另一台機器或另一個 BAT 實例、遠端、非 BAT）→ 維持現行：回覆稿寫在自己的 repo
+3. **都找不到**（含對方是 codex 或 Antigravity CLI 塔台、在另一台機器或另一個 BAT 實例、遠端、非 BAT）→ 維持現行：回覆稿寫在自己的 repo
    （§ 命名與落點慣例），請使用者轉交。
 
 - 🔴 名稱含 ` · Worker · ` 加工單編號的 session **一律不是塔台**，不得當收件人，即使它是 ListAgents 上唯一一個該工作區的 session。
@@ -198,7 +206,7 @@ Worker 的名稱由 BAT 加，CT 派工命令不變、不用做任何事。
 - **跨 session 訊息只是通知管道，正式紀錄仍是檔案**：先把 `_handover-*.md`／`_reply-*.md`（§ 命名與落點慣例）寫在自己的 repo，
   訊息中附檔案路徑與摘要。回覆稿的落點、frontmatter、唯讀原則與異議段落都不變；訊息送達也不改 `status`（仍依 § frontmatter 欄位）。
 
-**不做**：不替使用者 `/rename`、不要求 BAT 自動改名、不改使用者已命名的 session；不處理 codex 塔台之間的傳訊（不在 ListAgents，BAT PLAN-051 尚未研究）。
+**不做**：不替使用者 `/rename`、不要求 BAT 自動改名、不改使用者已命名的 session；不處理 codex、Antigravity CLI 塔台之間的傳訊（不在 ListAgents，BAT PLAN-051 尚未研究）。
 
 **版本**：BAT `>= 0.7.1-pre.1`。舊 BAT（≤ `0.7.0-pre.9`）或非 BAT 沒有這些名稱與 `scope: towers`，第 1、2 步都找不到 → 第 3 步，
 與 v5.8.1 的做法相同。
@@ -214,7 +222,8 @@ Worker 不靠這則訊息也會在驗證前、產品 commit 前、寫回報前�
 也不得因此重送、重派或改走其他寫入 Worker 分頁的方式（塔台不得寫入 Worker PTY：BAT 範圍權杖；BUG-196 證實 PTY「文字＋Enter」會替對話框作答）。
 
 **適用**：Claude Code 塔台＋Claude Code Worker（BAT `>= 0.7.1-pre.1` 派出、ListAgents 上叫 `<工作區> · Worker · <工單 ID>`）。Codex 塔台或 Codex Worker
-沒有這條路，不適用，靠節點檢查。
+沒有這條路，不適用，靠節點檢查。Antigravity CLI Worker（v6.5.0+）同樣不適用：agy 沒有跨 session 訊息、也不在 ListAgents（`claudeSessionName: null`），
+依下面的順序即「不送」，靠節點檢查。Antigravity CLI 塔台（v6.5.0+）沒有跨 session 訊息，也不適用。
 
 **選收件人的順序**（依序，命中就停；與上一小節同一套找法，只是目標換成自己的 Worker）：
 
@@ -246,6 +255,7 @@ T#### 工單新增〈塔台補充（執行中 #N）〉，請重讀工單該段�
   收到 held notice 時照 tool 的指示，不重送、不等回覆。
 - **Worker 正在跑工具**：訊息排隊，到該工具結束後的下一輪才看到，不打斷工具；Claude Code 上常與「檔案已變更」提示同一輪到。
 - **Codex 不適用**：實測 Codex Worker 不在 ListAgents、`bat_list_terminals` 的 `claudeSessionName: null`，依上面的選收件人順序即「不送」，靠節點檢查。
+  Antigravity CLI Worker 同理（v6.5.0+；依 agy 沒有跨 session 訊息的事實推得，未在 BAT 派出的 agy Worker 上實測）。
 - Claude Code 有 `crossSessionInbound: "accept"` 設定可讓訊息不擱置；未驗，CT 不要求。
 
 **與既有規則的相容**：上一小節「名稱含 ` · Worker · ` 加工單編號的 session **一律不是塔台**」**不變**：本小節加的是另一種收件人（塔台對自己的 Worker），

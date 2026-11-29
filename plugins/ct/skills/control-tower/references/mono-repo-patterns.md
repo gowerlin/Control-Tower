@@ -139,6 +139,9 @@ ct-exec § Commit rules 的「`git commit --only` 或精準 staging」在每個 
 - **新目錄第一次派工**：Claude Code 會先跳出「要不要信任這個資料夾」的確認，Worker 還沒開始，`--wait-started` 因此可能回 exit `8`。
   這不是派發失敗：請使用者在 Worker 分頁回答信任，之後就會正常開始；塔台不重派、不代按（[auto-session.md](auto-session.md) § Worker 啟動確認）。
   事先在上層開過一次 Claude Code 並回答信任，就不會遇到。
+  Antigravity CLI Worker（v6.5.0+）：支援 agy 的 BAT 派工時以 `--settings` 只信任這次的工作目錄（不存檔），所以不會跳信任對話框；
+  使用者的 agy 自訂參數放了 `--settings` 時 BAT 不帶，才會出現「Do you trust the contents of this project?」，Worker 停在 `blocked`（`permission`）。
+  處理同上：請使用者在 Worker 分頁回答，塔台不重派、不代按（[auto-session.md](auto-session.md) § Antigravity CLI Worker）。
 
 ### 限制
 

@@ -271,6 +271,8 @@ X1–X4 對兩軌都適用；X5 不算 Workflow 訊號，把工單轉去 Playboo
 只有 `--snapshot-append`、`--facts` 會寫到命令列指定的檔案。規則以本節為準，兩者不一致時改腳本。
 
 **範圍**：只做 Claude Code（D507 Q5＝[A]）；Codex、Copilot 不做；`<session id>/workflows/` 目錄不讀（Workflow 代理沒有併入）。
+Antigravity CLI（v6.5.0+）也不統計，v6.5.0 起 **agy 塔台與 Worker 都不統計**（塔台的開工條目照寫「塔台 session」與 agy 的 id，統計時找不到 Claude Code 紀錄就略過）：agy Worker 照寫工單的 `session_ids`（`ct-exec/SKILL.md` § Phase 4 › Session id；Codex 同樣照寫），
+統計時這些 id 找不到 Claude Code 紀錄就略過，不算錯誤；🔴 不讀 agy 的 `log/`、`brain/`（log 有明文的帳號 email）。
 
 ### 塔台入口
 
@@ -448,7 +450,7 @@ Claude Code 預設只保留 session 紀錄 30 天（`cleanupPeriodDays`），換
 - 卡住門檻、`tower_by_decision` 的方向都未經結果驗證（樣本裡的工單全是 `DONE`）。
 - 第一則訊息不是 ct-exec（例：先 `/clear`）、又沒有 ⓪ 與標題的 session 歸不到工單。
 - `/clear` 後同一分頁換了新 session id；BAT 只記最後一個（D517），所以 ct-exec 收尾寫的 `session_ids` 是主要來源，收單補記是備援。
-- Workflow 代理（`<session id>/workflows/`）、Codex、Copilot 沒有納入。
+- Workflow 代理（`<session id>/workflows/`）、Codex、Copilot、Antigravity CLI 沒有納入。
 
 ---
 
@@ -465,7 +467,7 @@ Claude Code 預設只保留 session 紀錄 30 天（`cleanupPeriodDays`），換
 |---|---|
 | 列出已載入項目、實際使用次數、依工單類型分組、每輪成本估算 | 🔴 **自動改任何設定**。報告只寫「到哪一層、哪個鍵或介面」，使用者自己改 |
 | 各層都建議並標層級：專案、使用者、claude.ai 帳號 | 在 BAT 的 Claude 啟動參數放 `--settings`，或建議用 CLI 旗標套用（D517） |
-| 另列「不是移除建議」的問題：同名重複 skill、連線失敗的 MCP、skill 清單被截 | Codex、Copilot |
+| 另列「不是移除建議」的問題：同名重複 skill、連線失敗的 MCP、skill 清單被截 | Codex、Copilot、Antigravity CLI（v6.5.0+：agy 塔台與 Worker 不出工具清單建議） |
 | 每項附「改完開新 session 生效」 | 閒置偵測、等 session 閒置再套用（期間內清單「移除」事件 0 次，沒有資料能證明中途移除的影響） |
 | | 快照與候選事實：`--tools` 不寫快照、不產生 `ct-session-fact`（工具清單是「現在的設定 × 最近的用量」，設定一改就過時） |
 

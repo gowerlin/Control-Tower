@@ -2,7 +2,7 @@
 name: ct-insights
 description: "Control Tower insights skill for analyzing work order history, decision logs, learning records, and usage patterns. Use when the user invokes $ct-insights or /ct-insights, requests project or global workflow health, asks what patterns are good or bad, wants conflicts or improvement suggestions, or wants an evidence-based report from Control Tower records."
 ---
-<!-- ct-insights-version: 6.4.0 -->
+<!-- ct-insights-version: 6.5.0 -->
 
 # ct-insights
 
@@ -18,8 +18,8 @@ Arguments: `$ARGUMENTS`
 | `ct-insights global` | global | Layer 2 registry and registered project summaries |
 | `*insights` | Tower session | handled by `control-tower`, not this skill |
 | `*insights workflow [T#### …]` | Tower session (v5.11.0+) | `control-tower` runs this skill's `scripts/ct-workflow-prefilter.py` (path relative to this skill's directory, manual or plugin install); see `references/analysis-rules.md` § 預篩腳本：排除守門與按需提示 |
-| `*insights sessions [T#### …] [--since … --until …]` | Tower session (v6.0.0-beta.10+) | `control-tower` runs this skill's `scripts/ct-session-stats.py` on the local Claude Code session JSONL (Claude Code only); see `references/analysis-rules.md` § Session 用量統計（`*insights sessions`，v6.0.0-beta.10+） |
-| `*insights tools [--all-projects] [--keep …] [--since … --until …]` | Tower session (v6.0.0-beta.12+) | `control-tower` runs the same script with `--tools`: loaded tool lists × actual use → a suggestion report (Claude Code only); see `references/analysis-rules.md` § 工具清單建議（`*insights tools`，v6.0.0-beta.12+） |
+| `*insights sessions [T#### …] [--since … --until …]` | Tower session (v6.0.0-beta.10+) | `control-tower` runs this skill's `scripts/ct-session-stats.py` on the local Claude Code session JSONL (Claude Code only; v6.5.0+: Antigravity CLI Towers and Workers are not counted); see `references/analysis-rules.md` § Session 用量統計（`*insights sessions`，v6.0.0-beta.10+） |
+| `*insights tools [--all-projects] [--keep …] [--since … --until …]` | Tower session (v6.0.0-beta.12+) | `control-tower` runs the same script with `--tools`: loaded tool lists × actual use → a suggestion report (Claude Code only; v6.5.0+: no suggestions for Antigravity CLI); see `references/analysis-rules.md` § 工具清單建議（`*insights tools`，v6.0.0-beta.12+） |
 
 If invoked outside a Control Tower project, explain which files are missing and stop.
 

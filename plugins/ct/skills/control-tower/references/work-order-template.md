@@ -77,7 +77,7 @@ adapter `required_when` 要求、本單開放方法論子代理寫入、或本�
   （開放寫入時改成「子代理寫入只限本單〈方法論子代理授權〉表列；表外只能唯讀」，授權段放在 `## 元資料` 之後，見下方「撰寫方法論子代理授權」）
 - 不開分支、不建 worktree、不 push、不開 PR、不 `git reset`（交付層 `methodology.delivery: none`）。
   （交付層由使用者授權開放時，改成只列本單允許的交付動作；push 仍要本單明寫使用者授權）
-- 不在 `affects_files` 以外產生檔案（例：<範圍外產物例子>）；方法論要留的工作檔放 Worker scratchpad，沒有 scratchpad 時（headless `claude -p`、Codex、一般終端機）放系統暫存目錄（`$TMPDIR`／`%TEMP%`）下的 `ct-<工單號>/`，收尾刪除。收尾時 repo 外不留檔（不寫 repo 上一層或其他目錄）。
+- 不在 `affects_files` 以外產生檔案（例：<範圍外產物例子>）；方法論要留的工作檔放 Worker scratchpad，沒有 scratchpad 時（headless `claude -p`、Codex、Antigravity CLI、一般終端機）放系統暫存目錄（`$TMPDIR`／`%TEMP%`）下的 `ct-<工單號>/`，收尾刪除。收尾時 repo 外不留檔（不寫 repo 上一層或其他目錄）。
 - 回報區照本工單模板，用<工單語言>；不套 <方法論的寫作風格規則，例：unslop> 寫法。
 - 若仍呼叫了任何方法論 skill，在回報區 `### 方法論執行紀錄` 寫明哪個 skill、在哪一步、做了什麼、跳過什麼。
 - compact 或 resume 之後，先重讀本工單（含本段）再繼續。
@@ -140,7 +140,7 @@ adapter `required_when` 要求、本單開放方法論子代理寫入、或本�
 
 ### 完成狀態
 （DONE / FAILED / BLOCKED / PARTIAL）
-- **session_id**：<本 session 的 `CLAUDE_CODE_SESSION_ID`，或 `unavailable`>（v6.0.0-beta.10+；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
+- **session_id**：<本 session 所屬 runtime 的 session id（Claude Code `CLAUDE_CODE_SESSION_ID`／Codex `CODEX_THREAD_ID`／Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`），或 `unavailable`>（v6.0.0-beta.10+；v6.5.0 起分 runtime；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
 
 ### 產出摘要
 （列出產生的檔案、修改的檔案、關鍵變更）
@@ -281,11 +281,11 @@ adapter `status_mapping.required_report` 逐項與狀態對應）
 
 ### 填寫 `memory_overrides` 指引
 
-`memory_overrides` 用於在工單元資料**明示覆蓋**與 Worker 歷史慣例 / 全局記憶 / `~/.claude/CLAUDE.md` / auto memory 衝突的指令。目的是把「記憶 vs 工單特例」的選擇權從 Worker 隱性判斷拉到工單顯性宣告，降低 Worker 執行時依賴舊慣例而違反當前工單意圖的風險（根因見 [skill-writing-conventions.md](skill-writing-conventions.md) § 棄用條款寫法規範）。
+`memory_overrides` 用於在工單元資料**明示覆蓋**與 Worker 歷史慣例 / 全局記憶 / `~/.claude/CLAUDE.md` / auto memory / 該 runtime 的規則檔（v6.5.0+：Codex、Antigravity CLI 讀 `AGENTS.md`，Antigravity CLI 另讀 `GEMINI.md`）衝突的指令。目的是把「記憶 vs 工單特例」的選擇權從 Worker 隱性判斷拉到工單顯性宣告，降低 Worker 執行時依賴舊慣例而違反當前工單意圖的風險（根因見 [skill-writing-conventions.md](skill-writing-conventions.md) § 棄用條款寫法規範）。
 
 **填寫時機**：
 
-- 本工單指令與 `~/.claude/CLAUDE.md` 或 skill 內既有規則明顯衝突
+- 本工單指令與 `~/.claude/CLAUDE.md`、該 runtime 的規則檔（`AGENTS.md`、`GEMINI.md`）或 skill 內既有規則明顯衝突
 - 本工單要改變 Worker 已執行過多次的慣例（例：原本全局同步某目錄，本工單只改 dev snapshot）
 - Worker memory 中可能殘留舊版 skill 的行為（例：v4.3.x 允許 X，v4.4.x 改為嚴禁 X）
 
@@ -323,7 +323,7 @@ adapter `status_mapping.required_report` 逐項與狀態對應）
 - **memory_overrides**：
   - ❌ 「發 ct-evolve 要同步更新 Layer 1 安裝品」→ 本工單處理：嚴禁。棄用理由：見 `data-layer-architecture.md` § 寫入規則（唯一權威定義）
   - ✅ 「改動後要補 commit」→ 本工單處理：沿用。理由：保留工單 commit 慣例
-  - ❌ 「輸出整組環境變數或 `BAT_REMOTE_TOKEN` 的值」→ 本工單處理：嚴禁。棄用理由：偵測照 `auto-session.md` § BAT 內部終端路由 › 偵測條件 只列名稱；該節明列的例外（`CT_MODE`／`CT_INTERACTIVE`／`BAT_WORKSPACE_ID`／`CT_HOME`／`CT_WORKTREE_*`）可單獨讀；唯一可以**寫進工單**的值是 `CLAUDE_CODE_SESSION_ID`（v6.0.0-beta.10+，`ct-exec/SKILL.md` § Phase 4 › Session id）
+  - ❌ 「輸出整組環境變數或 `BAT_REMOTE_TOKEN` 的值」→ 本工單處理：嚴禁。棄用理由：偵測照 `auto-session.md` § BAT 內部終端路由 › 偵測條件 只列名稱；該節明列的例外（`CT_MODE`／`CT_INTERACTIVE`／`BAT_WORKSPACE_ID`／`CT_HOME`／`CT_WORKTREE_*`）可單獨讀；唯一可以**寫進工單**的值是本 session 所屬 runtime 的 session id（v6.0.0-beta.10+ 是 `CLAUDE_CODE_SESSION_ID`；v6.5.0 起 Codex `CODEX_THREAD_ID`、Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`，只讀自己那一個；`ct-exec/SKILL.md` § Phase 4 › Session id）
 ```
 
 **環境變數的標準寫法**（D385、D388）：要在 `memory_overrides` 提醒 Worker 不外洩環境變數時，照上面範例第三條寫：引用
@@ -378,14 +378,15 @@ adapter `status_mapping.required_report` 逐項與狀態對應）
 > 由來：T0182 的寫法（D087），T0183 收進範本。
 
 - 🔴 `workflow_integration` 生效值是 `off` 時**不得寫**這個段落；工單沒有這個段落，Worker 就不會呼叫 Workflow 工具。
-- 只派給 Claude Code Worker（`--agent` 不得是 codex；Codex 不支援 Workflow）。
+- 只派給 Claude Code Worker（Codex、Antigravity CLI 不支援 Workflow）。v6.5.0 起派這種工單一律送 `--agent claude-cli`，不用 `default`
+  （`default` 可能解析成 codex 或 agy；[auto-session.md](auto-session.md) § 執行方式）。
 - 每一列都要能事前列出：執行哪個 workflow（或腳本）、用什麼資料、agent 上限、token 事後上限。寫不出上限就不要授權。
 
 放在 `## 元資料` 之後：
 
 ```markdown
 - **Workflow 使用授權**：🟢 本單授權 Worker 呼叫 Workflow 工具，**僅限**下表的執行，規模為使用者 <時間> 核准的上限（D###）。
-  超出任何一項上限，或要做下表以外的執行（含重跑），**先停，向塔台提問**。只派 Claude Code Worker。
+  超出任何一項上限，或要做下表以外的執行（含重跑），**先停，向塔台提問**。只派 Claude Code Worker（派工 `--agent claude-cli`）。
 
 ## 核准的執行（上限）
 
@@ -446,7 +447,7 @@ methodology:
 - 方法論 skill 要求先問使用者或等使用者核准（例：設計核准前不准實作的硬閘門、規格釐清提問、建 worktree 前徵求同意）時，不得因此問使用者或停下等待；需要決策時照 ct-exec 的規則處理（`CT_MODE=yolo` 時問塔台）。
 - 實作直接由主 Worker 照 ct-exec 流程完成；子代理只能唯讀，不開寫入型子代理，也不另開背景子代理（`methodology.subagent_writes: deny`）。上列 skill 自帶的唯讀審查子代理（含背景，adapter `session.subagents.only_in`、`background`）除外：回報區照實寫子代理數、是否背景、子代理內呼叫的 skill。
 - 不開分支、不建 worktree、不 push、不開 PR、不 `git reset`（交付層 `methodology.delivery: none`）。
-- 不在 `affects_files` 以外產生檔案（例：`todo.md`、`.audit/`、`decisions.tsv`）；方法論要留的工作檔放 Worker scratchpad，沒有 scratchpad 時（headless `claude -p`、Codex、一般終端機）放系統暫存目錄（`$TMPDIR`／`%TEMP%`）下的 `ct-<工單號>/`，收尾刪除。收尾時 repo 外不留檔（不寫 repo 上一層或其他目錄）。
+- 不在 `affects_files` 以外產生檔案（例：`todo.md`、`.audit/`、`decisions.tsv`）；方法論要留的工作檔放 Worker scratchpad，沒有 scratchpad 時（headless `claude -p`、Codex、Antigravity CLI、一般終端機）放系統暫存目錄（`$TMPDIR`／`%TEMP%`）下的 `ct-<工單號>/`，收尾刪除。收尾時 repo 外不留檔（不寫 repo 上一層或其他目錄）。
 - 回報區照本工單模板，用繁體中文；不套 unslop 寫法。
 - 若仍呼叫了任何方法論 skill，在回報區 `### 方法論執行紀錄` 寫明哪個 skill、在哪一步、做了什麼、跳過什麼。
 - compact 或 resume 之後，先重讀本工單（含本段）再繼續。
@@ -607,7 +608,7 @@ Worker 進入研究模式，允許主動提問。完整規格見 [research-worko
 
 ### 完成狀態
 （DONE / PARTIAL / BLOCKED）
-- **session_id**：<本 session 的 `CLAUDE_CODE_SESSION_ID`，或 `unavailable`>（v6.0.0-beta.10+；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
+- **session_id**：<本 session 所屬 runtime 的 session id（Claude Code `CLAUDE_CODE_SESSION_ID`／Codex `CODEX_THREAD_ID`／Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`），或 `unavailable`>（v6.0.0-beta.10+；v6.5.0 起分 runtime；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
 
 ### 互動紀錄
 > [HH:MM] Q: <問題摘要> → A: <使用者回覆> → Action: <採取的行動>
@@ -809,7 +810,7 @@ LOCAL 工單（預設）省略此區段。詳見 [cross-project-coordination.md]
 
 ### 完成狀態
 （DONE / FAILED / BLOCKED / PARTIAL）
-- **session_id**：<本 session 的 `CLAUDE_CODE_SESSION_ID`，或 `unavailable`>（v6.0.0-beta.10+；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
+- **session_id**：<本 session 所屬 runtime 的 session id（Claude Code `CLAUDE_CODE_SESSION_ID`／Codex `CODEX_THREAD_ID`／Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`），或 `unavailable`>（v6.0.0-beta.10+；v6.5.0 起分 runtime；frontmatter `session_ids` 的鏡像，見 `ct-exec/SKILL.md` § Phase 4 › Session id）
 
 ### 產出摘要
 （列出產生的檔案、修改的檔案、關鍵變更）
@@ -1221,11 +1222,11 @@ session_ids:
   - "<uuid>"   # 範例：換成實際的 session id
 ```
 
-- 執行這張工單的 Claude Code session id（`CLAUDE_CODE_SESSION_ID`），給 `*insights sessions` 做歸屬（優先序 ⓪，見
+- 執行這張工單的 session id（v6.5.0 起依 Worker 的 runtime：Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、Antigravity CLI `ANTIGRAVITY_CONVERSATION_ID`），給 `*insights sessions` 做歸屬（優先序 ⓪，見
   `ct-insights/references/analysis-rules.md` § Session 用量統計）。**建立工單時不寫**；由誰寫：
   - **Worker**：ct-exec 收尾寫自己的 session id（取值、UUID 驗證、`unavailable`、Renew 追加不覆蓋，唯一權威 `ct-exec/SKILL.md` § Phase 4 › Session id），
     回報區〈完成狀態〉加鏡像行 `- **session_id**：<值>`；
-  - **塔台**：收單時、`--close-worker` 之前，用 BAT MCP 讀 Worker 分頁的 `claudeSessionId`，不在清單裡就追加（[work-order-system.md](work-order-system.md) § 收單補記 session id）。
+  - **塔台**：收單時、`--close-worker` 之前，用 BAT MCP 讀 Worker 分頁的 `agentSessionId`（有這個鍵時；沒有才讀 `claudeSessionId`），不在清單裡就追加（[work-order-system.md](work-order-system.md) § 收單補記 session id）。
 - YAML block list、每個值加引號；去重；值只能是 UUID 或 `unavailable`。session id 不是秘密，但這是「環境變數只列名稱」唯一允許寫值的地方，
   不得順帶寫其他變數或任何權杖（[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）。
 - 沒有這個欄位的工單（含所有舊工單）照常；統計改用第一則訊息與分頁標題歸屬。

@@ -392,11 +392,13 @@ T0106（即將派發）affects_files：
 § 重派前回收舊 Worker 分頁）**之前**做一次。分頁關掉之後就讀不到了。不論 `worker_auto_close` 是什麼都做。
 
 1. **找 Worker 分頁**：BAT MCP `bat_list_terminals`（`scope: mine`）裡 `workorder` 等於這張工單完整 ID 的列；**恰好一列**才繼續，零列或多列就跳過。
-2. **讀值**：對那一列的 terminal id 呼叫 `bat_get_state`，取 `claudeSessionId`（BAT `>= 0.7.1-pre.1` 才有這個鍵）。
+2. **讀值**：對那一列的 terminal id 呼叫 `bat_get_state`（`scope=mine` 那一列已經有 `agentSessionId` 鍵時可以直接用，不必再呼叫 `bat_get_state`）。v6.5.0 起：回傳**有 `agentSessionId` 鍵**（支援 agy 的 BAT）→ 讀它，值是 `null` 就跳過
+   （codex Worker 一律 `null`；claude Worker 與 `claudeSessionId` 同值；agy Worker 是 agy 的 conversation id），不再讀 `claudeSessionId`；
+   **沒有這個鍵**才照舊取 `claudeSessionId`（BAT `>= 0.7.1-pre.1` 才有這個鍵；它只會是 Claude 的值）。兩個鍵的語意見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool。
 3. **寫入**：值符合 `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`、而且不在工單 frontmatter `session_ids` 裡 → 追加到清單末尾
    （YAML block list、加引號；清單只有 `unavailable` 時換掉它；沒有這個欄位就新增）。只改 frontmatter，不改回報區（回報區由 Worker 填）；隨塔台本來的收單 commit 一起提交。寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢（v6.0.1+）。
-4. **跳過**（都不是錯誤、不提示、不重試）：不在 BAT（`BAT_SESSION` 不是 `1`）、MCP 不可用或回錯誤、`claudeSessionId` 鍵不存在（舊 BAT）、
-   值是 `null`（🔴 不代表沒有 session：還沒回報、hooks 沒注入或被關、headless 重開）、值不是 UUID。
+4. **跳過**（都不是錯誤、不提示、不重試）：不在 BAT（`BAT_SESSION` 不是 `1`）、MCP 不可用或回錯誤、`agentSessionId` 與 `claudeSessionId` 鍵都不存在（舊 BAT）、
+   讀到的值是 `null`（🔴 不代表沒有 session：還沒回報、hooks 或 agy plugin 沒裝或被關、headless 重開、codex）、值不是 UUID。
 - 只用 MCP 讀，不用 helper CLI（helper 沒有對應查詢，也不要為此讀 `bat-scripts.log`，它不是契約，D517）。
 - `/clear` 後同一分頁換了新 session，BAT 只記最後一個 id；之前的 id 只能靠 Worker 自己寫的 `session_ids`。
 - session id 不是秘密，可以寫；權杖一律不寫（[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）。
@@ -614,7 +616,7 @@ stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 ex
 （`ct-exec/SKILL.md` § Tower Addenda Check）。所以補充最晚在 Worker 寫回報前被讀到；三個節點之間的長步驟中途**不會**讀到。要它更早讀到：
 
 1. Claude Code 塔台＋Claude Code Worker：可選用跨 session 訊息提醒（[cross-project-coordination.md](cross-project-coordination.md) § 通知自己的 Worker 重讀工單）；
-   沒送到也沒關係，節點檢查會兜底。
+   沒送到也沒關係，節點檢查會兜底。Codex、Antigravity CLI Worker 收不到跨 session 訊息，走第 2 點。
 2. 其他情況：請使用者回 Worker 分頁說「重讀工單」（Worker 把它當成一次額外的節點檢查）。塔台不得自己寫入 Worker 分頁（BAT 範圍權杖；BUG-196）。
 
 **記錄**：決策日誌照常記裁示；yolo 時在 `_tower-state.md` 的 `## YOLO 歷程` 寫一筆 `[補充]` 條目（格式與寫入時機見 [yolo-mode.md](yolo-mode.md) § `_tower-state.md` 新增 `## YOLO 歷程` 區段）。
@@ -622,7 +624,7 @@ stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 ex
 **收單時核對**：收到這張工單的回報時，確認回報區 `### 互動紀錄` 有每個執行中補充段的讀入紀錄（Worker 記一行：哪一段、哪個節點、做了什麼）。
 有段落沒有讀入紀錄（例：塔台寫入時 Worker 已過了寫回報前的節點）→ 視為**沒讀到**：照上方表格，以 Renew 重派或開接手單處理，不當作已執行。
 Claude Code Worker 讀過的工單在磁碟上被改時，下一個回合會收到「檔案已變更」的提示，所以常會讀到過了寫回報前的節點才寫的段落：**有讀入紀錄就照常認定**，
-沒有紀錄的才照上面的規則處理。Codex Worker 沒有這個提示，只靠三個節點。
+沒有紀錄的才照上面的規則處理。Codex、Antigravity CLI（v6.5.0+）Worker 沒有這個提示，只靠三個節點。
 
 ## 中斷復原
 

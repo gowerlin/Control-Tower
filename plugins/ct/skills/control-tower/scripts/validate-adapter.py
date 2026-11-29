@@ -37,12 +37,12 @@
   M5  adapter_status、maintainer 子欄位
   M6  upstream 有 name、url（http/https）、license、version_range、tested_version、version_source；
       tested_version 落在 version_range（只認得 >=、>、<=、<、= 組合；認不得就 WARN）
-  M7  runtimes 非空且只含 claude-code／codex；worker.invoke 對每個 runtime 都有寫法
+  M7  runtimes 非空且只含 claude-code／codex／antigravity（antigravity：v6.5.0+）；worker.invoke 對每個 runtime 都有寫法
   M8  detection：strategy、probes（每個有 id、kind ∈ skill/plugin/file、非空 search）、min_version、
       on_below_min、on_missing；skill_root 只用於 kind: plugin，是非空相對路徑、不含 ..；kind: plugin 寫了
-      required_files 就要有 skill_root；選填 runtime（v6.0.0-beta.8+）是一個 runtime 名（claude-code／codex）且在 runtimes 內；
+      required_files 就要有 skill_root；選填 runtime（v6.0.0-beta.8+）是一個 runtime 名（claude-code／codex／antigravity）且在 runtimes 內；
       session.hooks 非空時必須有 detection.hook_probe（mapping）；hook_probe 有 runtime 名
-      （claude-code／codex）的鍵 = 依 runtime 分開：鍵要在 runtimes 內、值是 mapping，每個有 hook 的 runtime
+      （claude-code／codex／antigravity）的鍵 = 依 runtime 分開：鍵要在 runtimes 內、值是 mapping，每個有 hook 的 runtime
       （session.hooks[].runtime，沒寫 = runtimes 全部）都要有鍵
   M9  capabilities 剛好 5 層，值 ∈ full/partial/none
   M10 routing：7 種必填需求類型都在（值可為 {} = 明確缺席）；需求類型與層名合法；每個入口有 workflow；
@@ -90,7 +90,7 @@ CT_STATUSES = ['DONE', 'PARTIAL', 'BLOCKED', 'FAILED']
 ADAPTER_STATUSES = {'prototype', 'stable', 'deprecated'}
 MAINTAINER_KINDS = {'ct-builtin', 'external-skill', 'project-local'}
 CAPABILITY_VALUES = {'full', 'partial', 'none'}
-RUNTIMES = {'claude-code', 'codex'}
+RUNTIMES = {'claude-code', 'codex', 'antigravity'}   # antigravity = Antigravity CLI（agy），CT v6.5.0+；相加，契約仍 v1
 PROBE_KINDS = {'skill', 'plugin', 'file'}
 ID_RE = re.compile(r'^[a-z0-9-]+$')
 RESERVED_IDS = {'auto', 'none', 'inherit'}     # 設定值的關鍵字（權威檔 § 描述檔格式 › 欄位表 id、§ 抽換）

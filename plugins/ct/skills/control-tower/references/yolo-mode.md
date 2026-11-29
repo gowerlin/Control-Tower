@@ -415,6 +415,9 @@ v6.2.0 起標籤寫成 `連續 FAILED／BLOCKED`（計數規則沒變：`BLOCKED
 - hook 的三種 reason（`permission` / `question` / `elicitation`；`source: 'hook'`，`blockedDetection: hook` 的 claude-cli Worker）；
 - `input`（v5.8.0+；`source: 'osc'`，`blockedDetection: osc` 的 codex Worker；BAT 需 `>= 0.7.0-pre.9`）：
   codex 在等使用者——核准提示、Plan mode 提問等，OSC 7501 不分種類。處理與 hook 的三種 reason 相同（見下方 **處理**、**共同**）。
+- Antigravity CLI Worker（v6.5.0+，支援 agy 的 BAT；agy `>= 1.4.0`）：同屬 OSC 類 Worker（codex、agy），`blockedDetection: osc`、`source: 'osc'`。
+  BAT 依 agy 的提示種類給 `permission`（權限詢問，含信任對話框）、`question`（提問選單）或 `input`（其他）；三者都是等使用者的 reason，照本節處理。
+  判讀不變；`input` 的清除規則（使用者輸入不清除）同樣適用 agy。🔴 agy 的權限詢問按 Enter 會核准：塔台不代按任何鍵（下方 **處理**）。
 
 **`blockedReason: tower` 不是斷點 D**（v5.7.0+，BAT `>= 0.7.0-pre.7`）：Worker 在等**塔台**答覆它經 BAT 通道問的題目，不是在等使用者。
 不告知使用者「在等你回答」、不寫 `[斷點 D]`；改照 § Worker 向塔台提問 › 塔台端 讀題並答覆（沒收到 `提問` 通知也一樣）。
@@ -590,7 +593,7 @@ BAT `>= 0.7.0-pre.9` 另有 `input`（v5.8.0+，`source: 'osc'`，codex `>= 0.16
 - 只適用 `CT_MODE=yolo` 的 Worker（`ct-exec`）。
 - 非 yolo（`CT_MODE` 為 `on` / `ask` / `off`，或未設、不合法而降級為 `ask`）：本節**完全不適用**，Worker 與塔台行為不變
   （研究型工單照 [research-workorder.md](research-workorder.md) 向使用者提問）。
-- yolo Worker **不得**使用 AskUserQuestion 或任何向使用者提問的工具（研究型工單、`CT_INTERACTIVE=1` 也一樣）。
+- yolo Worker **不得**使用 AskUserQuestion 或任何向使用者提問的工具（研究型工單、`CT_INTERACTIVE=1` 也一樣；v6.5.0 起點名 Antigravity CLI 的 `ask_question`）。
   違規時塔台可能經 § 斷點 D 發現。
 
 ### BAT 通道（v5.7.0+）
@@ -837,7 +840,9 @@ Worker 有 `blocking` 的待答題時 `state: blocked`、`blockedReason: tower`�
      送出階段拖久了（例：第 1 題登記後已超過 30 s 才要開始），先對已登記的每一題各送一次逾時 `0` 的等待（立即回傳，只續約），再開始第一輪。
    - 先做 `阻塞：否` 的不受影響步驟時，每一題也都要守上面的間隔；做不到就不要在等待期間做其他步驟。
    - `--wait-answer` 也 exit ≠ `0` → 照第 5 步取消這題，剩餘時間改 3-B（先照第 6 步）。
-   - BAT 通道的等待本身就是等待工具：沒有 Monitor 之類工具的平台（例 codex）也能走 3-A。
+   - BAT 通道的等待本身就是等待工具：沒有 Monitor 之類工具的平台（例 codex、Antigravity CLI）也能走 3-A。
+     Antigravity CLI Worker（v6.5.0+）沒有 BAT MCP（沒裝 BAT 的 agy plugin）時用 helper `--wait-answer --timeout-ms`；每次等待要在前景跑完，
+     不要讓 shell 工具把它轉到背景（轉到背景後，上面的 120 s 間隔守不住；尚未實測）。
 4. 看回傳的 `status`：
    - `answered` → 依 `answer` 繼續（`choice` = 選了第幾個選項，1 起算；`text` = 塔台的答覆文字）。記入 `### 互動紀錄`（格式同 3-B），
      A 的部分寫 `A（塔台，BAT 通道，choice <n>）`（沒有 `choice` 就不寫這段）。BAT 不保存問答，互動紀錄是唯一的紀錄。
@@ -910,7 +915,7 @@ Worker 有 `blocking` 的待答題時 `state: blocked`、`blockedReason: tower`�
 - 等到上限仍有題目沒答；
 - `worker_question_timeout = 0`；
 - 3-A 回傳 `expired`（`timeout` / `not-polled`）；
-- 要走 3-B，但平台沒有可用的等待工具（例 codex；Worker 自行判斷，並在回報區 `### 遭遇問題` 說明）；
+- 要走 3-B，但平台沒有可用的等待工具（例 codex、Antigravity CLI；Worker 自行判斷，並在回報區 `### 遭遇問題` 說明）；
 - `T#### 提問` 通知送不出去（`--ask` 失敗後改送的一般通知、或 3-A 第 6 步晚退回後的一般通知也失敗，塔台不會知道有問題）。
 
 做法：照常完成回報區（`### 待塔台決策` 原樣保留、frontmatter `tower_question: open` 保留；第 2 點送 `提問` 前就該加上，
@@ -1048,6 +1053,8 @@ BAT **`>= 0.7.3-pre.8`** 起（BAT BUG-196／T0788；v6.0.0-beta.11 補註），
 已知限制（BAT 行為）：分頁沒有 BAT 的 claude hooks（`blockedDetection: none`，例如啟動參數帶 `--settings`，見
 [auto-session.md](auto-session.md) § Claude 啟動參數不得放 `--settings`）時判斷不出等待，通知照舊直接送出；遠端分頁要遠端 bat-server 也升到
 `0.7.3-pre.8`（遠端 profile 視窗看不到「待送通知 N」，保留照樣生效）。
+Antigravity CLI 塔台（v6.5.0+）：停在權限詢問或 `ask_question` 時，支援 agy 的 BAT 靠 agy 的 OSC `blocked` 保留通知；🔴 BAT 不支援 agy 塔台時不要在 yolo 下用 agy 當塔台
+（送來的 Enter 會答掉權限詢問），判斷與啟動提示見 [auto-session.md](auto-session.md) § Antigravity CLI 塔台 › 通知保護。
 
 **收到備援的 `T#### 需要協助`**（工單 `BLOCKED`、frontmatter `tower_question: open`）：
 

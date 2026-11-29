@@ -1,6 +1,6 @@
 ---
 title: 安裝
-description: 在 Claude Code 或 Codex 安裝與升級 CT 的 8 個 skill：zip 手動安裝（備份、暫存複驗、替換、逐檔比對）與 plugin marketplace 安裝、回退方式，以及在 claude.ai 能用到什麼程度。
+description: 在 Claude Code、Codex 或 Antigravity CLI（agy）安裝與升級 CT 的 8 個 skill：zip 手動安裝（備份、暫存複驗、替換、逐檔比對）與 plugin marketplace 安裝、回退方式，以及在 claude.ai 能用到什麼程度。
 ---
 
 <script setup>
@@ -17,7 +17,7 @@ CT 是 8 個 skill，裝在你電腦上 Agent CLI 的 skill 目錄裡：可以�
 
 ## 你需要什麼 {#requirements}
 
-- **一個 Agent CLI**：Claude Code 或 Codex，擇一或兩個都裝。塔台和 Worker 可以用同一種，也可以不同。
+- **一個 Agent CLI**：Claude Code 或 Codex，擇一或兩個都裝；6.5.0 起也可以用 Antigravity CLI（agy，只能 zip 手動安裝，見[用 Antigravity CLI（agy）](#agy)）。塔台和 Worker 可以用同一種，也可以不同。
 - **一個 git repo**：工單、塔台狀態與決策日誌都寫在專案的 `_ct-workorders/` 底下，和程式碼一起進版控。
 - **可選：BAT**。有 <BatLink>Better Agent Terminal</BatLink> 時，塔台可以直接開 Worker 分頁、Worker 做完自動通知塔台；沒有也能用，塔台改給你剪貼簿或一行指令。
 - **可選：BMad Guide Skill**。`bmad-guide` 是 BMad-Method 的互動式學習指南，有兩種用法：當 CT 的外部依賴，塔台偵測到它就啟用 Level 2，依專案階段查出該走哪一套 BMad 流程；也可以單獨裝，當作學 BMad-Method 的指南。見 [BMad Guide Skill](/guide/bmad-guide)。
@@ -27,7 +27,7 @@ CT 是 8 個 skill，裝在你電腦上 Agent CLI 的 skill 目錄裡：可以�
 
 | | zip 手動安裝 | plugin marketplace（v5.14.0 起） |
 |---|---|---|
-| 適用 | Claude Code、Codex；**Codex 搭配 BAT 派工只能用這種** | Claude Code；不用 BAT 派工的 Codex |
+| 適用 | Claude Code、Codex、Antigravity CLI（agy，6.5.0 起）；**Codex 搭配 BAT 派工只能用這種** | Claude Code；不用 BAT 派工的 Codex |
 | 怎麼裝 | 下載下面的 zip，照[第一次安裝](#first-install) | 一行 `marketplace add` 再裝 plugin，見[用 plugin marketplace 安裝](#plugin) |
 | 怎麼更新 | 每次照[升級：四步](#upgrade)手動替換 | 交給 Agent CLI（Claude Code 要先開 auto-update；Codex 啟動時自動升級） |
 | 呼叫寫法 | Claude Code `/ct-exec`；Codex `$ct-exec` | Claude Code `/ct-exec`（完整寫法 `/ct:ct-exec`）；Codex `$ct:ct-exec` |
@@ -56,8 +56,9 @@ CT 是 8 個 skill，裝在你電腦上 Agent CLI 的 skill 目錄裡：可以�
 | Codex（zip 手動安裝） | `~/.codex/skills/<skill>/` | `~/.codex/skill-backups/` | `$`（例：`$ct-exec T0001`） |
 | Claude Code（plugin） | `~/.claude/plugins/` 底下（設了 `CLAUDE_CONFIG_DIR` 或 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 時跟著搬，只算一處），由 Claude Code 管理 | 不備份 | `/`（例：`/ct-exec T0001`，完整寫法 `/ct:ct-exec T0001`） |
 | Codex（plugin） | `~/.codex/plugins/` 底下，由 Codex 管理 | 不備份 | `$ct:`（例：`$ct:ct-exec T0001`） |
+| Antigravity CLI（agy，zip 手動安裝，6.5.0 起） | `~/.gemini/config/skills/<skill>/`（**不是** `~/.agents/skills/`，見[用 Antigravity CLI（agy）](#agy)） | `~/.gemini/config/skill-backups/` | `/`（例：`/ct-exec T0001`） |
 
-兩端是**各自獨立的安裝**：升級其中一端不會更新另一端，請分別確認版號。plugin 的安裝目錄只能用 plugin 指令安裝、更新或移除，不要手動複製或修改裡面的檔案。
+各端是**各自獨立的安裝**：升級其中一端不會更新其他端，請分別確認版號。plugin 的安裝目錄只能用 plugin 指令安裝、更新或移除，不要手動複製或修改裡面的檔案。
 
 BMad Guide 裝在同一層：Claude Code 是 `~/.claude/skills/bmad-guide/`，Codex 是 `~/.codex/skills/bmad-guide/`，見[安裝 BMad Guide Skill](#bmad-guide)。
 
@@ -78,7 +79,7 @@ BMad Guide 裝在同一層：Claude Code 是 `~/.claude/skills/bmad-guide/`，Co
 
 ## 確認現行版號 {#check-version}
 
-版號寫在每個 `SKILL.md` 正文的第一個註解（例如 `<!-- control-tower-version: 6.4.0 -->`），frontmatter 不放版號。下面是 zip 手動安裝的查法；用 plugin 安裝的看 `plugin list --json`，見[確認 plugin 版號](#plugin-version)。
+版號寫在每個 `SKILL.md` 正文的第一個註解（例如 `<!-- control-tower-version: 6.5.0 -->`），frontmatter 不放版號。下面是 zip 手動安裝的查法；用 plugin 安裝的看 `plugin list --json`，見[確認 plugin 版號](#plugin-version)。
 
 ::: code-group
 
@@ -90,9 +91,29 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.claude/skills/{control-tower,ct-*}/SKIL
 grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL.md
 ```
 
+```bash [Antigravity CLI（agy）]
+grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-*}/SKILL.md
+```
+
 :::
 
 8 行的版號應該一致。v5.0.2 以前的舊版把版號放在 frontmatter 的 `version:`。
+
+## 從 6.4.0 升級到 6.5.0 {#upgrade-650}
+
+6.5.0 是 v6 的第五個 MINOR：Google 的 Antigravity CLI（指令 `agy`）可以在 BAT 裡當 Worker，也可以當塔台（見 [Antigravity CLI（agy）當 Worker 與塔台](/deep/features/antigravity)）；同時修正在 Claude Code 底下啟動的 Codex 或 agy 會把父程序的 Claude session id 寫進工單的問題。只用 Claude Code 的人行為沒有差別。6.4.0 成為上一個穩定版，發行檔仍在 Release `ct-v6.4.0`（見[更版紀錄 v6.4.0](/versions/releases#v6-4-0)）。
+
+- **只換 skill 檔，不需要遷移**。zip 手動安裝照下面的[四步](#upgrade)（`OLD=6.4.0`、`VER=6.5.0`），Claude Code 與 Codex 各做一次；有裝 CT Guide 的，一併換成 Guide 6.5.0。
+- **8 個 skill 一起換**（8 個 `SKILL.md` 的版號註解都變了）。規則有改的是 `control-tower`（`auto-session.md` 的 agy Worker、agy 塔台、範圍權杖與分頁角色；`memory-protocol.md` 的暫停選單、塔台 session id、狀態面板；`data-layer-architecture.md` 的 agy 安裝位置；`methodology-adapters.md` 等）、`ct-exec`（session id 先判定 runtime、時間值取自系統）、`ct-help` 與 `ct-insights`，其他 4 個只改版號。`ct-adapter-pstack` 只改版號與一行註解，沒裝的不必裝。
+- **用 Codex 的看得到一個變化**：工單的 `session_ids` 從 `unavailable` 變成 Codex 自己的 session id，Codex 塔台開工條目的 session id 也從「session id 未知」變成自己的 id（見 [session id 先判定 runtime](/deep/features/antigravity#session-id)）。
+- **要用 agy，另裝第三份**：把 8 個 skill 整組裝到 `~/.gemini/config/skills/`，**不要**裝到 `~/.agents/skills/`（Codex 也讀那裡，會看到兩份 CT）。步驟見[用 Antigravity CLI（agy）](#agy)。agy 不讀 `CLAUDE.md`，需要的使用者層規則自己放到 `~/.gemini/GEMINI.md`。
+- **BAT 版本**：agy Worker 與 agy 塔台要 BAT `>= 0.8.1-pre.7`；面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台派工一致、受限 Worker，以及從面板一鍵派 agy Worker，要 BAT `0.8.1-pre.8`（見[派工 › 面板「▶ 執行」與受限 Worker](/deep/features/dispatch#panel-run)）。只用 Claude Code、Codex 的話 BAT 需求不變：契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`、複選畫面仍是 `0.8.0-pre.8`、推薦標記與放棄控制項仍是 `0.8.0-pre.4`（見[相容版本對照](/versions/compatibility)）。
+- **面板 `分頁標題` 的值變了**：宣告被拒時顯示 `未設定（宣告失敗）`，在 Worker 分頁（含受限 Worker 分頁）開塔台時顯示 `未設定（Worker 分頁）`，不再顯示 `不支援（BAT 太舊）`；這個值只留在 `BAT 契約` 欄（見[待辦分頁 › 開工宣告](/deep/features/bat-todo#declare)）。
+- **有 Workflow 授權工單的塔台**：派工的 `--agent` 改成 `claude-cli`（Workflow 只有 Claude Code 有，`default` 可能解析成 Codex 或 agy）。
+- **沒有新設定鍵、新命令**：契約版本不變（`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變），狀態檔與既有待決不用改；`ct_version` 在下一次寫入時自動變成 `"6.5.0"`。
+- **新規則從換版後新開的 session 起生效**：已經開著的塔台與 Worker session 仍照 6.4.0 的規則。
+- **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.4.0 升到 6.5.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.5.0`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 另裝。
+- **要退回 6.4.0**：zip 手動安裝照[回退](#rollback)還原備份；6.4.0 的發行檔仍在 Release `ct-v6.4.0`。agy 端之前沒有 CT 的，回退就是刪掉 `~/.gemini/config/skills/` 底下的 8 個 CT 目錄。工單裡已寫的 Codex、agy session id 不影響 6.4.0。
 
 ## 從 6.3.0 升級到 6.4.0 {#upgrade-640}
 
@@ -109,6 +130,8 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.3.0 升到 6.4.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.4.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.3.0**：zip 手動安裝照[回退](#rollback)還原備份；6.3.0 的發行檔仍在 Release `ct-v6.3.0`。`_tower-state.md` 多出的 `menu` 與 `menu_open` 不影響 6.3.0（讀者會忽略不認得的值），6.3.0 的塔台下一次寫入就不再寫 `menu_open`。
 
+從 6.3.0 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
+
 ## 從 6.2.0 升級到 6.3.0 {#upgrade-630}
 
 6.3.0 是 v6 的第三個 MINOR，再補強[待辦分頁](/deep/features/bat-todo)：選項可以同時成立的題目可以一次選好幾個（`U-n：A、C`）；`U-n：放棄 <文字>` 的文字從此只當原因，要給新方向改用自由回答 `U-n：<文字>`；塔台處理你的回答時每一筆都回一行確認，同一則回覆又要開選單時，確認行寫在選單第一題的題目開頭。6.2.0 成為上一個穩定版，發行檔仍在 Release `ct-v6.2.0`（見[更版紀錄 v6.2.0](/versions/releases#v6-2-0)）。
@@ -124,7 +147,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.2.0 升到 6.3.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.3.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.2.0**：zip 手動安裝照[回退](#rollback)還原備份；6.2.0 的發行檔仍在 Release `ct-v6.2.0`。`_tower-state.md` 多出的 `multi` 不影響 6.2.0（讀者會忽略不認得的值），但 6.2.0 的塔台會照文字處理放棄附的文字。
 
-從 6.2.0 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.2.0 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 6.1.1 升級到 6.2.0 {#upgrade-620}
 
@@ -141,7 +164,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.1.1 升到 6.2.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.2.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.1.1**：zip 手動安裝照[回退](#rollback)還原備份；6.1.1 的發行檔仍在 Release `ct-v6.1.1`。`_tower-state.md` 多出的 `inbox_features`、`recommended` 不影響 6.1.1。
 
-從 6.1.1 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.1.1 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 6.1.0 升級到 6.1.1 {#upgrade-611}
 
@@ -155,7 +178,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.1.0 升到 6.1.1，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.1.1`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.1.0**：zip 手動安裝照[回退](#rollback)還原備份；6.1.0 的發行檔仍在 Release `ct-v6.1.0`。
 
-從 6.1.0 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.1.0 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 6.0.2 升級到 6.1.0 {#upgrade-610}
 
@@ -172,7 +195,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.0.2 升到 6.1.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.1.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.0.2**：zip 手動安裝照[回退](#rollback)還原備份；6.0.2 的發行檔仍在 Release `ct-v6.0.2`。`_tower-state.md` 多出的 v2 欄位不影響 6.0.2。
 
-從 6.0.2 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.0.2 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 6.0.1 升級到 6.0.2 {#upgrade-602}
 
@@ -187,7 +210,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **BAT 不必升級**：塔台面板讀取契約 v1 與 BAT helper 的參數都不變，最低版本仍是 `>= 0.7.0-pre.7`（見[相容版本對照](/versions/compatibility)）。
 - **要退回 6.0.1**：zip 手動安裝照[回退](#rollback)還原備份；6.0.1 的發行檔仍在 Release `ct-v6.0.1`。
 
-從 6.0.1 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.0.1 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 6.0.0 升級到 6.0.1 {#upgrade-601}
 
@@ -200,7 +223,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **BAT 不必升級**：塔台面板讀取契約 v1 不變，最低版本仍是 `>= 0.7.0-pre.7`（見[相容版本對照](/versions/compatibility)）。
 - **要退回 6.0.0**：zip 手動安裝照[回退](#rollback)還原備份；6.0.0 的發行檔仍在 Release `ct-v6.0.0`。
 
-從 6.0.0 直接升到 6.4.0 也照這一節（`VER=6.4.0`），再加上[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 6.0.0 直接升到 6.5.0 也照這一節（`VER=6.5.0`），再加上[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 ## 從 5.15.0 升級到 6.0.0 {#upgrade-600}
 
@@ -215,7 +238,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.codex/skills/{control-tower,ct-*}/SKILL
 - **BAT 不必升級**：最低版本仍是 `>= 0.7.0-pre.7`，派工命令不變（見[相容版本對照](/versions/compatibility)）。
 - **要退回 5.15.0**：zip 手動安裝照[回退](#rollback)還原備份；5.15.0 的發行檔仍在 Release `ct-v5.15.0`。
 
-從 5.15.0 直接升到 6.4.0 也照這一節，再加上[從 6.0.0 升級到 6.0.1](#upgrade-601)、[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 與[從 6.3.0 升級到 6.4.0](#upgrade-640) 的幾點。
+從 5.15.0 直接升到 6.5.0 也照這一節，再加上[從 6.0.0 升級到 6.0.1](#upgrade-601)、[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 與[從 6.4.0 升級到 6.5.0](#upgrade-650) 的幾點。
 
 試用過預發行版（Beta、RC）的：從 6.0.0-rc.1 升級只換 skill 檔案，規則與設定都沒變。各預發行版的改動保留在「實驗功能」的[方法論轉接](/preview/methodology-adapters)專章。
 
@@ -332,14 +355,14 @@ done
 
 ## 用 plugin marketplace 安裝（v5.14.0 起） {#plugin}
 
-v5.14.0 起，CT 也可以用 Claude Code 與 Codex 的 plugin marketplace 安裝，之後的更新交給 Agent CLI。zip 手動安裝照舊支援，同一個 Agent 上兩種擇一。v6 系列從正式版 6.0.0 起上架；從 5.15.0 升到 6.0.0 的注意事項見[從 5.15.0 升級到 6.0.0](#upgrade-600)，從 6.0.0 升到 6.0.1 見[從 6.0.0 升級到 6.0.1](#upgrade-601)，從 6.0.1 升到 6.0.2 見[從 6.0.1 升級到 6.0.2](#upgrade-602)，從 6.0.2 升到 6.1.0 見[從 6.0.2 升級到 6.1.0](#upgrade-610)，從 6.1.0 升到 6.1.1 見[從 6.1.0 升級到 6.1.1](#upgrade-611)，從 6.1.1 升到 6.2.0 見[從 6.1.1 升級到 6.2.0](#upgrade-620)，從 6.2.0 升到 6.3.0 見[從 6.2.0 升級到 6.3.0](#upgrade-630)，從 6.3.0 升到 6.4.0 見[從 6.3.0 升級到 6.4.0](#upgrade-640)。
+v5.14.0 起，CT 也可以用 Claude Code 與 Codex 的 plugin marketplace 安裝，之後的更新交給 Agent CLI。zip 手動安裝照舊支援，同一個 Agent 上兩種擇一。v6 系列從正式版 6.0.0 起上架；從 5.15.0 升到 6.0.0 的注意事項見[從 5.15.0 升級到 6.0.0](#upgrade-600)，從 6.0.0 升到 6.0.1 見[從 6.0.0 升級到 6.0.1](#upgrade-601)，從 6.0.1 升到 6.0.2 見[從 6.0.1 升級到 6.0.2](#upgrade-602)，從 6.0.2 升到 6.1.0 見[從 6.0.2 升級到 6.1.0](#upgrade-610)，從 6.1.0 升到 6.1.1 見[從 6.1.0 升級到 6.1.1](#upgrade-611)，從 6.1.1 升到 6.2.0 見[從 6.1.1 升級到 6.2.0](#upgrade-620)，從 6.2.0 升到 6.3.0 見[從 6.2.0 升級到 6.3.0](#upgrade-630)，從 6.3.0 升到 6.4.0 見[從 6.3.0 升級到 6.4.0](#upgrade-640)，從 6.4.0 升到 6.5.0 見[從 6.4.0 升級到 6.5.0](#upgrade-650)。
 
 | 項目 | 內容 |
 |---|---|
 | marketplace | `control-tower`，放在本站的公開 repo <code>{{ mkt }}</code> |
 | plugin | `ct`：CT 的 8 個 skill，一定一起裝；`ct-guide`：CT Guide，可不裝；`bmad-guide`：[BMad Guide Skill](/guide/bmad-guide)，可不裝 |
 | 版號 | `ct` 的版號 = CT 版號，`ct-guide` 的版號 = CT Guide 版號；`bmad-guide` 的版號跟 BMad-Method 走（例如 6.12.4），不跟 CT |
-| 預發行版 | 不上架：v6 的 beta、rc 照舊用 zip 手動安裝；v6 從正式版 6.0.0 起上架（目前 `ct`、`ct-guide` 6.4.0） |
+| 預發行版 | 不上架：v6 的 beta、rc 照舊用 zip 手動安裝；v6 從正式版 6.0.0 起上架（目前 `ct`、`ct-guide` 6.5.0；agy 沒有 plugin 版，用 zip 手動安裝） |
 
 ::: warning 從 zip 手動安裝改用 plugin：先移除手動安裝
 同名的手動安裝還留在 `skills/` 裡時，`/ct-exec`、`$ct-exec` 都會用手動那份，plugin 版不生效，而且看不出差別。所以先照[升級：四步](#upgrade)的 Step 1 把 8 個 skill（有裝 CT Guide、BMad Guide 的話加上 `control-tower-guide`、`bmad-guide`）備份到 `skill-backups/`、逐檔確認備份完整，再把它們從 `~/.claude/skills/`（Codex：`~/.codex/skills/`）**移**到備份目錄，不要直接刪除。之後才裝 plugin。
@@ -388,7 +411,7 @@ plugin 安裝不另做備份，回退就是用 plugin 指令移除：`claude plu
 
 ## 讓 CT Worker 代為安裝 {#worker-install}
 
-塔台與 Worker 預設**不得**寫入 `~/.claude/skills/` 或 `~/.codex/skills/`。要讓 Worker 替你安裝，必須在**工單裡明文授權**，指名具體版本、具體 skill 與目標路徑；只指名 `~/.claude/skills/` 的工單不能拿來寫 `~/.codex/skills/`。Worker 不會自己認定已經取得授權，沒有授權就停下來回報。
+塔台與 Worker 預設**不得**寫入 `~/.claude/skills/`、`~/.codex/skills/` 或 `~/.gemini/config/skills/`。要讓 Worker 替你安裝，必須在**工單裡明文授權**，指名具體版本、具體 skill 與目標路徑；只指名 `~/.claude/skills/` 的工單不能拿來寫 `~/.codex/skills/`，agy 的 `~/.gemini/config/skills/` 也要另外指名（6.5.0 起）。Worker 不會自己認定已經取得授權，沒有授權就停下來回報。
 
 plugin 安裝也一樣要授權，工單要指名 Agent（Claude Code 或 Codex）、plugin 與 marketplace（例如 `ct@control-tower`）；有授權也只能用 plugin 指令安裝，不會直接動 plugin 的安裝目錄。
 
@@ -396,7 +419,7 @@ plugin 安裝也一樣要授權，工單要指名 Agent（Claude Code 或 Codex�
 
 - zip 手動安裝時 skill 裝在 `~/.codex/skills/<skill>/`，指令前綴是 `$`：`$control-tower`、`$ct-exec T0001`。用 plugin 安裝時一律帶前綴：`$ct:control-tower`、`$ct:ct-exec T0001`（見 [plugin 安裝的 Codex 段](#plugin-codex)）。
 - 在 BAT 裡，塔台派工用 `--agent default`，由 BAT 依你在 BAT 設定的預設 Agent 決定開 Claude Code 還是 Codex，也由 BAT 決定送 `/ct-exec`、`$ct-exec` 還是 `$ct:ct-exec`。想讓 Worker 用 Codex，改 BAT 的預設 Agent，不要把 `codex` 寫死在工單裡。BAT `>= 0.7.2-pre.1` 依 Codex 端的安裝方式送 `$ct-exec` 或 `$ct:ct-exec`，zip 和 plugin 都能接 BAT 派工；更舊的 BAT 只送不帶前綴的 `$ct-exec`，接它派工的 Codex 要用 zip 手動安裝（見[用 plugin marketplace 安裝](#plugin)）。
-- 不在 BAT 裡時，用環境變數 `CT_AGENT_CMD=claude` 或 `CT_AGENT_CMD=codex` 指定；兩者都裝了又沒指定時，塔台不猜，改給你剪貼簿或文字提示。
+- 不在 BAT 裡時，用環境變數 `CT_AGENT_CMD=claude` 或 `CT_AGENT_CMD=codex` 指定（6.5.0 起也可以 `CT_AGENT_CMD=agy`）；兩者都裝了又沒指定時，塔台不猜，改給你剪貼簿或文字提示。
 
 如果你想在 `~/.codex/AGENTS.md` 放一段給 Codex 看的 BAT 派工說明，可以參考下面這段。它**是範例，不是權威定義**：派工指令以 `control-tower/references/auto-session.md` 為準，兩者不一致時照 reference 改這段，不要反過來。
 
@@ -427,6 +450,35 @@ plugin 安裝也一樣要授權，工單要指名 Agent（Claude Code 或 Codex�
 - `--workspace` 與 `--cwd` 都要傳，兩者修的是不同的事，不能互相取代
 - bash 看不到 `BAT_*` 時，Windows 上用 PowerShell `Get-ChildItem Env:BAT* | Select-Object -ExpandProperty Name | Sort-Object` 複查（只列名稱、不輸出值；`BAT_REMOTE_TOKEN` 只記「已設定」），不得直接判定為非 BAT
 ````
+
+## 用 Antigravity CLI（agy）當 Worker 或塔台 {#agy}
+
+6.5.0 起，Google 的 Antigravity CLI（指令 `agy`）可以在 BAT 裡當 Worker，也可以當塔台。規則與差別見 [Antigravity CLI（agy）當 Worker 與塔台](/deep/features/antigravity)；這一節只寫怎麼裝。
+
+| 項目 | 值 |
+|---|---|
+| 安裝位置 | `~/.gemini/config/skills/<skill>/`，**8 個 skill 整組裝在同一層**（skill 之間以 `../control-tower/…` 互相參照，只裝幾個會找不到其他 skill 的檔） |
+| 備份放哪裡 | `~/.gemini/config/skill-backups/`（`skills/` 的同層兄弟目錄，不在其下） |
+| plugin | 6.5.0 沒有 agy 的 plugin 版 CT，用 `agy plugin …` 安裝未驗證；請用 zip 手動安裝 |
+| 呼叫寫法 | `/control-tower`、`/ct-exec T0001`（同 Claude Code）；BAT 派工時由 BAT 放在 `-i` 之後 |
+| CT Guide | 可不裝（BAT 派工與塔台都不需要） |
+
+::: warning 不要裝到 ~/.agents/skills/
+agy 讀這裡，Codex 也讀這裡。你已經在 `~/.codex/skills/` 裝了 CT 的話，再裝一份到 `~/.agents/skills/`，Codex 會看到兩份同名的 CT skill（舊的那份可能被選中）。`~/.gemini/config/skills/` 只有 agy 讀。
+:::
+
+**步驟**：照上面的[升級：四步](#upgrade)，把 `~/.claude/skills` 換成 `~/.gemini/config/skills`、`~/.claude/skill-backups` 換成 `~/.gemini/config/skill-backups`（之前沒裝過 CT 時 Step 1 會略過備份）。裝好後用[確認現行版號](#check-version)的 agy 指令看 8 行版號一致，再在 agy 送 `/skills`，應該看到 8 個 CT skill 各一次。三端（Claude Code、Codex、agy）是各自獨立的安裝，請分別確認版號。
+
+**提醒**：
+
+- **agy 不讀 `CLAUDE.md`**：放在使用者層 `CLAUDE.md` 的規則對 agy 不生效。需要的話自己放到 `~/.gemini/GEMINI.md`（CT 不代寫；例如「寫進檔案的時間值取自系統」這類提示）。CT 自己需要的規則已寫在 `ct-exec` 裡。
+- **BAT 版本**：agy Worker 與 agy 塔台要 BAT `>= 0.8.1-pre.7`（塔台看 BAT 的 MCP 回傳有沒有 `agentSessionId` 鍵判斷，舊 BAT 不派 agy Worker）；從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT `0.8.1-pre.8`，在那之前請讓塔台派工。
+- **自訂參數不要放 `--settings`**：BAT 派工時用 `--settings` 帶「只信任這次的工作目錄」；你的 agy 自訂參數已有 `--settings` 時，agy 只取最後一個，BAT 就不帶信任參數，新資料夾會跳信任對話框，Worker 停下等你。
+- **yolo 不會自動加 `--dangerously-skip-permissions`**：要不要加是你對 BAT 裡 agy 自訂參數的決定。沒加時，需要核准的指令會讓 Worker 停下等你（塔台告訴你是哪個分頁，不代按）。
+- **Windows 的 shell**：agy Worker 的分頁建議用 pwsh 7 或 Git Bash。Windows PowerShell 5.1（沒有 pwsh 7 時的預設 shell）傳給原生程式的參數不會跳脫雙引號，BAT 帶的信任參數會被拆壞（未實測）。
+- **BAT 認得 agy 端的安裝**：支援 agy 的 BAT 會讀 `~/.gemini/config/skills/control-tower/references/tower-config.md` 當設定的預設層、把 agy 端列為手動安裝，工作區預設 agent 是 agy 時面板一鍵派工也走 `agy -i`（以 BAT 文件為準）。
+- **開 agy 塔台**：BAT `>= 0.8.1-pre.7` 用新分頁選單「以塔台開啟 Antigravity」，或手動開 Antigravity CLI 分頁輸入 `/control-tower`。🔴 BAT 不支援 agy 塔台時，不要在 yolo 下用 agy 當塔台（見 [agy 當塔台](/deep/features/antigravity#tower)）。
+- **先試用**：agy 跟著家目錄走（Windows 是 `USERPROFILE`），把 `USERPROFILE`／`HOME` 指到新資料夾再啟動 agy，就能裝在那裡試用、不動你自己的 `~/.gemini`。但登入憑證是共用的，`%APPDATA%\antigravity\` 也不跟著家目錄走，agy 啟動時會改寫裡面的設定檔；agy 底下的 git、node、python 也會改看新家目錄（例如讀不到 `~/.gitconfig`），要另外設定。
 
 ## 在 claude.ai 使用 {#claude-ai}
 
@@ -506,7 +558,7 @@ CT 不預先判斷你的 BAT 是哪一版：照常呼叫，失敗時依結束碼
 
 ## 延伸閱讀 {#further}
 
-- CT 安裝與使用指南 § 4. 安裝（4.1 安裝／升級（現行流程，含〈用 plugin marketplace 安裝／升級〉）、4.2 Agent CLI 選擇、4.3 Skill 架構（v6.4.0））、§ 2.56、§ 2.57、§ 2.65、§ 2.66、§ 2.67、§ 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73
+- CT 安裝與使用指南 § 4. 安裝（4.1 安裝／升級（現行流程，含〈用 plugin marketplace 安裝／升級〉）、4.2 Agent CLI 選擇、4.3 Skill 架構（v6.5.0）；〈Antigravity CLI（agy）端〉）、§ 2.56、§ 2.57、§ 2.65、§ 2.66、§ 2.67、§ 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74
 - `control-tower/references/version-governance.md` § 安裝／升級流程（含 plugin 安裝／升級）、§ 版號事實來源
 - `control-tower/references/data-layer-architecture.md` § 寫入規則（Q1～Q4：Layer 1 路徑（含 plugin 安裝路徑）、備份落點、唯一例外）
 - `control-tower/references/auto-session.md` § BAT 內部終端路由（Better Agent Terminal），派工指令的權威；§ 依安裝方式的 skill 呼叫字串

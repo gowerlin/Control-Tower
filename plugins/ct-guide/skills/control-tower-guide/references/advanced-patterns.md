@@ -56,6 +56,7 @@ CT 這邊的規則是三步，命中就停：
 2. 自己在 BAT 內、且已宣告塔台 → 用 MCP `bat_list_terminals scope=towers` 問 BAT「這台機器上有哪些塔台」，以工作區名稱找到對方，
    拿它的 `claudeSessionName` 到 ListAgents 對名稱
 3. 都找不到（對方是 codex 塔台、在別台機器、舊 BAT、非 BAT）→ 回到老做法：回覆稿寫在自己 repo，請使用者轉交
+   （6.5.0 起，對方是 Antigravity CLI 塔台時也走這一步：agy 分頁沒有 session 名稱。agy 塔台自己沒有跨 session 訊息，一律寫檔請使用者轉交；為什麼見 `preview-antigravity-worker.md` § 為什麼塔台之間只能請你轉交）
 
 兩條不能鬆的線：名稱裡有 ` · Worker · ` 的 session **一律不是塔台**；**不准猜**——不能靠目錄名或 idle／busy 狀態推定誰是塔台，
 推不出來就走第 3 步。另外，跨 session 訊息只是**通知**，`_handover-*.md`／`_reply-*.md` 仍是正式紀錄，檔案照舊寫在自己 repo；

@@ -16,6 +16,7 @@ Layer 1: Core Skills（唯讀，升級時整份覆蓋）
   ~/.claude/skills/ct-help/
   ~/.claude/skills/ct-insights/
   ~/.codex/skills/<同上 8 個 skill>/   ← Codex 端安裝位置
+  ~/.gemini/config/skills/<同上 8 個 skill>/   ← Antigravity CLI（agy）端安裝位置（v6.5.0+；不裝 ~/.agents/skills/，見 § Antigravity CLI 端安裝位置）
   ${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}/、$CODEX_HOME/plugins/ …  ← plugin 安裝位置（v6.0.0-beta.5+；完整清單見 § 寫入規則）
 
 Layer 2: Global Learning（使用者級，跨專案，升級不碰）
@@ -50,11 +51,23 @@ Layer 3: Project Learning（專案級，現有機制，不變動）
 |---|---|---|
 | `~/.claude/…`（含 Layer 2 `~/.claude/control-tower-data/`、Layer 1 `~/.claude/skills/`） | `${CLAUDE_CONFIG_DIR:-~/.claude}/…` | 設了 `CLAUDE_CONFIG_DIR`（例：隔離試用、多設定目錄）就在它底下 |
 | `~/.codex/…`（Layer 1 Codex 端 `~/.codex/skills/`） | `${CODEX_HOME:-~/.codex}/…` | 設了 `CODEX_HOME` 就在它底下 |
+| `~/.gemini/…`、`~/.agents/…`（Layer 1 Antigravity CLI 端 `~/.gemini/config/skills/`，v6.5.0+） | 照字面：使用者家目錄下的 `.gemini/`、`.agents/` | agy 沒有改設定目錄的參數或環境變數；它跟著家目錄走（Windows 是 `USERPROFILE`）。`ANTIGRAVITY_APP_DATA_DIR` 是 agy 設給子程序的，不是覆寫用。日後查到覆寫方式再補 |
 | `~/.claude/plugins/`（Layer 1 plugin 安裝路徑，v6.0.0-beta.5+） | `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}/`，**只有這一處** | `installed_plugins.json`、`known_marketplaces.json`、`cache/`、`marketplaces/` 都在這一處：設了 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 就是它指的目錄，只設 `CLAUDE_CONFIG_DIR` 就是 `${CLAUDE_CONFIG_DIR}/plugins/`，都沒設是 `~/.claude/plugins/`（T0357、T0374 實測）。設了其中任一個時，`~/.claude/plugins/` 屬於另一份設定，不是本 session 載入的 plugin（v6.0.0-beta.8 起改成單一路徑；之前兩處都算） |
 
 - 塔台讀全域設定、偵測 adapter（`adapters/*.yaml` 的 `detection.probes[].search`）都照這張表；只讀這兩個變數的**有無與路徑**，不列出整組環境變數（[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）。
 - 變數沒設 → 與 v5.12.6 相同（`~/.claude`、`~/.codex`）。
-- Codex 端的 CT Layer 2 仍在 `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/`（CT 資料層不分 runtime）。
+- Codex 端與 Antigravity CLI 端的 CT Layer 2 仍在 `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/`（CT 資料層不分 runtime）。
+
+### Antigravity CLI 端安裝位置（v6.5.0+）
+
+Antigravity CLI（指令 `agy`；CT 內部 runtime id `antigravity`）的 CT 一律裝在 **`~/.gemini/config/skills/<skill>/`**：
+
+- **8 個 skill 裝在同一層**（整組安裝）。CT 的 skill 互相以 `../control-tower/…`、`../ct-exec/…` 參照，只裝其中幾個會找不到其他 skill 的檔
+- 🔴 **不裝 `~/.agents/skills/`**：agy 讀這裡，Codex 也讀這裡。已經在 `~/.codex/skills/` 裝了 CT 的使用者再裝一份到 `~/.agents/skills/`，
+  Codex 會看到兩份同名的 CT skill（兩份都可能出現在選單，舊的那份可能被選中）。`~/.gemini/config/skills/` 只有 agy 讀
+- agy 不讀 `~/.claude/skills/`、`~/.codex/skills/`；三個 runtime 各裝一份，升級時各自換
+- 6.5.0 不提供 agy 的 plugin 版 CT，只支援 zip 手動安裝；用 `agy plugin …` 安裝 CT 尚未驗證
+- 安裝、升級、備份與移除照 § 寫入規則 Q3、Q4 與 [version-governance.md](version-governance.md) § 安裝／升級流程，agy 那一處照 Claude Code 端的寫法（§ 寫入規則 Q2）
 
 ## 核心原則
 
@@ -71,6 +84,9 @@ Project (Layer 3) > Global (Layer 2) > Core (Layer 1)
 > 🔴 **本節是「什麼可以／不可以寫進 Layer 1 skill 安裝路徑」的唯一權威定義。**
 > Layer 1 skill 安裝路徑（下稱「Layer 1 路徑」）=
 > - **手動安裝**（zip）：**`~/.claude/skills/` 與 `~/.codex/skills/`** 兩處
+> - **Antigravity CLI 與共用的 skill 目錄**（v6.5.0+）：**`~/.gemini/config/skills/`**（CT 的 agy 端安裝位置）、**`~/.gemini/skills/`**、
+>   **`~/.gemini/antigravity-cli/skills/`**（agy 第一次執行時改成連結）、**`~/.gemini/config/plugins/`**、**`~/.gemini/antigravity-cli/builtin/`**（agy 內建），
+>   以及 **`~/.agents/skills/`**（Codex 與 agy 都讀；CT 不裝在這裡，但它是 skill 目錄，6.5.0 起補進禁區，之前的版本漏列）
 > - **plugin 安裝**（v6.0.0-beta.5+）：**`${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}/`**（整個目錄，含 `installed_plugins.json`、`known_marketplaces.json`、
 >   `cache/`、`marketplaces/`；只有這一處：設了 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 就是它指的目錄，只設 `CLAUDE_CONFIG_DIR` 就是
 >   `${CLAUDE_CONFIG_DIR}/plugins/`，都沒設是 `~/.claude/plugins/`，見 § 路徑解析；v6.0.0-beta.8 改寫，T0357、T0374 實測）、**`$CODEX_HOME/plugins/`**、**`$CODEX_HOME/.tmp/marketplaces/`**
@@ -85,6 +101,8 @@ Project (Layer 3) > Global (Layer 2) > Core (Layer 1)
 |----|------|--------|------|
 | Layer 1 | `~/.claude/skills/` | ❌ 永遠不可寫入（唯一例外見 Q3：授權下的安裝／升級、使用者逐項決定的移除） | **整個路徑**，不限於 skill 定義檔 |
 | Layer 1 | `~/.codex/skills/` | ❌ 永遠不可寫入（唯一例外見 Q3：授權下的安裝／升級、使用者逐項決定的移除） | **整個路徑**，不限於 skill 定義檔 |
+| Layer 1 | `~/.gemini/config/skills/`（Antigravity CLI 端，v6.5.0+） | ❌ 永遠不可寫入（唯一例外見 Q3：授權下的安裝／升級、使用者逐項決定的移除） | **整個路徑**，不限於 skill 定義檔 |
+| Layer 1 | `~/.agents/skills/`（Codex 與 agy 共讀；v6.5.0 起補列）、`~/.gemini/skills/`、`~/.gemini/antigravity-cli/skills/`、`~/.gemini/config/plugins/`、`~/.gemini/antigravity-cli/builtin/` | ❌ 永遠不可寫入；CT 不安裝在這些位置，Q3 的例外也不適用（使用者逐項決定的移除除外） | **整個路徑**，不限於 skill 定義檔 |
 | Layer 1 | `${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}/`（含 `cache/`、`marketplaces/`；見 § 路徑解析） | ❌ 永遠不可寫入（唯一例外見 Q3：只能透過 plugin 指令） | **整個路徑**，不限於 skill 定義檔（v6.0.0-beta.5+） |
 | Layer 1 | `$CODEX_HOME/plugins/`、`$CODEX_HOME/.tmp/marketplaces/`（`CODEX_HOME` 預設 `~/.codex`） | ❌ 永遠不可寫入（唯一例外見 Q3：只能透過 plugin 指令） | **整個路徑**，不限於 skill 定義檔（v6.0.0-beta.5+） |
 | Layer 2 | `~/.claude/control-tower-data/` | ✅ 學習萃取、設定修改 | — |
@@ -92,7 +110,7 @@ Project (Layer 3) > Global (Layer 2) > Core (Layer 1)
 
 #### Q1 — 什麼絕對不能寫進 Layer 1 路徑？
 
-**任何不是 skill 定義檔的東西，一律不得寫入 `~/.claude/skills/` 或 `~/.codex/skills/` 之下。無例外。**
+**任何不是 skill 定義檔的東西，一律不得寫入 `~/.claude/skills/` 或 `~/.codex/skills/` 之下（v6.5.0 起含本節開頭列的 Antigravity CLI 與共用 skill 目錄）。無例外。**
 plugin 安裝路徑（v6.0.0-beta.5+，見本節開頭）也一樣，而且更嚴：連 skill 定義檔本身都只能由 plugin 指令寫入（Q3）。
 
 包含但不限於：
@@ -104,7 +122,7 @@ plugin 安裝路徑（v6.0.0-beta.5+，見本節開頭）也一樣，而且更�
 - 任何「順手放在旁邊」的附帶目錄
 
 「它不是 skill 定義檔，所以唯讀保護管不到」是**錯的**。
-本規則的範圍是**整個 `~/.claude/skills/` 與整個 `~/.codex/skills/` 路徑**（以及本節開頭列的整個 plugin 安裝路徑），不是路徑下的某個檔案類別。
+本規則的範圍是**整個 `~/.claude/skills/` 與整個 `~/.codex/skills/` 路徑**（以及本節開頭列的 Antigravity CLI、共用 skill 目錄與整個 plugin 安裝路徑），不是路徑下的某個檔案類別。
 
 #### Q2 — 為什麼？（機制，不是誡命）
 
@@ -136,6 +154,10 @@ Codex 照樣會往下找到裡面每個 skill 的 `SKILL.md` 並註冊。
 結論：Codex 端的備份一律放在 `~/.codex/skills/` 以外（落點見 Q4：`~/.codex/skill-backups/`），**不得放在 `~/.codex/skills/`
 之下任何深度**；Claude Code 端同樣一律放 `~/.claude/skill-backups/`。Q1、Q4 的規則兩端照樣適用。
 
+**Antigravity CLI 端（`~/.gemini/config/skills/`，v6.5.0+）：照 Claude Code 端的規則。** agy 只掃 `skills/` 下一層（官方文件與實測），
+第一層的每個子目錄只要根層有 `SKILL.md` 就是一個 skill。所以備份一律放 `~/.gemini/config/skill-backups/`（`skills/` 的同層兄弟目錄），
+不得放在 `~/.gemini/config/skills/` 之下；萬一要處理 `~/.agents/skills/` 裡的 skill（使用者逐項決定的移除），備份落點是 `~/.agents/skill-backups/`。
+
 **plugin 安裝路徑（v6.0.0-beta.5+）：機制不同，結論相同。** plugin 路徑由 plugin manager 管理：安裝、更新、移除時，
 cache 裡那個 plugin 版本的目錄由它整份建立或重建（Claude 依 `plugin.json` 的 `version` 判斷新版；Codex 的 git marketplace
 每次啟動都會自動升級，依 commit 判斷；T0348）。所以：
@@ -146,24 +168,24 @@ cache 裡那個 plugin 版本的目錄由它整份建立或重建（Claude 依 `
 
 #### Q3 — 那 skill 定義檔本身呢？
 
-Tower 與 Worker **預設一律禁止寫入** Layer 1 路徑（`~/.claude/skills/`、`~/.codex/skills/`）下的 skill 定義檔。
+Tower 與 Worker **預設一律禁止寫入** Layer 1 路徑（`~/.claude/skills/`、`~/.codex/skills/`，v6.5.0 起加 `~/.gemini/config/skills/`）下的 skill 定義檔。
 
 **唯一例外**：使用者明文授權的安裝／升級，以及使用者逐項決定的手動安裝 skill 移除（v6.0.0-beta.10+，見下方〈手動安裝 skill 的移除〉）。
 安裝／升級要三個條件全部滿足才成立 ——
 
 1. 授權**寫在工單內**（執行範圍或明文授權節）。Worker **不得自行認定**已取得授權
-2. 授權指名**具體版本、具體 skill 與目標路徑**（`~/.claude/skills/` 或 `~/.codex/skills/`），
-   不是概括性的「可以裝 skill」。只指名其中一處的授權**不及於另一處**
+2. 授權指名**具體版本、具體 skill 與目標路徑**（`~/.claude/skills/`、`~/.codex/skills/` 或 `~/.gemini/config/skills/`），
+   不是概括性的「可以裝 skill」。只指名其中一處的授權**不及於其他處**
 3. 執行時遵循 [version-governance.md](version-governance.md) § 安裝／升級流程
    （備份 → 安裝 → 逐檔複驗 → 回報回退方式）
 
 **手動安裝 skill 的移除（v6.0.0-beta.10+）：出建議 → 使用者逐項決定 → 依決定自動執行。** 適用 `~/.claude/skills/`、`~/.codex/skills/`
-下手動安裝的 skill；授權的形式和安裝不同，由使用者逐項的決定構成：
+（v6.5.0 起加 `~/.gemini/config/skills/`、`~/.agents/skills/`）下手動安裝的 skill；授權的形式和安裝不同，由使用者逐項的決定構成：
 
-1. **出建議**：要移除手動安裝的 skill 時，塔台（或依工單執行的 Worker）先產出**建議清單**，每一項列：agent（Claude Code／Codex）、
+1. **出建議**：要移除手動安裝的 skill 時，塔台（或依工單執行的 Worker）先產出**建議清單**，每一項列：agent（Claude Code／Codex／Antigravity CLI）、
    skill 名稱、路徑、目前版本、建議處置與理由。處置三選一，**預設建議 `移出`**：
    - `移出`：把整個 skill 目錄搬到備份落點下的 `_removed-<skill>-<版號>-<yyyyMMdd-HHmmss>/`（Claude Code 是 `~/.claude/skill-backups/`，
-     Codex 是 `~/.codex/skill-backups/`，落點同 Q4；時間戳以系統指令取得）
+     Codex 是 `~/.codex/skill-backups/`，Antigravity CLI 是 `~/.gemini/config/skill-backups/`，落點同 Q4；時間戳以系統指令取得）
    - `刪除`：直接刪除，不可復原
    - `保留`：不動
 2. **使用者逐項決定**：清單交給使用者，**每一項分別**選處置；使用者沒回答的項目**一律不動**。使用者逐項的決定寫進工單，
@@ -178,7 +200,7 @@ Tower 與 Worker **預設一律禁止寫入** Layer 1 路徑（`~/.claude/skills
    （刪除不可逆，一律升級給使用者；`移出`、`保留` 也是使用者逐項決定的範圍），轉給使用者後把逐項的決定答回。
 5. plugin 的移除不在此列：照下方〈plugin 安裝〉，仍只能用 plugin 指令。
 
-| 動作 | 手動安裝（`~/.claude/skills/`、`~/.codex/skills/`） | plugin 安裝 |
+| 動作 | 手動安裝（`~/.claude/skills/`、`~/.codex/skills/`、`~/.gemini/config/skills/`） | plugin 安裝 |
 |---|---|---|
 | 安裝／升級 | Worker，工單授權指名版本、skill、路徑；照 § 安裝／升級流程 | Worker，工單授權指名 agent、plugin、marketplace；只能用 plugin 指令 |
 | 移除 | 塔台或 Worker 出建議清單（預設 `移出`）→ 使用者逐項選 `移出`／`刪除`／`保留`（沒回答的不動）→ Worker 依決定執行（v6.0.0-beta.10+） | Worker，工單授權指名 agent、plugin、marketplace；只能用 plugin 指令（`claude plugin uninstall`、`codex plugin remove`） |
@@ -187,6 +209,7 @@ Tower 與 Worker **預設一律禁止寫入** Layer 1 路徑（`~/.claude/skills
 plugin 與 marketplace**（例 `ct@control-tower`），只指名其中一個 agent 的授權不及於另一個。條件 3 的流程改為
 [version-governance.md](version-governance.md) § plugin 安裝／升級。🔴 即使有授權，也**只能透過 plugin 指令**
 （`claude plugin …`、`codex plugin …`）安裝、更新或移除；不得直接在 plugin 安裝路徑下複製、修改或刪除檔案。
+Antigravity CLI（v6.5.0+）：6.5.0 沒有 agy 的 plugin 版 CT；用 `agy plugin …` 安裝 CT 尚未驗證，授權工單不得指名 agy plugin。
 
 與既有規則**不衝突**：
 
@@ -204,6 +227,8 @@ plugin 與 marketplace**（例 `ct@control-tower`），只指名其中一個 age
 |---|---|
 | `~/.claude/skills/` | **`~/.claude/skill-backups/`** —— `~/.claude/skills/` 的**同層兄弟目錄**，不在其下 |
 | `~/.codex/skills/` | **`~/.codex/skill-backups/`** —— `~/.codex/skills/` 的**同層兄弟目錄**，不在其下 |
+| `~/.gemini/config/skills/`（v6.5.0+） | **`~/.gemini/config/skill-backups/`** —— `~/.gemini/config/skills/` 的**同層兄弟目錄**，不在其下 |
+| `~/.agents/skills/`（只在使用者逐項決定的移除時） | **`~/.agents/skill-backups/`** —— 同層兄弟目錄，不在其下 |
 
 命名：`_backup-<skill 或版本標識>-<yyyyMMdd-HHmmss>`
 
@@ -217,7 +242,7 @@ date "+%Y%m%d-%H%M%S"
 Get-Date -Format "yyyyMMdd-HHmmss"
 ```
 
-🔴 **不得放在 `~/.claude/skills/` 或 `~/.codex/skills/` 之下** —— 包含以底線開頭、以點開頭，
+🔴 **不得放在 `~/.claude/skills/`、`~/.codex/skills/` 或 `~/.gemini/config/skills/`（以及 § 寫入規則開頭列的其他 skill 目錄）之下** —— 包含以底線開頭、以點開頭，
 或任何自認為「掃描器應該會略過」的命名。掃描器的行為不是本規則的前提，
 路徑位置才是。
 
@@ -270,6 +295,7 @@ ct-insights 統計的專案級產出，屬於 **Layer 3**：跟著專案、進�
 | 誰讀 | `*insights sessions`、`ct-session-stats.py --facts-from`（候選事實，給 ct-evolve；接法見 ⑦） |
 | 掃描 | 🔴 `*sync`、`*archive` **不掃描**這個目錄（不是單據，沒有狀態）；BAT 塔台面板也不讀（[memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 各檔要求） |
 | 不放的東西 | 對話內容、指令原文、完整路徑、權杖、真實 session 紀錄檔（`.jsonl`） |
+| Antigravity CLI 的紀錄（v6.5.0+） | 🔴 不讀、不複製 agy 的 `~/.gemini/antigravity-cli/log/`、`brain/`（log 有明文的帳號 email）；6.5.0 不統計 agy session |
 | 不用的路徑 | 不放 `~/.claude/**`（不跟著專案；原始紀錄本來就在那裡、會被清掉） |
 
 ## Layer 2 詳細規格

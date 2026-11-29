@@ -164,8 +164,8 @@ v5.2.0 起，塔台啟動時用一次 helper（`--set-role tower`）向 BAT 宣�
 session 中以 `*config auto-session <m>` 改了生效值，就帶新的 `--mode` 再呼叫一次。每次都要帶 `--mode`：不帶時 BAT **不會清除**已記錄的模式，
 少帶一次，BAT 就會一直以為塔台還是舊模式。v5.5.0 之前 YOLO 的啟動詢問只問 Worker 互動旗標、不改模式，所以不會觸發再宣告（v5.5.0 起 yolo 已不再有這個詢問）。
 
-**只看 exit code，非 0 一律當「不支援」。** 不重試、不改用其他方式、不影響塔台啟動；狀態面板的 `分頁標題` 欄只記三種結果：
-`已設定`／`不支援（BAT 太舊）`／`略過（非 BAT）`。這延續 `runtime-dispatch.md` § 成功判讀 的「信機器語意」，也和下方〈收單後回收 Worker 分頁〉一樣是**可接受的失敗**：
+**只看 exit code，非 0 一律當「不支援」。** 不重試、不改用其他方式、不影響塔台啟動；狀態面板的 `分頁標題` 欄只記四種結果：
+`已設定`／`未設定（宣告失敗）`／`未設定（Worker 分頁）`／`略過（非 BAT）`（6.5.0 起；之前非 0 一律記 `不支援（BAT 太舊）`，但被拒的原因多半不是 BAT 太舊，例如在 Worker 分頁開塔台）。這延續 `runtime-dispatch.md` § 成功判讀 的「信機器語意」，也和下方〈收單後回收 Worker 分頁〉一樣是**可接受的失敗**：
 分頁標題是便利，不是塔台運作的前提，沒有理由讓它擋住啟動。
 
 **Worker 不宣告。** `ct-exec` 等 Worker 與工具 skill 不得呼叫——Worker 分頁的標題在 BAT 建立分頁時就已決定；
@@ -211,6 +211,7 @@ BAT `>= 0.7.1-pre.1` 啟動 claude 分頁時用 `--name` 給的名稱（例 `BMa
 塔台派工時只送一組**與 agent 無關的 payload**：要執行哪個 skill、哪張工單。
 Worker 該收到 `/ct-exec T0001`（Claude Code）還是 `$ct-exec T0001`（Codex），由 BAT 依實際啟動的 agent 組出來。
 這讓塔台 skill 不必知道對面是哪個 AI 工具。agent 的選擇見 `runtime-dispatch.md` § Agent 中立。
+6.5.0 起 Worker 也可以是 Antigravity CLI（`agy`，同樣收 `/ct-exec`，BAT 放在 `-i` 之後；BAT 回傳有 `agentSessionId` 鍵才派），塔台也可以是 agy（`--set-role … --agent antigravity`，開工輸出有 `agent-menu: ok` 才開 agy 的選單），見下方 § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+）與 `preview-antigravity-worker.md`。
 
 **用 plugin 安裝的 Codex 與 BAT 派工（v5.14.0 → v5.14.2；v6 條文自 v6.0.0-beta.6 起相同）。** 5.14.0 時 BAT 組出來的只有 `/ct-exec`、`$ct-exec` 兩種，不帶 plugin 前綴。Claude Code 的 plugin skill 不帶前綴也叫得到，所以 Claude 端不論手動或 plugin 安裝都能接派工；Codex 的 plugin skill 只能用 `$ct:ct-exec` 叫，`$ct-exec` 不會載入它——只裝 plugin 的 Codex Worker 收到指令，卻沒有 CT skill 可用，而且不會報錯。CT 當時寫明 Codex 搭配 BAT 派工用 zip 手動安裝，並把實測結果交給 BAT。
 
@@ -313,7 +314,7 @@ Worker 只回報自己的塔台——所以 CT 不需要改任何呼叫。
 塔台不會因為看到這個變數就拒絕啟動，也不預先跳過呼叫——照常呼叫，失敗走既有規則。理由同 `runtime-dispatch.md` § 降級鏈 的「先送、失敗才降級」：
 權限是 BAT 的事實，由 BAT 回答最準，塔台不另寫一份可能與 BAT 脫節的判斷。
 
-**`Forbidden`／`RECOVERY_PENDING` 只用來挑提示。** 判斷仍然只看 exit code：派工走降級鏈、`--set-role` 記為不支援、`--close-worker` 照它的 exit code 表；
+**`Forbidden`／`RECOVERY_PENDING` 只用來挑提示。** 判斷仍然只看 exit code：派工走降級鏈、`--set-role` 記為未設定、`--close-worker` 照它的 exit code 表；
 不重試、不改用其他方式，`RECOVERY_PENDING`（BAT 重開後 Recovery 提示還沒回答時派工被拒，BAT 保證沒有建出分頁）也**不自動重派**。
 stderr 含這兩個字時，只是降級訊息**多一句原因提示**，告訴使用者該去哪裡處理（換到一般分頁啟動塔台；先在 BAT 視窗回答 Recovery 提示再派工）。
 這與 `runtime-dispatch.md` § 成功判讀 的「信機器語意」不衝突：stderr 字串**不參與判斷**，只決定給人看的那一句話；
@@ -329,6 +330,11 @@ Worker 在回報區記錄 BAT 證據時同樣只寫「已設定」；Worker 分�
 v5.2.4 的寫法是「可派發」後面加註「無法派工」，字面自相矛盾，v5.2.5 改成單一值。判定一樣只看 env，不為了填欄位另跑掃描。
 同一輪也規定：塔台對使用者提到某個分頁時，用使用者在 BAT 上看得到的**分頁標題**（`<Agent 顯示名> · Tower`、`<Agent 顯示名> · Worker · T####`，使用者改過名就以使用者看到的為準），
 不用 terminal ID——UUID 是給機器對帳用的（日誌、狀態檔、證據欄位、helper 參數），使用者在畫面上找不到它。
+
+**受限 Worker 與面板「▶ 執行」（v6.5.0，BAT `>= 0.8.1-pre.8`）。** BAT 面板「▶ 執行」開出的 Worker 分頁，從這版 BAT 起和塔台派工相同（hooks、MCP、`agentKind`、Worker 分頁標題）。
+工作區只有一個已宣告的塔台時，BAT 把分頁綁定到那個塔台：Worker 會通知、塔台收單時查得到、可以關分頁。沒有塔台或有多個塔台時，BAT 開的是**受限 Worker**：沒有 `BAT_TOWER_TERMINAL_ID`，env 看起來和一般分頁一樣，但寫入類的 helper 都會被拒（`Forbidden`）。
+CT 不另外判斷這種分頁（`bat_whoami` 的 `restricted` 只當診斷）：`ct-exec` 少了 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息；在這種分頁開塔台，結果和在 Worker 分頁開一樣。面板不設 `CT_MODE`，Worker 照 ask 處理（通知不帶 `--submit`）。
+宣告被拒時面板 `分頁標題` 記 `未設定（宣告失敗）`，stderr 含 `Forbidden` 時記 `未設定（Worker 分頁）`（6.5.0 起；原本寫成 `不支援（BAT 太舊）`，但被拒的原因不是 BAT 太舊）。
 
 **舊 BAT 不受影響。** BAT `< 0.7.0-pre.1` 沒有分頁角色限制，不會出現 `Forbidden` 或 `RECOVERY_PENDING`，行為與 v5.2.3 相同。
 
@@ -699,6 +705,30 @@ CT 自己訂的預算是 400 KB（409,600 bytes），比 BAT 的上限低約 100
 6.4.0 起寫入後自檢另擋重複的鍵（`duplicate-key`；BAT 讀到重複的鍵會整份讀不到狀態檔），見 `three-layer-arch.md` § Tower State（`_tower-state.md`）。
 使用者端怎麼操作，指向 `ct-help` § 與 BAT 協作（Working With BAT, v6.1.0+）。
 
+### Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+）
+
+> 6.5.0 起屬正式版（6.5.0-pre.1 預覽時加入 Worker、pre.2 加入塔台，已在 BAT 0.8.1-pre.7、agy 1.5.20 上實機驗證，並依驗收補上幾處寫法）。本小節是簡述與索引，
+> 詳見 `preview-antigravity-worker.md`（預覽期間寫的專章，保留作為參考）；派工、支援判斷、選單與 session id 的規則以 CT `auto-session.md` § Antigravity CLI Worker、
+> § Antigravity CLI 塔台、`memory-protocol.md` § 契約 v2 欄位〈暫停的提問方式〉、`ct-exec/SKILL.md` § Phase 4 › Session id（唯一權威）為準，本小節不重抄。
+
+**一句話**：agy 可以像 Claude Code、Codex 一樣接 CT 工單，也可以開 `/control-tower` 當塔台；CT 把「兩種 runtime」的規則補成三種，再把 agy 和 Claude Code 行為不同的地方分開寫。
+
+| 概念 | 簡述 | 詳見 `preview-antigravity-worker.md` |
+|------|------|------|
+| 派工 | 塔台照舊送 `--agent default`；工作區預設 agent 是 agy 時，BAT 組 `agy --settings {"trustedWorkspaces":[…]} … -i "/ct-exec T####"`（只信任這次的工作目錄、不存檔）。派給 agy Worker 時派工摘要寫明這一句；yolo 時再提醒 agy 的權限詢問不會自動通過 | § agy 當 Worker 的定位（6.5.0-pre.1） |
+| BAT 支不支援 | BAT 的 MCP 回傳有 `agentSessionId` 鍵＝支援；BAT ≥ 0.8.1-pre.7。面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8（較早的版本從面板開的分頁沒有 agy 偵測） | § agy 當 Worker 的定位（6.5.0-pre.1） |
+| 怎麼開 agy 塔台 | BAT ≥ 0.8.1-pre.7 用新分頁選單「以塔台開啟 Antigravity」（啟動 `agy -i /control-tower`），或手動開 Antigravity CLI 分頁輸入 `/control-tower` | § agy 當塔台的定位（6.5.0-pre.2） |
+| 能力行 | `--set-role … --agent antigravity` 的 exit code 不是支援信號；看開工輸出的 `  agent-menu: ok`，有才開 agy 的 `ask_question`，多選題也開（不加放棄項） | § 為什麼看能力行、不看 exit code |
+| 只在開工回合判讀 | agy 的 SessionStart 在第一則訊息時才跑；`hooks:` 與 `agentSessionId` 只在開工回合判讀 | § 塔台的 session id 和通知保護 |
+| Esc（略過） | agy 選單被關掉時回合不結束（`A1: User Skipped`）；塔台視同 Esc，不重開、不追問，簡短結束回合 | § 為什麼 agy 的 Esc 要結束回合 |
+| 塔台之間 | agy 沒有跨 session 訊息、沒有 session 名稱：回覆寫成檔案請使用者轉交 | § 為什麼塔台之間只能請你轉交 |
+| 安裝位置 | `~/.gemini/config/skills/`，8 個 skill 同一層；不裝 `~/.agents/skills/` | § 為什麼裝在 `~/.gemini/config/skills/`，不裝 `~/.agents/skills/` |
+| session id | 先判定 runtime，只讀該 runtime 的變數；Codex 也寫自己的 id | § 為什麼 session id 要先判定 runtime |
+| 使用者層規則 | agy 不讀 `CLAUDE.md`；需要的自己放 `~/.gemini/GEMINI.md`；Windows 建議 pwsh 7 或 Git Bash（5.1 會拆壞信任參數，未實測） | § 為什麼使用者層的規則對 agy 不生效，怎麼處理 |
+| 驗了什麼 | 派工與執行、信任只放命令列、session id 三方相同、Worker 停下等人、agy 塔台開工與能力行、單選與 Esc、多選經待辦分頁作答、塔台之間轉交、舊 BAT 降級都實機驗過，面板派工在 BAT 0.8.1-pre.8 重跑過；9 項仍未驗 | § 已知未驗 |
+
+使用者端怎麼裝、怎麼設定，指向 CT 安裝指南 § 4.1〈Antigravity CLI（agy）端〉與 § 2.74；怎麼問，指向 `ct-help`。
+
 ---
 
 ## 版本對照表
@@ -771,6 +801,9 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.4.0-pre.1（預覽，未發布；與穩定版 6.3.0 並行） | 選單開著時待辦分頁也能作答：塔台開暫停選單前在狀態檔寫 `menu_open`（選單裡的 `U-n`，之後每次寫入都不寫）、`inbox_features` 加 `menu`；被 Esc 關掉的選單（含 BAT 代按）不重開，新待決只放新題，「重問 U-n」才重開；`bat_contract` 仍是 2、`--set-role` 與降級提示不變 | 待辦分頁代按 Esc：搭配支援的 BAT 版本（BAT 實作中，版號由正式版補上）；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 舊 BAT 不理會 `menu` 與 `menu_open`，待辦分頁照舊；選單開著時在終端的選單作答；見 `preview-inbox-menu-handoff.md` |
 | v6.4.0-pre.2（預覽，未發布；與穩定版 6.3.0 並行） | 6.4.0-pre.1 實機驗收後的修正：同一則回覆混用選單與文字範本時，文字範本的題寫進選單第一題的題目（超過 2 題或寫不下時這一則不開選單）；`menu_open` 寫在 `awaiting_user` 正後方、分幾次寫時最後寫最先清；被關選單的提醒接在確認行之後；回覆不提 `menu_open`；`check-frontmatter.py` 另擋重複的鍵；`bat_contract`、`inbox_features` 的值、`menu_open` 的形狀與語意、`--set-role` 與降級提示不變 | 待辦分頁代按 Esc：BAT ≥ 0.8.1-pre.4（6.4.0-pre.1 已與它實機驗收）；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 同 v6.4.0-pre.1；新 BAT（≥ 0.8.1-pre.4）搭 CT 6.3.x：被關掉的選單裡沒答的題，6.3.x 塔台可能重開成新選單，從待辦分頁逐題回答時每題會多一次代按 Esc；升到 6.4.0 不重開 |
 | v6.4.0（正式版 MINOR，取代 6.3.0；6.4.0-pre.1～pre.2 預覽起） | 選單開著時待辦分頁也能作答：塔台開暫停選單前在狀態檔寫 `menu_open`（緊接 `awaiting_user`，之後每次寫入都不寫）、`inbox_features` 加 `menu`；被 Esc 關掉的選單（含 BAT 代按）不重開，新待決只放新題，「重問 U-n」才重開；同一則回覆混用選單與文字問的題時，文字問的題寫進選單第一題的題目；`check-frontmatter.py` 另擋重複的鍵；`bat_contract` 仍是 2、`--set-role` 與降級提示不變；已在 BAT 0.8.1-pre.4 上實機驗證 | 選單交接（待辦分頁代按 Esc）：BAT ≥ 0.8.1-pre.4；複選畫面仍 BAT ≥ 0.8.0-pre.8、推薦標記與放棄控制項仍 BAT ≥ 0.8.0-pre.4；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 舊 BAT（例 0.8.1-pre.3）不理會 `menu` 與 `menu_open`，待辦分頁照舊，選單開著時在終端的選單作答（實機驗過）；新 BAT（≥ 0.8.1-pre.4）搭 CT 6.3.x：被關掉的選單裡沒答的題，6.3.x 塔台可能重開成新選單，從待辦分頁逐題回答時每題會多一次代按 Esc；升到 6.4.0 不重開；見上方 § 選單開著時待辦分頁作答（v6.4.0+） |
+| v6.5.0-pre.1（預覽，未發布；與穩定版 6.4.0 並行） | Antigravity CLI（`agy`）當 Worker：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`）；session id 先判定 runtime、收單補記先讀 `agentSessionId`；Workflow 授權工單派 `--agent claude-cli`。見 `preview-antigravity-worker.md` | 支援 agy 的 BAT 版本（以 `agentSessionId` 鍵判斷；具體版號在 BAT 發佈後補上）；`--agent claude-cli` 所有支援 `--skill` 派工的 BAT 都接受 | 沒有 `agentSessionId` 鍵 = 舊 BAT：塔台不派 agy Worker；收單補記照舊讀 `claudeSessionId`；Claude Code、Codex Worker 不受影響 |
+| v6.5.0-pre.2（預覽，未發布；與穩定版 6.4.0 並行） | Antigravity CLI（`agy`）當塔台：`--set-role … --agent antigravity`（exit code 不當支援信號）、agy 的三種 `hooks:` 值、能力行 `agent-menu: ok` 才開 `ask_question`、`A1: User Skipped` 視同 Esc 並結束回合、多選題用文字範本；塔台 session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2，Claude Code 塔台不變、Codex 塔台只有 session id 改寫自己的 `CODEX_THREAD_ID`。見 `preview-antigravity-worker.md` | 支援 agy 塔台的 BAT 版本（等待偵測與 `hooks:` 值隨 agy Worker 的版本；`agent-menu: ok` 在更新的版本；具體版號在 BAT 發佈後補上） | 沒有能力行：agy 塔台暫停一律用文字範本；BAT 不支援 agy 塔台：不要在 yolo 下用 agy 當塔台（面板印警語）；Claude Code、Codex 塔台不受影響 |
+| v6.5.0（正式版 MINOR，取代 6.4.0；6.5.0-pre.1～pre.2 預覽起） | Antigravity CLI（`agy`）當 Worker 與塔台：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`，派工摘要寫明 BAT 只信任這次的工作目錄）；agy 塔台以 `--agent antigravity` 宣告、能力行 `agent-menu: ok` 才開 `ask_question`（多選題也開）、`A1: User Skipped` 視同 Esc；`hooks:` 與 `agentSessionId` 只在開工回合判讀；session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2；已在 BAT 0.8.1-pre.7、agy 1.5.20 上實機驗證，面板派工在 BAT 0.8.1-pre.8 重跑 | agy Worker 與 agy 塔台：BAT ≥ 0.8.1-pre.7；面板「▶ 執行」一鍵派 agy Worker、面板開的 Worker 分頁與塔台派工一致（綁定唯一塔台或受限 Worker）：BAT 0.8.1-pre.8；選單交接仍 BAT ≥ 0.8.1-pre.4；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 沒有 `agentSessionId` 鍵＝不支援 agy：塔台不派 agy Worker；不要在 yolo 下用 agy 當塔台（面板印警語）；舊 BAT（例 0.8.1-pre.6）搭 agy 塔台：印一行、改用文字範本（實機驗過）；Claude Code、Codex 不受影響；見上方 § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+） |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

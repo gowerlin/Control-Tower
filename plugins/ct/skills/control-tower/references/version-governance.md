@@ -12,7 +12,7 @@ Skill YAML frontmatter 僅放 runtime 需要的欄位，至少包含 `name` 與 
 版本事實來源改用 body 內第一個註解：
 
 ```markdown
-<!-- control-tower-version: 6.4.0 -->
+<!-- control-tower-version: 6.5.0 -->
 ```
 
 同步點：
@@ -41,18 +41,20 @@ Skill YAML frontmatter 僅放 runtime 需要的欄位，至少包含 `name` 與 
 1. 更新 body 版本註解與可見 title。
 2. 更新受影響 references。
 3. 驗證 `SKILL.md` frontmatter 只包含允許欄位且 description 不超過 validation 限制。打包前另檢查每個要發行的 `SKILL.md`（各 skill、外部 adapter skill、教學 skill）frontmatter 的 `description` 不得含 `<` 或 `>`：claude.ai 上傳會拒絕（v6.0.0-beta.12+，BUG-003）。有就先改寫再打包，例如 `methodology_<layer>` 改成 `per-layer methodology_*`；已發行的版本目錄不就地改。
-4. 驗證 `agents/openai.yaml` 的 UI metadata 仍符合 skill 功能。
+4. 驗證 `agents/openai.yaml` 的 UI metadata 仍符合 skill 功能。v6.5.0 起另確認 Antigravity CLI 的 `/skills` 看得到 8 個 CT skill、沒有載入錯誤
+   （在隔離的家目錄下裝到 `~/.gemini/config/skills/` 再看，不動使用者自己的 `~/.gemini`；隔離做法見安裝指南 Antigravity CLI 一節）。
 5. Commit / tag / sync installed skill 的時機由使用者或正式 release 流程決定；Tower / Worker 不主動 push。
 
 ## 安裝／升級流程
 
-把某個版本安裝到 `~/.claude/skills/` 或 `~/.codex/skills/` 是**寫入 Layer 1**。
+把某個版本安裝到 `~/.claude/skills/`、`~/.codex/skills/` 或 `~/.gemini/config/skills/`（Antigravity CLI，v6.5.0+）是**寫入 Layer 1**。
 可否寫入、範圍與唯一例外，見
 [data-layer-architecture.md](data-layer-architecture.md) § 寫入規則（唯一權威定義）。
 本節只規範**取得授權之後怎麼做**。
 
-以下指令與路徑以 Claude 端（`~/.claude/skills/`）為例。Codex 端（`~/.codex/skills/`）步驟相同，
-授權條件見權威定義 Q3、備份落點見 Q4，依其對應替換路徑。
+以下指令與路徑以 Claude 端（`~/.claude/skills/`）為例。Codex 端（`~/.codex/skills/`）與 Antigravity CLI 端（`~/.gemini/config/skills/`，
+備份落點 `~/.gemini/config/skill-backups/`）步驟相同，授權條件見權威定義 Q3、備份落點見 Q4，依其對應替換路徑。
+Antigravity CLI 端一律 8 個 skill 整組裝在同一層，不裝 `~/.agents/skills/`（理由見權威定義 § Antigravity CLI 端安裝位置）。
 
 用 plugin marketplace 安裝（v6.0.0-beta.5+ 條文）是另一條流程，見本節 § plugin 安裝／升級；下面 Step 1～4 是 zip 手動安裝。
 **預發行版（beta、rc）不提供 plugin**：v6 的 beta 與 RC 只用 zip 手動安裝；v6 正式版 6.0.0 起上架 plugin（見 § plugin 安裝／升級 開頭）。
@@ -144,6 +146,9 @@ Get-ChildItem -Recurse -File <版本目錄>\<skill> |
 > 本小節自 v6 正式版 6.0.0 起適用於 v6，條文與穩定版 5.x 相同；在 beta 或 RC 環境執行下面的指令，裝到的是**穩定版**（6.0.0 起是 v6 正式版），不是預發行版。
 
 plugin 安裝也是**寫入 Layer 1**：路徑清單見權威定義 § 寫入規則開頭，授權條件見 Q3（plugin 安裝），不備份見 Q4。
+
+> Antigravity CLI（v6.5.0+）：本小節只涵蓋 Claude Code 與 Codex。6.5.0 沒有 agy 的 plugin 版 CT，用 `agy plugin …` 安裝 CT 尚未驗證；
+> agy 端一律照上面 Step 1～4 用 zip 手動安裝到 `~/.gemini/config/skills/`。
 
 | 項目 | 值 |
 |---|---|
@@ -321,6 +326,9 @@ codex plugin list --json         # ct@control-tower 的 version
 | v6.4.0-pre.1 | 2026-11-28（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.3.0 並行） | 預覽（MINOR，T0582／D926；PLAN-022）：契約 v2 待辦清單的**選單開著時待辦分頁也能作答**——`memory-protocol.md` § 契約 v2 欄位：新增選填頂層欄位 `menu_open`（`ids` 1～4 筆、依選單題目順序、每筆都在 `awaiting_user` 裡；`opened_at` 帶冒號時區；只在開原生選單前的那一次寫入、而且選單裡至少有一筆 `U-n` 時寫，之後任何一次寫入都不寫這個鍵，等於每次寫入就清）、`inbox_features` 加值 `menu`（每次寫 `["recommended", "dismiss", "multi", "menu"]`）；〈暫停的提問方式〉第 7 點寫明被 Esc 關掉的選單（使用者按的或 BAT 代按的）不重開：沒答的題留在 `awaiting_user`、下一則回覆開頭提醒、新增的待決照常開選單但只放新的題、使用者說「重問 U-n」才重開；〈競態〉改寫成契約 v2 的 BAT 可能代按 Esc 關選單再送回答；`check-frontmatter.py` 加 `v2-menu-open`、警告 `v2-menu-open-ignored`。`bat_contract` 仍是 2、`summary_version` 不升、既有欄位與回答格式不變、`--set-role`、降級提示與 BAT 最低版號 0.8.0-pre.3 都不變；待辦分頁代按 Esc 要搭配支援的 BAT 版本 |
 | v6.4.0-pre.2 | 2026-11-28（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.3.0 並行） | 預覽（6.4.0-pre.1 的實機驗收修正，T0585／D932；PLAN-022）：`memory-protocol.md` § 契約 v2 欄位：〈誰寫、誰清〉的 `menu_open` 第 1 點寫明位置與順序（寫在 `awaiting_user` 清單正後方、`user_actions`／`reminders` 之前，新增的 `U-n` 和 `menu_open` 用一個 Edit 寫完；分幾個 Edit 時 `menu_open` 最後寫、最先清；讀者不依賴鍵的位置），完整範例同步；第 6 點：回覆與選單題目不提 `menu_open`；〈暫停的提問方式〉第 5 點：同一則回覆有的題開選單、有的題用文字範本時，文字範本的題寫進第一題題目（確認行與提醒之後、本題之前；超過 2 題或寫不下時這一則不開選單）；第 7 點：提醒接在確認行之後。`SKILL.md` § Output Style 的摘要同步；ct-help 寫明 BAT 版號 0.8.1-pre.4 與新 BAT 搭 CT 6.3.x 的相容說明；`check-frontmatter.py` 既有分級不變，新增 6.4.0-pre.2 範例狀態檔，另加 `duplicate-key`（任何 frontmatter 同一層的重複鍵列 FAIL，有沒有 PyYAML 都擋；BUG-006，D933），`memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢 補一句。`bat_contract` 仍是 2、`summary_version` 不升、`inbox_features` 的值與 `menu_open` 的形狀與語意不變、`--set-role`、降級提示與 BAT 最低版號 0.8.0-pre.3 都不變 |
 | v6.4.0 | 2026-11-28（**正式版** MINOR，取代 6.3.0 成為穩定版） | MINOR（T0587／D937；PLAN-022）：自 6.4.0-pre.2 定稿，**規範內容與 6.4.0-pre.2 相同**（契約 v2 待辦清單的選單交接：頂層欄位 `menu_open` 與 `inbox_features` 的值 `menu`、被關掉的選單不重開、〈競態〉改寫；`menu_open` 寫在 `awaiting_user` 正後方、分幾個 Edit 時最後寫最先清；同一則回覆混用選單與文字範本時文字範本的題寫進第一題題目；提醒接在確認行之後；回覆不提 `menu_open`；`check-frontmatter.py` 的 `v2-menu-open` 與 `duplicate-key`，見上兩列），只改版號、預覽標示與文件（「6.4.0-pre.2 起」等引入標記改寫成 6.4.0）。在 BAT 0.8.1-pre.4 上實機驗證：BAT 依 `menu_open` 代按 Esc、以 `opened_at` 防殘留；只在開選單前寫、之後清掉；被關選單不重開、提醒、新待決只放新題、「重問 U-n」；需求對齊不寫、殘留被下一次寫入清掉；搭舊 BAT 與 CT 6.3.0；文字範本的題寫進題目；`menu_open` 緊接 `awaiting_user`、每一份中間存檔都通過自檢；CHANGELOG `[6.4.0]` 的〈已知未驗〉依結果改寫（D936）。選單交接需要 BAT ≥ 0.8.1-pre.4；`bat_contract` 仍是 2、`summary_version` 不升、`inbox_features` 的值與 `menu_open` 的形狀不變、契約 v2 的最低 BAT 仍是 0.8.0-pre.3 |
+| v6.5.0-pre.1 | 2026-11-29（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.4.0 並行） | 預覽（MINOR，T0592；PLAN-023）：**Antigravity CLI（`agy`，runtime id `antigravity`）當 Worker**——`auto-session.md` 新增 § Antigravity CLI Worker（派工命令不變、BAT 回傳有 `agentSessionId` 鍵才派 agy Worker、自訂參數不放 `--settings`、yolo 不自動加 `--dangerously-skip-permissions`、啟動確認與 worktree 隔離的條件）；Workflow 授權工單派工改送 `--agent claude-cli`；`data-layer-architecture.md` 加 agy 安裝位置 `~/.gemini/config/skills/`（不裝 `~/.agents/skills/`）並把 `~/.agents/skills/` 等路徑補進 Layer 1 寫入禁區；`ct-exec` § Session id 改成先判定 runtime、只讀該 runtime 的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`），修正繼承父程序 session id 的問題；收單補記先讀 `agentSessionId`；`ct-exec` 內嵌「時間值取自系統」；方法論 `runtimes` 加值 `antigravity`（契約仍 `ct-methodology-adapter/v1`；內建 `bmad` adapter 0.2.2 支援，`ct-adapter-pstack` 不支援）。`bat_contract` 仍是 2、`summary_version` 不升、`inbox_features` 不變；塔台規則不變（agy 當塔台在下一個預覽版）；支援 agy 的 BAT 版本以 `agentSessionId` 鍵判斷 |
+| v6.5.0-pre.2 | 2026-11-29（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.4.0 並行） | 預覽（MINOR，T0593；PLAN-023）：在 6.5.0-pre.1 之上加 **Antigravity CLI（`agy`）當塔台**——`auto-session.md` 新增 § Antigravity CLI 塔台（總覽與通知保護：BAT 不支援 agy 塔台時不要在 yolo 下用 agy 當塔台）；§ 塔台分頁角色宣告 `--agent` 加 `antigravity`（BAT 不認得的值一律 exit 0，exit code 不當支援信號）、agy 的三種 `hooks:` 值（其他值當成 BAT 不支援 agy hooks）、能力行 `  agent-menu: ok`；`memory-protocol.md`〈暫停的提問方式〉：agy 的 `ask_question` 只在有能力行時開、`A1: User Skipped` 視同 Esc 並簡短結束回合、多選題用文字範本；§ 塔台 session id 改成與 `ct-exec` 同一套判定（先判定 runtime）；狀態面板 agy 不印名稱提示；跨 session 訊息的降級擴及 agy 塔台（Claude 塔台送給 agy 塔台也走使用者轉交）；`*insights sessions／tools` 不統計 agy 塔台與 Worker。`bat_contract` 仍是 2、`summary_version` 不升、`inbox_features` 不變；Claude Code／Codex 塔台行為不變 |
+| v6.5.0 | 2026-11-30（**正式版** MINOR，取代 6.4.0 成為穩定版） | MINOR（T0598／D970；PLAN-023）：自 6.5.0-pre.2 定稿：Antigravity CLI（`agy`，runtime id `antigravity`）當 Worker 與塔台、session id 先判定 runtime（見上兩列）。依 BAT 主導的聯合驗收（CT 端判定 D969）補上：`auto-session.md` § Antigravity CLI Worker 寫明 BAT 最低版號（agy Worker 與 agy 塔台 `>= 0.8.1-pre.7`；面板「▶ 執行」派 agy Worker 要 BAT `0.8.1-pre.8`）、派 agy Worker 時派工摘要加「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」、yolo agy Worker 的權限提醒、Windows 建議用 pwsh 7 或 Git Bash（PowerShell 5.1 會拆壞信任 JSON，未實測）、`hooks:` 與 `agentSessionId` 只在開工回合判讀（Worker 與塔台兩節）；`methodology-adapters.md` 信任一點改成引用上述派工摘要；`memory-protocol.md`〈暫停的提問方式〉agy 塔台的多選放寬：有 `  agent-menu: ok` 時用 `ask_question` 的多選、沒有時用文字範本（`interactive-prompts.md`、`tower-config.md`、`SKILL.md`、ct-help 同步）；ct-help 寫明 agy 塔台的開法（BAT「以塔台開啟 Antigravity」或手動輸入 `/control-tower`）與 BAT 版號。其餘只改版號、預覽標示與文件（「6.5.0-pre.N 起」等引入標記改寫成 6.5.0）；CHANGELOG `[6.5.0]` 的〈已知未驗〉依結果改寫。BAT 0.8.1-pre.8 重跑後（CT 端判定 D975；T0600／D976）再補：`auto-session.md` § 範圍權杖與分頁角色 第 3 點「受限 Worker」與面板「▶ 執行」開的 Worker 分頁、第 4、5 點；宣告被拒時面板 `分頁標題` 記 `未設定（宣告失敗）`／`未設定（Worker 分頁）`（§ 塔台分頁角色宣告 第 5、6 點、`memory-protocol.md` § 塔台狀態面板），`bat_contract` 說明補一句；`work-order-system.md` § 收單補記 session id 第 2 步；〈實機驗證〉加 pre.8 重跑、〈已知未驗〉移除已驗項。`bat_contract` 仍是 2、`summary_version` 不升、`inbox_features` 不變、契約 v2 的最低 BAT 仍是 0.8.0-pre.3 |
 
 > v4.x ~ v5.0.2 各列以 `docs/CHANGELOG.md` 對應版本段為準。
 >

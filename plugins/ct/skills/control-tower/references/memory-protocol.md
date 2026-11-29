@@ -71,10 +71,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.4.0"
+ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.4.0）"
+session: "2026-10-25 17:48 塔台 session（CT v6.5.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -208,6 +208,8 @@ todo:
 > 依據：BAT 與 CT 雙方使用者核定的「塔台開著原生選單時，待辦分頁也能作答」提案。`bat_contract` 維持 `2`、`summary_version` 不升；既有欄位與回答格式都不變。
 > v6.4.0 釐清（6.4.0-pre.2 預覽時依實機驗收補上）：`menu_open` 寫在 `awaiting_user` 正後方、分幾個 Edit 時最後寫最先清（〈誰寫、誰清〉的 `menu_open` 第 1、6 點）；
 > 同一則回覆混用選單與文字範本時，文字範本的題寫進第一題題目（〈暫停的提問方式〉第 5 點）；提醒接在確認行之後（第 7 點）。只改鍵的建議位置，資料格式與語意沒有改。
+> v6.5.0 加入（6.5.0-pre.2 預覽時加入，6.5.0 納入正式版）：**Antigravity CLI 塔台**——原生選單 `ask_question` 只在開工宣告有 `  agent-menu: ok` 時開、agy 的略過結果（`A1: User Skipped`）視同 Esc 並結束回合、
+> 多選題有能力行時用 `ask_question` 的多選、沒有時用文字範本（6.5.0 依實機驗收放寬；6.5.0-pre.2 一律用文字範本）（〈暫停的提問方式〉第 1、7、8 點與〈改用文字範本的安全條件〉）。Antigravity CLI 塔台寫同一組欄位與值；`bat_contract` 維持 `2`、`summary_version` 不升、`inbox_features` 不變。
 
 **用途**：塔台需要使用者決定或執行的事寫進 frontmatter，Better Agent Terminal（BAT）的「待辦」分頁唯讀顯示，
 使用者不必在終端往回捲找塔台的提問。塔台開工時也向 BAT 宣告契約版本（[auto-session.md](auto-session.md) § 塔台分頁角色宣告），
@@ -217,12 +219,12 @@ todo:
 
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
-| `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事） |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.4.0"`）；BAT 只顯示、不比較 |
+| `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.5.0"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.4.0 起寫 `["recommended", "dismiss", "multi", "menu"]`（6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉） |
 | `awaiting_user` | 陣列，≤ 20 筆 | 待你決定；沒有項目時不寫這個鍵 |
-| `menu_open` | 物件，選填（v6.4.0+） | 塔台此刻開著的原生選單（Claude Code `AskUserQuestion`）裡有哪些 `awaiting_user` 項目。**沒有這個鍵 ＝ 沒有開著含 `U-n` 的選單**（只在 `inbox_features` 有 `menu` 時成立）。只出現在開選單前的那一次寫入，寫在 `awaiting_user` 清單正後方（下方〈誰寫、誰清〉的 `menu_open` 第 1 點）；鍵見下表 |
+| `menu_open` | 物件，選填（v6.4.0+） | 塔台此刻開著的原生選單（Claude Code `AskUserQuestion`；v6.5.0+ Antigravity CLI 塔台的 `ask_question`）裡有哪些 `awaiting_user` 項目。**沒有這個鍵 ＝ 沒有開著含 `U-n` 的選單**（只在 `inbox_features` 有 `menu` 時成立）。只出現在開選單前的那一次寫入，寫在 `awaiting_user` 清單正後方（下方〈誰寫、誰清〉的 `menu_open` 第 1 點）；鍵見下表 |
 | `user_actions` | 陣列，≤ 20 筆 | 待你執行；沒有項目時不寫這個鍵 |
 | `reminders` | 陣列，≤ 10 筆 | 到期提醒；沒有項目時不寫這個鍵 |
 
@@ -324,11 +326,12 @@ menu_open:
        但 `check-frontmatter.py` 會報錯（`v2-menu-open`）。6.4.0-pre.1 的範例把 `menu_open` 放在 `updated_at` 後面、離 `awaiting_user` 很遠，
        只新增項目時，塔台照範例先插 `menu_open`、再用另一個 Edit 補 `awaiting_user`，中間那幾份就不合法。
   2. **只在選單裡至少有一筆 `U-n` 時寫**。需求對齊等不含 `U-n` 的選單不寫——對 BAT 來說等於「開著的選單沒有待辦分頁的題」，BAT 照舊把回答保留到選單關閉。
-  3. **不寫的情況**（都不開原生選單，或沒有 `awaiting_user`）：Codex 塔台、開工宣告的 BAT 契約不是 `v2`、`interactive-prompts: off`、
+  3. **不寫的情況**（都不開原生選單，或沒有 `awaiting_user`）：Codex 塔台、開工宣告沒有 `  agent-menu: ok` 的 Antigravity CLI 塔台（v6.5.0+，下方〈暫停的提問方式〉的〈改用文字範本的安全條件〉）、開工宣告的 BAT 契約不是 `v2`、`interactive-prompts: off`、
      文字範本（`options` 超過 4 項或是空陣列；同一則回覆有的題開選單、有的題用文字時，`ids` 只列開進選單的，文字範本的題寫進第一題題目，見下方〈暫停的提問方式〉第 5 點）、`user_inbox: off`。
   4. **清除**：`menu_open` 只出現在開選單前的那一次寫入；之後**任何一次**寫 `_tower-state.md`（選單回來後移除已回答的項目、處理 BAT 送來的文字回答、
      開工、`*pause`……）都**不寫**這個鍵——除非那一次寫入本身又是下一個選單開之前的寫入，那時只寫新選單的 `ids`（分幾個 Edit 時先拿掉 `menu_open`，見第 1 點）。所以不必另有「開工時清掉」的步驟；
      塔台當掉或 compact 後，下一次寫入就清掉。選單開著時塔台不會寫檔（回合停在選單），欄位不會在選單還開著時被誤清。
+     Antigravity CLI 塔台（v6.5.0+）的選單被關掉後回合會繼續，塔台照下方〈暫停的提問方式〉第 7 點**不寫檔**、簡短結束回合，所以同樣不會在 BAT 送出回答前清掉。
   5. **BAT 怎麼用**（以 BAT 文件為準）：BAT 只在塔台分頁 `blocked`＋reason `question`、**而且**待辦分頁回答的 `U-n` 在 `ids` 裡時，代按 Esc 關掉選單再送出回答
      （下方〈暫停的提問方式〉的〈競態〉）；`opened_at` 供 BAT 和 `question` blocked 開始的時間比對，防止殘留的欄位被當成這個選單的。
      頂層 `inbox_features` 沒有 `menu` 時 BAT 不理會這個鍵。
@@ -388,7 +391,8 @@ menu_open:
 - **開關**：沿用 [tower-config.md](tower-config.md) 的 `interactive-prompts`（不新增設定鍵）。`on`（預設）＝需求對齊與暫停都用原生選單；`off`＝兩者都用純文字，
   暫停照 6.1.x 的文字範本（[yolo-mode.md](yolo-mode.md) 各斷點的暫停訊息）。代價是無法「對齊用選單、暫停用文字」，有需求時再加鍵。
 - **`on` 的做法**：
-  1. 先照上方〈誰寫、誰清〉寫 `awaiting_user`（有工單時同時寫 `waiting_user`），**再**開原生選單（Claude Code 的 `AskUserQuestion`）。
+  1. 先照上方〈誰寫、誰清〉寫 `awaiting_user`（有工單時同時寫 `waiting_user`），**再**開原生選單（Claude Code 的 `AskUserQuestion`；
+     v6.5.0+ Antigravity CLI 塔台的 `ask_question`，只在下方〈改用文字範本的安全條件〉允許時開）。
      v6.4.0+：同一次寫入也寫 `menu_open`，列出這個選單裡的 `U-n`（上方〈誰寫、誰清〉的 `menu_open`；選單之後的任何一次寫入都不再寫這個鍵）。
      6.4.0 起：`menu_open` 寫在 `awaiting_user` 正後方，和新增的 `U-n` 用一個 Edit 寫完；分幾個 Edit 時 `menu_open` 最後寫、最先清（上方〈誰寫、誰清〉的 `menu_open` 第 1 點）。
   2. 題目本身寫完整：`U-n`、工單（沒有就寫「—」）、一句話說要決定什麼。選單前面的文字使用者可能看不到，所以不能只寫在前面。
@@ -440,6 +444,10 @@ menu_open:
        要改用文字，請使用者下 `*config interactive-prompts off`；塔台不因前面被 Esc 就自己改用文字。
      - 理由：使用者從待辦分頁回答，代表他選擇在那裡作答；每答一題就重開選單，BAT 又得 Esc 一次，形成循環。6.3.0 的這一點也沒有要求重開舊題，
        6.4.0 只是寫明。
+     - **Antigravity CLI 塔台**（v6.5.0+）：agy 的選單被 Esc 關掉時**不會**結束回合，模型收到 `A1: User Skipped`（或同義的略過結果）後回合繼續。
+       塔台收到它就視同上面的 Esc：**不做**該題的決定、**不重開**選單、**不改用文字追問**，也不另寫檔，**簡短結束這一回合**（一句話即可，例「U-58 的選單已關閉，仍待決」）。
+       之後在待辦分頁或終端的回答以一般使用者訊息收到，照〈回答格式與解析〉與本點前幾項處理。
+       理由：BAT 的選單交接以這一點為前提：BAT 代按 Esc 後，等回合結束才把待辦分頁的回答送進來；回合沒結束就重開選單或追問，回答會被擋在新的選單外面，或答到不相干的問題。
   8. **多選題**（v6.3.0+，`multi: true`，上方 `awaiting_user[]` 的 `multi` 列）：`AskUserQuestion` 用 `multiSelect: true`，**不加**放棄項
      （放棄不是可以和其他項目一起勾的選項），題目結尾寫「可複選；要放棄請在「其他」輸入 放棄」。推薦項照 `options` 列的排法（每個都標「（推薦）」）。
      送回來的結果（v6.3.0+ 回傳形式：Claude Code 把勾選的標籤與「其他」的文字以 `, ` 連接回傳；塔台以標籤開頭的代號對選項，
@@ -448,12 +456,18 @@ menu_open:
      - 「其他」有別的文字 → 整筆當自由回答：勾選的代號與文字一起記錄，塔台照自由回答重新對齊。
      - 只有勾選 → 照 `U-n：<代號>、<代號>` 處理（〈回答格式與解析〉的多選）；只勾一項＝單選。
      2～4 項的限制、`options` 超過 4 項或是空陣列時改用文字範本（第 5 點），都和單選題相同。
+     - Antigravity CLI 塔台（v6.5.0+）：有 `  agent-menu: ok` 時照本點用 `ask_question` 的多選（不加放棄項，題尾寫「可複選；要放棄請在「其他」輸入 放棄」）；
+       回傳結果照上方解析，對不到選項標籤時當自由回答重新對齊。沒有能力行時照下方文字範本（「可複選：回 `U-n：A、C`」）。
 - **改用文字範本的安全條件**（`on` 也一樣）：
   - Codex 塔台：沒有原生選單。
+  - Antigravity CLI 塔台（v6.5.0+）：原生選單是 `ask_question`，**只有**開工那一次 `--set-role --bat-contract 2` 的 stdout 有 `  agent-menu: ok`
+    （[auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點）時才開；沒有這一行（含非 BAT 終端、BAT 太舊、契約不是 `v2`）→ 文字範本。
+    和下一點「契約不是 v2 → 文字範本」是同一類降級：沒有這一行時 BAT 不能把待辦分頁的回答交接給 agy 的選單，也無法確定 Worker 送來的 Enter 不會替使用者選了選項。
+    `--set-role` 的 exit code 不能當成支援的信號（BAT 不認得的 `--agent` 值一律 exit `0`）。
   - 在 BAT 內，但開工宣告的 `BAT 契約` 不是 `v2`（`不支援（BAT 太舊）`、`未知（宣告失敗）`；下方 § 塔台狀態面板）：無法確定 BAT 在選單開著時會保留 Worker 的通知，
     沒保留的話 Worker 送來的 Enter 會替使用者選了選項。契約 v2 的 BAT 一定有這個通知保護。
-  - 非 BAT 終端（`略過（非 BAT）`）照 `on` 用原生選單：沒有 Worker 會自動寫進塔台分頁。
-- **文字範本的多選提示**（v6.3.0+）：用文字範本顯示 `multi: true` 的那一筆時（Codex 塔台、`options` 超過 4 項、BAT 契約不是 v2，
+  - 非 BAT 終端（`略過（非 BAT）`）照 `on` 用原生選單：沒有 Worker 會自動寫進塔台分頁（Antigravity CLI 塔台除外，見上方 agy 那一點）。
+- **文字範本的多選提示**（v6.3.0+）：用文字範本顯示 `multi: true` 的那一筆時（Codex 塔台、沒有能力行的 Antigravity CLI 塔台（v6.5.0+）、`options` 超過 4 項、BAT 契約不是 v2，
   以及 `interactive-prompts: off`），暫停訊息的選項清單下方加一行「可複選：回 `U-n：A、C`」（`U-n` 換成該筆的編號）。
 - **競態**（v6.4.0+ 改寫；BAT 端怎麼判斷以 BAT 文件為準）：
   - 契約 v2 的 BAT 在塔台開著原生選單時，可能**代按 Esc 關掉選單，再把待辦分頁的回答當成一行 `U-n：…` 文字送來**
@@ -493,7 +507,7 @@ v6.4.0 起另檢查 `menu_open`：是物件；`ids` 1～4 筆、每筆符合 `^U
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.4.0"
+ct_version: "6.5.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -578,17 +592,22 @@ reminders:
 
 > 本小節是塔台記錄自己 session id 的**唯一權威定義**（PLAN-004 ⑥ 第 1 點，D511／D520；之前各專案以本地規則過渡）。
 > Worker 端的寫法是 `ct-exec/SKILL.md` § Phase 4 › Session id；讀它的統計是 `ct-insights/references/analysis-rules.md` § Session 用量統計。
+> v6.5.0 起塔台端與 Worker 端用**同一套判定**：先判定自己是哪個 runtime，只讀該 runtime 的變數。判定、變數表、驗證式與 BAT 交叉確認的
+> 唯一權威是 `ct-exec/SKILL.md` § Phase 4 › Session id（「First decide which runtime this session is」起各點）；本小節只寫塔台端不同的地方，不重抄規則表。
 
 塔台 session 沒有工單號，事後統計 token 用量時要靠 session id 找到它的 session 紀錄，並把它認成塔台（歸屬 ⓪）。
 
 - **何時寫**：塔台啟動後第一次寫 `_tower-state.md` 的開工條目時（上方 § 塔台行為）。之後同一個 session 不必重寫。
-- **取值**：只讀 `CLAUDE_CODE_SESSION_ID` 這一個變數（bash `printf '%s' "$CLAUDE_CODE_SESSION_ID"`；PowerShell `$env:CLAUDE_CODE_SESSION_ID`），
-  或 BAT MCP `bat_whoami` 的 `claudeSessionId`（BAT `>= 0.7.1-pre.1`；兩者相同）。寫入前以
-  `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$` 驗證。這是「環境變數只列名稱」唯一允許寫值的例外
-  （[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）；不得順帶列出其他變數，權杖一律不寫。
+- **取值**（v6.5.0+）：照 `ct-exec/SKILL.md` § Phase 4 › Session id：依手上的工具判定 runtime（Claude Code、Codex、Antigravity CLI），
+  只讀該 runtime 的那一個變數（Antigravity CLI 是 `ANTIGRAVITY_CONVERSATION_ID`），寫入前以同一個驗證式檢查；🔴 不以別家變數存不存在判定自己是誰，
+  本 runtime 的變數讀不到也不改讀別家的。BAT MCP 可用時可交叉確認：`bat_whoami` 的 `agentKind` 與自己的 runtime 一致、`agentSessionId` 不是 `null` 時才用 `agentSessionId`；
+  `claudeSessionId`（BAT `>= 0.7.1-pre.1`）只當 Claude Code 塔台的值。這是「環境變數只列名稱」唯一允許寫值的例外
+  （[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）；不得順帶列出其他變數（含其他 `ANTIGRAVITY_*`），權杖一律不寫。
+  Claude Code 塔台的結果和 v6.5.0 以前相同（仍讀 `CLAUDE_CODE_SESSION_ID`，或 `claudeSessionId`／`agentKind: "claude"` 的 `agentSessionId`，兩者同值）；
+  Codex 塔台改寫自己的 `CODEX_THREAD_ID`（以前寫「session id 未知」，在 Claude Code 底下啟動時還會誤讀繼承來的 Claude id；Codex Worker 從 v6.5.0 起已是這樣）。
 - **格式**：開工條目文字裡寫「塔台 session」後接以反引號包住的 uuid，例：`` 塔台 session `<uuid>` ``（`<uuid>` 換成實際的 session id）。
   統計腳本只認這個寫法（「塔台 session」、空白、反引號、uuid、反引號）。
-- **拿不到**（變數沒設、不是 UUID、Codex 或其他執行環境、MCP 不可用）：寫「session id 未知」，**不阻擋啟動**。
+- **拿不到**（本 runtime 的變數沒設、不是 UUID、判定不了 runtime、MCP 不可用）：寫「session id 未知」，**不阻擋啟動**。
 - **不加進機器可讀摘要**：frontmatter 沒有這個欄位（契約 v1、v2 都沒有）；`session` 欄位照舊是自由文字，不放 session id。
 - 開工條目日後被收斂或 `*rescan` 移除時，session id 跟著消失：不必另外保存。統計會退回用第一則訊息 `/control-tower` 與分頁標題判斷塔台；
   已寫好的收單快照（只有數字）不受影響。
@@ -782,8 +801,8 @@ todo:
    python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py _ct-workorders/                   # 整個目錄的 *.md（不含子目錄）
    ```
 
-   `<control-tower>` 是已安裝的 `control-tower` skill 目錄（例：Claude Code `~/.claude/skills/control-tower`、Codex `~/.codex/skills/control-tower`；
-   plugin 安裝則在 plugin 的 `skills/control-tower`）。exit `0` = 全部通過、`1` = 有問題、`2` = 用法錯誤或路徑不存在。
+   `<control-tower>` 是已安裝的 `control-tower` skill 目錄（例：Claude Code `~/.claude/skills/control-tower`、Codex `~/.codex/skills/control-tower`、
+   Antigravity CLI `~/.gemini/config/skills/control-tower`（v6.5.0+）；plugin 安裝則在 plugin 的 `skills/control-tower`）。exit `0` = 全部通過、`1` = 有問題、`2` = 用法錯誤或路徑不存在。
    檢查項目與輸出格式寫在腳本開頭的說明；環境裡有 PyYAML 時，腳本會再做一次完整解析。
    6.4.0 起另擋**重複的鍵**（同一層 mapping 出現兩次同一個鍵，例兩個頂層 `user_actions:`，或 `next_ids` 裡兩個 `user`）：
    重複鍵讓 BAT（js-yaml）整份讀不到，PyYAML 卻不報錯、靜默取後者，所以腳本自己偵測（`duplicate-key`），有沒有 PyYAML 都會擋。
@@ -840,14 +859,16 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
 | 下一個工單編號 | 最大工單編號 + 1 | `_tower-state.md` § 🔢 編號追蹤 |
 | BAT | `可派發` / `不可派發` / `shell env visibility mismatch` / `不可派發（Worker 分頁）`；環境有 `BAT_TOWER_TERMINAL_ID` 時一律取 `不可派發（Worker 分頁）`（v5.2.5+），不再看前三個值 | 前三個值的判定規則見 [auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件（mismatch 依該處規則仍可派發，標出是為了排查）；Worker 分頁依同檔 § BAT 內部終端路由 › 範圍權杖與分頁角色，只看 env，不另跑掃描 |
 | auto-session | 生效值與來源層（`session` / `project` / `global` / `defaults`） | [tower-config.md](tower-config.md) § 三層設定架構 |
-| 分頁標題 | `已設定` / `不支援（BAT 太舊）` / `略過（非 BAT）` | 何時取哪個值見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告（第 1 點呼叫條件、第 5 點 exit code），本節不複述 |
-| BAT 契約（v6.1.0+） | `v2` / `不支援（BAT 太舊）` / `未知（宣告失敗）` / `略過（非 BAT）` | 同一次宣告的結果；何時取哪個值見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點，本節不複述 |
+| 分頁標題 | `已設定` / `未設定（宣告失敗）` / `未設定（Worker 分頁）` / `略過（非 BAT）` | 何時取哪個值見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告（第 1 點呼叫條件、第 5 點 exit code），本節不複述 |
+| BAT 契約（v6.1.0+） | `v2` / `不支援（BAT 太舊）` / `未知（宣告失敗）` / `略過（非 BAT）`；Antigravity CLI 塔台（v6.5.0+）在值後面加「（選單：可用）」或「（選單：文字範本）」 | 同一次宣告的結果；何時取哪個值（含 agy 的選單能力）見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點，本節不複述 |
 | 立即待辦 | 待辦清單 | `_tower-state.md` § 🌅 起手式 › 立即待辦 |
 
 **塔台 session 名稱提示**（v5.9.0+，BAT `>= 0.7.1-pre.1`）：不是欄位，是面板最後加的一行提示。
 
 - 顯示條件（全部成立）：在 BAT 內；Startup Protocol 的 `--set-role tower` 那一步已處理（不論 exit code）；MCP `bat_whoami` 可用，
-  且回傳**有** `claudeSessionName` 鍵；值不以 ` · Tower` 結尾（含 `null`）。
+  且回傳**有** `claudeSessionName` 鍵；值不以 ` · Tower` 結尾（含 `null`）；不是 Antigravity CLI 塔台（v6.5.0+）。
+- Antigravity CLI 塔台不印這行：agy 分頁的 `claudeSessionName` 一律是 `null`，啟動時也不能命名，這不是使用者能修的
+  （agy 塔台怎麼被辨識見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人）。
 - 提示內容（一行，措辭可調）：`提示：用 BAT「以塔台開啟 Claude」開塔台，其他專案的塔台就能在跨 session 清單直接找到你`。
 - 不顯示、不報錯、不另查：鍵不存在（舊 BAT）、MCP 不可用或回錯誤、非 BAT。這與上方「不得為了填欄位去跑額外掃描」一致：
   `bat_whoami` 只在啟動時查這一次，不為它改跑其他查詢。
@@ -859,6 +880,9 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
 
 - **降級提示**：`BAT 契約` 是 `不支援（BAT 太舊）` 時印一行；文字只定義在 [auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點（含 BAT 最低版號），本節不複述。
 - **hooks 提示**：同一次宣告輸出 `hooks: none (<代號>)`（或 BAT 回報 plugin 過舊）時印一行；代號與文字對照只在同處，`hooks: ok …`、`hooks: n/a (codex)` 不印。
+  Antigravity CLI 塔台（v6.5.0+）的 `hooks:` 值與降級提示也在同處。
+- **agy 塔台的 yolo 警語**（v6.5.0+）：Antigravity CLI 塔台、BAT 不支援 agy 塔台、auto-session 生效值是 `yolo` 時印一行；判斷與文字只在
+  [auto-session.md](auto-session.md) § Antigravity CLI 塔台 › 通知保護，本節不複述。
 - **筆數提示**：`awaiting_user` 超過 20 筆、`user_actions` 超過 20 筆或 `reminders` 超過 10 筆時印一行
   `⚠️ 待辦清單筆數超過上限（<清單> <N> 筆，上限 <M>）：請先處理或移除過時項目`；不擋啟動（上限見上方 § 契約 v2 欄位）。
 
@@ -877,10 +901,11 @@ auto-session 生效值為 `yolo` 時，面板**下方**接 YOLO 警語區塊；�
   下一個工單編號：T####
   BAT：<可派發 | 不可派發 | shell env visibility mismatch | 不可派發（Worker 分頁）>
   auto-session：<yolo|ask|off|on>（來源：<session|project|global|defaults>）
-  分頁標題：<已設定 | 不支援（BAT 太舊）| 略過（非 BAT）>
-  BAT 契約：<v2 | 不支援（BAT 太舊）| 未知（宣告失敗）| 略過（非 BAT）>
+  分頁標題：<已設定 | 未設定（宣告失敗）| 未設定（Worker 分頁）| 略過（非 BAT）>
+  BAT 契約：<v2 | 不支援（BAT 太舊）| 未知（宣告失敗）| 略過（非 BAT）>[（選單：可用 | 選單：文字範本）]   ← 括號只在 Antigravity CLI 塔台
   [⚠️ <降級提示>]                                   ← 只在 BAT 契約為「不支援（BAT 太舊）」時
-  [<hooks 提示>]                                    ← 只在 hooks: none／plugin 過舊時
+  [<hooks 提示>]                                    ← 只在 hooks: none／plugin 過舊時（agy 塔台：值不是 BAT 的三種 agy 值時）
+  [⚠️ <agy 塔台的 yolo 警語>]                        ← 只在 agy 塔台、BAT 不支援、yolo 時
   [⚠️ 待辦清單筆數超過上限（…）]                     ← 只在超過上限時
   立即待辦：
     1. <取自 _tower-state.md § 起手式>
@@ -950,7 +975,7 @@ Layer 2（`~/.claude/control-tower-data/`）作為**跨專案持久化儲存層*
 5. 顯示：
 ```
 🔄 塔台狀態恢復完成
-   上次 Agent：Claude Code Opus 4
+   上次 Agent：<上次的 runtime，例 Claude Code／Codex／Antigravity CLI>
    當前 Agent：[本次 AI]
    進度表：已載入
    決策日誌：N 筆決策
