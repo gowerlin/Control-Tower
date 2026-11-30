@@ -173,8 +173,8 @@ const towerRows = [
 - **語法**：`/ct-help`、`/ct-help <問題>`（Codex：`$ct-help …`）
 - **參數**：可選的自由文字問題，例如「`ct-done` 跟 `ct-exec` 差在哪？」。
 - **在哪用**：任何 session。
-- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。
-- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0）
+- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。
+- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1）
 - **權威出處**：`ct-help/SKILL.md` § Command Families、§ User Guidance Patterns；6.1.0 起 § 與 BAT 協作（Working With BAT, v6.1.0+）
 - **相關**：[`*help`](#help)、[CT Guide](#control-tower-guide)
 
@@ -226,7 +226,7 @@ const towerRows = [
   | 選項 | 值 | 預設 | 說明 |
   |---|---|---|---|
   | `alignment-rounds` | `0`–`5` | `3` | 開單前最少問幾輪；`0` = 關閉強制提問 |
-  | `interactive-prompts` | `on`／`off` | `on` | 選項式提問；`off` 退回純文字提問。6.2.0 起範圍擴大到塔台暫停（斷點、合併前確認、Worker 提問升級、塔台自己的提問）：`on` 時先寫待決再開原生選單，選項 1～3 個時最後一定有「放棄（停下等新方向）」、4 個時在「其他」打「放棄」，沒有選項或超過 4 個選項的題目用文字；按 Esc 後該筆照留、下一則回覆提醒並重列，之後仍開選單。Codex 塔台與 BAT 契約不是 `v2` 的分頁自動改用文字；`off` 時需求對齊與暫停都用純文字（見[待辦分頁 › 暫停改開原生選單](/deep/features/bat-todo#menu)）。6.3.0 起多選題（`multi: true`）開可以複選的選單、不加放棄項（在「其他」打「放棄」），用文字提問時多一行「可複選：回 `U-n：A、C`」；同一則回覆既處理回答又要開選單時，確認行（每個回答一段，以「；」分隔）寫進選單第一題的題目開頭、以「剛才的回答：」起頭；確認行超過 4 筆或自由回答需要說明時，這一則不開選單（見[待辦分頁 › 多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)）。6.4.0 起開暫停選單前同一次寫入也寫 `menu_open`（給 BAT 的內部欄位；需求對齊的選單不寫）；選單被 Esc 關掉（你按的或 BAT 代按的）後，沒答的題不重開選單、下一則回覆在確認行之後提醒，新的待決只放新題，說「重問 U-n」才重開；同一則回覆有的題開選單、有的題用文字問（選項超過 4 個或自由回答）時，文字問的題寫進選單第一題的題目，超過 2 題或寫不下時這一則不開選單、全部用文字（見[待辦分頁 › 選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)）。v6.5.0+：Antigravity CLI 塔台只有開工輸出有 `agent-menu: ok` 才開 agy 的 `ask_question`（多選同樣用它、不加放棄項，在「其他」輸入「放棄」），沒有就用文字範本（見 [Antigravity CLI（agy）](/deep/features/antigravity)） |
+  | `interactive-prompts` | `on`／`off` | `on` | 選項式提問；`off` 退回純文字提問。6.2.0 起範圍擴大到塔台暫停（斷點、合併前確認、Worker 提問升級、塔台自己的提問）：`on` 時先寫待決再開原生選單，選項 1～3 個時最後一定有「放棄（停下等新方向）」、4 個時在「其他」打「放棄」，沒有選項或超過 4 個選項的題目用文字；按 Esc 後該筆照留、下一則回覆提醒並重列，之後仍開選單。Codex 塔台與 BAT 契約不是 `v2` 的分頁自動改用文字；`off` 時需求對齊與暫停都用純文字（見[待辦分頁 › 暫停改開原生選單](/deep/features/bat-todo#menu)）。6.3.0 起多選題（`multi: true`）開可以複選的選單、不加放棄項（在「其他」打「放棄」），用文字提問時多一行「可複選：回 `U-n：A、C`」；同一則回覆既處理回答又要開選單時，確認行（每個回答一段，以「；」分隔）寫進選單第一題的題目開頭、以「剛才的回答：」起頭；確認行超過 4 筆或自由回答需要說明時，這一則不開選單（見[待辦分頁 › 多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)）。6.4.0 起開暫停選單前的最後一次寫入也寫 `menu_open`（給 BAT 的內部欄位；需求對齊的選單不寫）；選單被 Esc 關掉（你按的或 BAT 代按的）後，沒答的題不重開選單、下一則回覆在確認行之後提醒，新的待決只放新題，說「重問 U-n」才重開；同一則回覆有的題開選單、有的題用文字問（選項超過 4 個或自由回答）時，文字問的題寫進選單第一題的題目，超過 2 題或寫不下時這一則不開選單、全部用文字（見[待辦分頁 › 選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)）。v6.5.0+：Antigravity CLI 塔台只有開工輸出有 `agent-menu: ok` 才開 agy 的 `ask_question`（多選同樣用它、不加放棄項，在「其他」輸入「放棄」），沒有就用文字範本（見 [Antigravity CLI（agy）](/deep/features/antigravity)）。v6.5.1+：建議分兩步寫——先寫待決並自檢，再另寫 `menu_open`，下一個動作就開選單（寫完 `menu_open` 不再自檢；沒照做不算違規）；選單開出來之前從待辦分頁送出的回答，BAT 0.8.2-pre.1 以上會先保留、等選單開出來再送（選用，見[待辦分頁 › `menu_open` 分兩步寫](/deep/features/bat-todo#menu-open-two-step)、[選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)） |
   | `experience-level` | `beginner`／`standard`／`expert` | `standard` | 提示詳細度與引導程度；`beginner` 啟用新手村教學 |
   | `verbose` | `on`／`off` | `on` | 派工摘要的詳細程度 |
   | `auto-session` | `on`／`ask`／`off`／`yolo` | `ask` | 派工後的行為：`on` 靜默開新分頁；`ask` 先問；`off` 只給文字提示；`yolo` 是 `on` 的超集，Worker 自動送出、塔台自主決定下一張。在 BAT 內，生效值也以 `--set-role tower --mode` 宣告給塔台分頁；v6.1.0+ 同一個宣告另帶 `--bat-contract 2`。v6.5.0+：BAT 工作區預設 agent 是 Antigravity CLI 時也能派 Worker（BAT 回傳有 `agentSessionId` 鍵才派；agy 自訂參數不放 `--settings`；yolo 不自動加 `--dangerously-skip-permissions`）；Antigravity CLI 塔台以 `--agent antigravity` 宣告；BAT 不支援 agy 塔台時不要設 `yolo`，啟動面板會印一行警語（見 [Antigravity CLI（agy）](/deep/features/antigravity)） |
@@ -480,12 +480,13 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - **多選（v6.3.0+）**：只有標成多選的題目（`multi: true`：塔台或 Worker 的提問、選項可以同時成立、至少 2 個選項；斷點一律單選）才收多個代號：`U-n：A、C`，分隔用 `、`、`,`、`，` 或空白，重複的去掉；混了別的字，或單選題回多個代號，都當自由回答。批次仍只用在放棄與略過，`U-1、U-3：A` 仍不支援。
 - **確認行（v6.3.0+）**：塔台在同一則回覆為每個回答各回一行確認；多個代號依該題選項的順序列出（推薦項在前），不依手打順序。同一則回覆要開新選單時，確認行寫在選單第一題的開頭（「剛才的回答：…」）；確認行超過 4 筆或自由回答需要說明時，這一則不開選單。
 - **選單開著時（v6.4.0+）**：選單開著時也可以在 BAT 待辦分頁送出這一行（BAT 0.8.1-pre.4 以上：BAT 先關掉選單再送出）；被關掉的選單裡沒答的題不重開，在待辦分頁或終端回答即可，要再用選單問就說「重問 U-n」；選單第一題的題目裡列出的文字問的題，照題目寫的回 `U-n：<代號>` 或 `U-n：<文字>`。
+- **選單開出來之前（v6.5.1+）**：選單還沒開出來時從待辦分頁送出的回答，BAT 0.8.2-pre.1 以上會先保留、等選單開出來再送（選用；條件是回答的 `U-n` 在 `menu_open.ids` 裡、塔台這一回合還在進行、`opened_at` 在 5 分鐘內）。較舊的 BAT 會變成排隊訊息，塔台照常當成回答（見[待辦分頁 › 選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)）。
 - **推薦項（v6.2.0+）**：塔台有推薦時，那個選項排第一、說明結尾有「（推薦）」；BAT 0.8.0-pre.4 起另顯示推薦標記並預設選取。v6.3.0+ 多選題可以有多個推薦項，都排在前面、都標「（推薦）」，BAT 預設勾選。
 - **回覆結尾重列**：有待決或待執行項目時，塔台每次回覆的最後一行固定是 `⏸ 待你決定：…；🙋 待你執行：…`；沒有項目的那半段不印，兩邊都空就整行不印。任何終端都有，不需要 BAT。v6.2.0+ 頻率照 `pending_reminder`（預設 `every`，見 [`*config`](#config)）。
 - **不寫清單**：`*config user_inbox off`（見 [`*config`](#config)），回覆結尾照樣重列。
-- **起始版本**：v6.1.0（放棄、略過、批次、推薦項：6.2.0；多選、放棄只當原因、確認行：6.3.0；選單開著時作答、被關掉的選單不重開：6.4.0）
+- **起始版本**：v6.1.0（放棄、略過、批次、推薦項：6.2.0；多選、放棄只當原因、確認行：6.3.0；選單開著時作答、被關掉的選單不重開：6.4.0；選單開出來之前的回答：6.5.1）
 - **權威出處**：`control-tower/references/memory-protocol.md` § 契約 v2 欄位；`control-tower/SKILL.md` § Output Style
-- **相關**：[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)、[放棄與略過](/deep/features/bat-todo#dismiss)、[暫停改開原生選單](/deep/features/bat-todo#menu)、[多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)、[選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)
+- **相關**：[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)、[放棄與略過](/deep/features/bat-todo#dismiss)、[暫停改開原生選單](/deep/features/bat-todo#menu)、[多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)、[選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)、[選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)
 
 ## 不要找：不存在或已刪除的指令 {#not-commands}
 
@@ -503,7 +504,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.5.0）、§ 14. 命令速查表（v6.5.0）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.5.1）、§ 14. 命令速查表（v6.5.1）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

@@ -685,25 +685,58 @@ CT 自己訂的預算是 400 KB（409,600 bytes），比 BAT 的上限低約 100
 
 ### 選單開著時待辦分頁作答（v6.4.0+）
 
-> 6.4.0 起屬正式版（6.4.0-pre.1 預覽時加入，pre.2 依實機驗收補上寫入位置與文字問的題，已在 BAT 0.8.1-pre.4 上實機驗證）。本小節是簡述與索引，
+> 6.4.0 起屬正式版（6.4.0-pre.1 預覽時加入，pre.2 依實機驗收補上寫入位置與文字問的題，已在 BAT 0.8.1-pre.4 上實機驗證）。6.5.1 起 `menu_open` 建議分兩步寫（下方〈為什麼 `menu_open` 分兩步寫〉）。本小節是簡述與索引，
 > 詳見 `preview-inbox-menu-handoff.md`（預覽期間寫的專章，保留作為參考）；確切欄位、寫入時機與處理以 CT `memory-protocol.md` § 契約 v2 欄位（唯一權威）為準，本小節不重抄。
 
 **一句話**：選單開著時在待辦分頁回答也算數：BAT 先關掉選單、再把你的回答送給塔台；被關掉的那幾題不會一直重開，你在待辦分頁或終端接著答就好。
 
 | 概念 | 簡述 | 詳見 `preview-inbox-menu-handoff.md` |
 |------|------|------|
-| `menu_open` | 塔台開原生選單前，在寫 `awaiting_user` 的同一次寫入加 `menu_open`（`ids`：選單裡的 `U-n`，依題目順序 1～4 筆；`opened_at`：`+08:00` 帶冒號）；只在選單裡有 `U-n` 時寫，需求對齊不寫 | § `menu_open`：為什麼由塔台寫出選單裡的題目 |
-| 寫在哪裡 | 緊接 `awaiting_user` 清單、和新增的題一次寫完；分幾次寫時最後寫、最先清；讀者不看鍵的位置 | § pre.2：為什麼 `menu_open` 要緊接 `awaiting_user` |
-| 每次寫入就清 | 只出現在開選單前那一次寫入，之後任何一次寫入（含開工、`*pause`）都不寫；塔台當掉或 compact 後下一次寫入就清掉 | § 為什麼「每次寫入就清」 |
+| `menu_open` | 塔台開原生選單前的最後一次寫入加 `menu_open`（6.5.1 起建議先寫 `awaiting_user` 並自檢，再另寫 `menu_open`，下一個動作就開選單；`ids`：選單裡的 `U-n`，依題目順序 1～4 筆；`opened_at`：`+08:00` 帶冒號）；只在選單裡有 `U-n` 時寫，需求對齊不寫 | § `menu_open`：為什麼由塔台寫出選單裡的題目 |
+| 寫在哪裡 | 緊接 `awaiting_user` 清單；6.5.1 起建議分兩步（先寫新增的題並自檢、再另寫 `menu_open`，寫完不再自檢；6.4.0 是和新增的題一次寫完）；分幾次寫時最後寫、最先清；讀者不看鍵的位置 | § pre.2：為什麼 `menu_open` 要緊接 `awaiting_user`；兩步寫法見下方〈為什麼 `menu_open` 分兩步寫〉 |
+| 每次寫入就清 | 只出現在開選單前的最後一次寫入，之後任何一次寫入（含開工、`*pause`）都不寫；塔台當掉或 compact 後下一次寫入就清掉 | § 為什麼「每次寫入就清」 |
 | 被關掉的選單 | 不論你按 Esc 還是 BAT 代按：每一題照留、不重開選單，確認行之後提醒一次；新的待決只放新題；說「重問 U-n」才重開 | § 被關掉的選單：為什麼不重開 |
 | 選單題與文字題 | 同一則回覆有的題開選單、有的題要用文字問時，文字問的題寫進選單第一題的題目；超過 2 題或寫不下時這一則不開選單；`ids` 只列開進選單的題 | § pre.2：為什麼文字範本的題要寫進題目 |
-| 〈競態〉 | BAT 可能代按 Esc 再送回答，塔台當成你按的 Esc；權限與輸入對話框、Worker 通知照舊由 BAT 保留；晚到的同一筆照「編號不存在或已結」 | § 〈競態〉為什麼要改寫 |
+| 〈競態〉 | BAT 可能代按 Esc 再送回答，塔台當成你按的 Esc；權限與輸入對話框、Worker 通知照舊由 BAT 保留；晚到的同一筆照「編號不存在或已結」；選單開出來之前送出的回答，BAT 0.8.2-pre.1 以上在條件內先保留、等選單開出來再送（6.5.1 寫明） | § 〈競態〉為什麼要改寫；條件見下方〈為什麼 `menu_open` 分兩步寫〉 |
 | 能力旗標 | 狀態檔每次寫 `inbox_features: ["recommended", "dismiss", "multi", "menu"]`；沒有 `menu` 時 BAT 不理會 `menu_open`；契約仍是 2 | § 為什麼還是契約 2：能力旗標 `menu` |
 | 新舊版本搭配 | 選單交接要 BAT ≥ 0.8.1-pre.4；舊 BAT 不理會 `menu_open`，在終端的選單作答；新 BAT 搭 6.3.x 塔台時沒答的題可能被重開（見下方 § 版本對照表） | § 新舊版本搭配 |
 | 驗了什麼 | 代按 Esc 與 `opened_at`、只在開選單前寫並在下一次寫入清掉、被關選單不重開與「重問 U-n」、需求對齊不寫、舊 BAT 與 CT 6.3.0 的搭配、文字問的題寫進題目、每一份中間存檔都通過自檢都實機驗過；Codex 塔台等 7 項仍未驗 | § 已知未驗 |
 
 6.4.0 起寫入後自檢另擋重複的鍵（`duplicate-key`；BAT 讀到重複的鍵會整份讀不到狀態檔），見 `three-layer-arch.md` § Tower State（`_tower-state.md`）。
 使用者端怎麼操作，指向 `ct-help` § 與 BAT 協作（Working With BAT, v6.1.0+）。
+
+#### 為什麼 `menu_open` 分兩步寫（v6.5.1+）
+
+> 6.5.1（正式版 PATCH）起的**建議**寫法。確切步驟、自檢的例外與 BAT 的條件以 CT `memory-protocol.md` § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open` 第 1 點與〈暫停的提問方式〉〈競態〉為準，本小節只講為什麼。
+
+**先看會出什麼事。** `menu_open` 是塔台寫給 BAT 的一張便條：「我要開選單了，裡面是這幾題」。BAT 看到便條，才會把待辦分頁的回答交給選單。
+問題在「寫好便條」和「選單真的開出來」之間有一段空窗。實際發生過：塔台寫完 `menu_open` 後又跑了兩次 frontmatter 自檢，19 秒後才開選單；
+使用者在這段時間從待辦分頁按了回答，BAT 還沒看到選單，就照一般情況把回答寫進終端，結果變成排隊訊息，選單開出來後使用者還得再選一次。
+
+**兩步寫法怎麼縮短空窗。** 把會花時間的事都排到便條之前：
+
+1. 先寫待決（`awaiting_user`，有工單時連工單的 `waiting_user`），寫完就自檢。
+2. 再用另一個 Edit 只加 `menu_open`。
+3. 下一個動作就是開選單，中間不讀檔、不跑指令、不自檢。
+
+這樣空窗只剩模型產生選單呼叫的那幾秒。空窗變短了，但不會變成 0，所以 BAT 那邊也要有對策（下一段）。
+第 2 步之後不自檢看起來像偷懶，其實不會出事：`menu_open` 撐不過下一次寫入，選單回來後那次寫入會把它清掉，那次照常自檢；就算第 2 步寫壞了，BAT 也只會當成沒有 `menu_open`，把回答留到選單關閉，不會亂按 Esc。
+
+**和 6.4.0 的「一個 Edit 寫完」有什麼不同。** 6.4.0 要求新增的題和 `menu_open` 一起寫，是為了避免 `menu_open` 指到還不存在的題（那種中間狀態不合法）。
+兩步寫法先寫題、後寫 `menu_open`，每一份存檔一樣合法，「分幾個 Edit 時 `menu_open` 最後寫、最先清」那條規則照樣成立。改變的只有自檢的位置：從便條之後移到便條之前。
+
+**BAT 0.8.2-pre.1 會幫忙接住空窗裡的回答，但有條件。** 以下都成立時，BAT 先把回答留著，等選單開出來再代按 Esc、送出：
+
+| 條件 | 為什麼要有這個條件 |
+|------|------|
+| 回答的是 `menu_open.ids` 裡的 `U-n` | 便條上寫的題才知道會出現在選單裡；`A-n`、便條沒列的題、便條本身有問題時照舊直接送出 |
+| 塔台這一回合還在進行 | 回合結束都沒開選單，就不會有選單了，留著只會卡住回答；回合中 60 秒完全沒輸出也當成結束 |
+| `opened_at` 在 5 分鐘內 | 太舊的便條多半是殘留；超過就照常送出，之後才開的選單 BAT 判定為過期、不代按 Esc |
+
+Claude Code 與 Antigravity CLI 塔台都適用（BAT 對 agy 用 OSC 的 working／idle 判斷回合），塔台不用多做設定。條件不成立、或 BAT 比 0.8.2-pre.1 舊時，回答照舊變成排隊訊息；
+塔台收到時當成一般回答處理，使用者已在選單裡答過同一筆就照「晚到的那一行」處理，沒答到的題不重開。
+
+**為什麼只是建議。** 沒照這個順序寫也不會壞事：最糟就是回到 6.5.0 的情況，回答變成排隊訊息，使用者多選一次；新版 BAT 在條件內還會接住。所以 CT 把它寫成建議，不當成違規。
 
 ### Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+）
 
@@ -804,6 +837,7 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.5.0-pre.1（預覽，未發布；與穩定版 6.4.0 並行） | Antigravity CLI（`agy`）當 Worker：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`）；session id 先判定 runtime、收單補記先讀 `agentSessionId`；Workflow 授權工單派 `--agent claude-cli`。見 `preview-antigravity-worker.md` | 支援 agy 的 BAT 版本（以 `agentSessionId` 鍵判斷；具體版號在 BAT 發佈後補上）；`--agent claude-cli` 所有支援 `--skill` 派工的 BAT 都接受 | 沒有 `agentSessionId` 鍵 = 舊 BAT：塔台不派 agy Worker；收單補記照舊讀 `claudeSessionId`；Claude Code、Codex Worker 不受影響 |
 | v6.5.0-pre.2（預覽，未發布；與穩定版 6.4.0 並行） | Antigravity CLI（`agy`）當塔台：`--set-role … --agent antigravity`（exit code 不當支援信號）、agy 的三種 `hooks:` 值、能力行 `agent-menu: ok` 才開 `ask_question`、`A1: User Skipped` 視同 Esc 並結束回合、多選題用文字範本；塔台 session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2，Claude Code 塔台不變、Codex 塔台只有 session id 改寫自己的 `CODEX_THREAD_ID`。見 `preview-antigravity-worker.md` | 支援 agy 塔台的 BAT 版本（等待偵測與 `hooks:` 值隨 agy Worker 的版本；`agent-menu: ok` 在更新的版本；具體版號在 BAT 發佈後補上） | 沒有能力行：agy 塔台暫停一律用文字範本；BAT 不支援 agy 塔台：不要在 yolo 下用 agy 當塔台（面板印警語）；Claude Code、Codex 塔台不受影響 |
 | v6.5.0（正式版 MINOR，取代 6.4.0；6.5.0-pre.1～pre.2 預覽起） | Antigravity CLI（`agy`）當 Worker 與塔台：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`，派工摘要寫明 BAT 只信任這次的工作目錄）；agy 塔台以 `--agent antigravity` 宣告、能力行 `agent-menu: ok` 才開 `ask_question`（多選題也開）、`A1: User Skipped` 視同 Esc；`hooks:` 與 `agentSessionId` 只在開工回合判讀；session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2；已在 BAT 0.8.1-pre.7、agy 1.5.20 上實機驗證，面板派工在 BAT 0.8.1-pre.8 重跑 | agy Worker 與 agy 塔台：BAT ≥ 0.8.1-pre.7；面板「▶ 執行」一鍵派 agy Worker、面板開的 Worker 分頁與塔台派工一致（綁定唯一塔台或受限 Worker）：BAT 0.8.1-pre.8；選單交接仍 BAT ≥ 0.8.1-pre.4；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 沒有 `agentSessionId` 鍵＝不支援 agy：塔台不派 agy Worker；不要在 yolo 下用 agy 當塔台（面板印警語）；舊 BAT（例 0.8.1-pre.6）搭 agy 塔台：印一行、改用文字範本（實機驗過）；Claude Code、Codex 不受影響；見上方 § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+） |
+| v6.5.1（正式版 PATCH，取代 6.5.0） | BAT 介面與契約 v2 欄位同 v6.5.0；`menu_open` 建議分兩步寫（先寫 `awaiting_user` 並自檢，再另寫 `menu_open`，下一個動作就開選單；寫完 `menu_open` 不再自檢；沒照做不算違規）；〈競態〉寫明選單開出來之前送出的回答 | 無新門檻（契約 v2 仍 BAT ≥ 0.8.0-pre.3、選單交接仍 ≥ 0.8.1-pre.4、agy 仍 ≥ 0.8.1-pre.7）；選單開出來之前的回答：BAT ≥ 0.8.2-pre.1（選用） | 舊 BAT 或條件不成立時，選單開出來之前送出的回答變成排隊訊息，塔台照常當成回答；見上方 § 選單開著時待辦分頁作答（v6.4.0+）〈為什麼 `menu_open` 分兩步寫〉 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

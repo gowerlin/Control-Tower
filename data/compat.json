@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.5.0",
+  "ctVersion": "6.5.1",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -242,6 +242,13 @@
       "bat": ">= 0.8.1-pre.8",
       "note": "MINOR。從面板「▶ 執行」一鍵派 agy Worker 也要 BAT 0.8.1-pre.8：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問，在那之前請讓塔台派工（helper 派工在 0.8.1-pre.7 已驗證）。受限 Worker 的環境變數看起來和塔台分頁一樣，寫入類的 helper 都被拒（Forbidden）；CT 只看環境變數、行為不變（bat_whoami 的 restricted 只當診斷）。宣告被拒時面板 分頁標題 顯示「未設定（宣告失敗）」，在 Worker 分頁或受限 Worker 分頁開塔台時顯示「未設定（Worker 分頁）」；「不支援（BAT 太舊）」只留在 BAT 契約 欄。",
       "source": "CHANGELOG.md [6.5.0]；auto-session.md § 範圍權杖與分頁角色（第 3～5 點）、§ 塔台分頁角色宣告（第 5、6 點）；memory-protocol.md § 塔台狀態面板"
+    },
+    {
+      "feature": "menu_open 的建議寫入順序改成兩步（先寫 awaiting_user 並自檢，再另寫 menu_open，下一個動作就開選單；沒照做不算違規）；選單開出來之前從待辦分頁送出的回答，BAT 在條件內先保留、等選單開出來再送",
+      "ct": "v6.5.1",
+      "bat": ">= 0.8.1-pre.4",
+      "note": "PATCH，最低版本不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。BAT 0.8.2-pre.1（預覽版，選用）：選單開出來之前從待辦分頁送出的回答會先保留，等選單開出來再送（回答的是 menu_open.ids 裡的 U-n、塔台這一回合還在進行、opened_at 在 5 分鐘內；Claude Code 與 agy 塔台都適用）。較舊的 BAT 照舊運作：回答變成排隊訊息，塔台當一般回答處理。兩步寫法是 CT 這一側的改動，舊塔台的一次寫完 BAT 也讀得懂。",
+      "source": "CHANGELOG.md [6.5.1]；memory-protocol.md § 契約 v2 欄位〈誰寫、誰清〉（menu_open 第 1 點）、〈暫停的提問方式〉〈競態〉；yolo-mode.md；ct-help/SKILL.md〈與 BAT 協作〉"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

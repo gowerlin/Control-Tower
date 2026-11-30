@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.5.0 -->
+<!-- ct-help-version: 6.5.1 -->
 
 # ct-help
 
@@ -206,7 +206,8 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   line at startup and keeps working. The recommended marker and the drop controls need BAT 0.8.0-pre.4 or later and CT 6.2.0 or later.
   Multi-choice ticks need BAT 0.8.0-pre.8 or later and CT 6.3.0 or later; "drop words are only a reason" is CT 6.3.0 or later.
   Answering in the inbox tab while a menu is open, with the menu's other questions not reopened, needs CT 6.4.0 or later and BAT
-  0.8.1-pre.4 or later.
+  0.8.1-pre.4 or later. BAT 0.8.2-pre.1 (optional): an inbox answer sent in the seconds before the Tower's menu appears is held until
+  the menu opens, then sent (CT 6.5.1 documents it); with an older BAT that answer arrives as a queued message and still counts as your answer.
 
 ## Claude Code Workflow (v5.11.0+)
 

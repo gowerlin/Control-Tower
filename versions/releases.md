@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.1），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.5.0**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 70 版（v2.1.1 ～ v5.14.4）請看[演進史](./evolution)。
+目前版本 **v6.5.1**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 71 版（v2.1.1 ～ v5.15.0）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0。
 
@@ -16,6 +16,69 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.0），�
 :::
 
 ::: v-pre
+
+## 6.5.1 <small>2026-11-30</small> {#v6-5-1}
+
+
+> **收窄「寫好 `menu_open` 到選單開出來」的空窗。** 塔台暫停開原生選單前，會在 `_tower-state.md` 寫 `menu_open`，讓 BAT 知道待辦分頁的回答屬於這個選單。
+> 如果寫完 `menu_open` 之後又跑了自檢等工具呼叫，選單要等十幾秒才開出來；使用者在這段時間從待辦分頁送出回答，BAT 還沒看到選單，回答就變成排隊訊息，使用者得在選單裡再選一次。
+> 本版把寫入順序改成**建議**的兩步：先寫 `awaiting_user` 並自檢，再用另一個 Edit 加 `menu_open`，下一個動作就開選單。沒照這個順序寫不算違規。
+> 另外寫明 BAT 0.8.2-pre.1（預覽版）起，選單開出來之前送出的回答在哪些條件下會先保留、等選單開出來再送。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`menu_open` 的格式與意思不變；沒有新設定鍵或命令。
+> **需要的 BAT**：最低版本不變（契約 v2 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，agy Worker 與 agy 塔台仍是 `0.8.1-pre.7`）。
+> 選單開出來之前的回答要保留，需要 BAT `0.8.2-pre.1`（預覽版），屬選用；較舊的 BAT 照舊運作。
+> **plugin**：6.5.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.1），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.5.1`（Latest）；6.5.0 成為上一個穩定版，Release `ct-v6.5.0` 仍可下載。
+> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6（只改版號註解）。
+
+### 升級說明
+
+**從 `6.5.0` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單與 `_tower-state.md` 照常，`ct_version` 在下一次寫入時自動變成 `"6.5.1"`。
+
+- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`memory-protocol.md`、`yolo-mode.md`、`SKILL.md`）與 `ct-help`；其餘 6 個只改版號。
+- 有裝 agy 端的人，三端（Claude Code、Codex、agy）各換一次。
+- 新規則從換版後新開的 session 起生效；已開著的塔台仍照 6.5.0 寫法，兩種寫法 BAT 都讀得懂。
+- 不用升級 BAT 也能用：BAT 比 `0.8.2-pre.1` 舊時，選單開出來之前送出的回答照舊變成排隊訊息，塔台收到時當成一般回答處理。
+- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.1（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
+
+### Changed
+
+- **`menu_open` 的建議寫入順序**（`memory-protocol.md` § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open` 第 1 點，定位是建議）：
+  1. 寫 `awaiting_user`（有工單時同時寫該工單的 `waiting_user`），然後對寫過的檔跑 `check-frontmatter.py`
+  2. 用另一個 Edit 在 `awaiting_user` 正後方加 `menu_open`
+  3. 下一個動作就是開原生選單，中間不跑任何工具呼叫；自檢、讀檔、指令都排在第 2 步之前
+  - 第 2 步之後不跑自檢；選單回來後清掉 `menu_open` 的那次寫入照常自檢，commit 前的自檢也照舊（§ YAML frontmatter 字串寫法與寫入後自檢、`SKILL.md` 啟動第 8 點各補一句例外）
+  - 取代 6.4.0 的「新增的 `U-n` 和 `menu_open` 用一個 Edit 寫完」。「寫在 `awaiting_user` 正後方」與「分幾個 Edit 時 `menu_open` 最後寫、最先清」不變；兩步寫法本來就符合這條
+  - 「同一次寫入」的說法改成「開選單前的最後一次寫入」，意思不變：`menu_open` 只出現在開選單前那次寫入的結果裡，之後任何一次寫入都不寫
+  - 理由：寫 `menu_open` 和開選單之間只要有工具呼叫，空窗就會拉長（實例 19 秒）；模型產生選單呼叫本身也要幾秒，所以空窗會縮短，但不會完全消失
+  - 〈暫停的提問方式〉第 1 點、`SKILL.md` 的暫停摘要、`yolo-mode.md` 的斷點說明同步改成兩步寫法
+- **〈競態〉補上選單開出來之前送出的回答**：BAT 0.8.2-pre.1 起，以下條件都成立時，BAT 先保留回答，等選單開出來再代按 Esc、送出：
+  1. 回答的是 `U-n`，而且題號在 `menu_open.ids` 裡（`A-n`、不在 `ids` 裡的 `U-n`、`menu_open` 有任何一筆無效時，照舊直接送出）
+  2. 塔台這一回合還在進行（回合結束都沒開選單時照常送出；回合中 60 秒完全沒有輸出也當成回合結束）
+  3. `opened_at` 在 5 分鐘內（超過就照常送出；之後選單才開時 BAT 判定為過期，不代按 Esc）
+  - Claude Code 與 Antigravity CLI 塔台都適用，塔台不需要做任何 agy 專屬設定
+  - 條件不成立或 BAT 較舊時，回答直接寫進終端、變成排隊訊息；塔台當成一般回答處理，使用者已在選單裡答過同一筆時照「晚到的那一行」處理，沒答到的題不重開
+- ct-help 的 BAT 版本說明加一句：BAT 0.8.2-pre.1 會保留選單開出來之前送出的回答（選用）
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.1 列）、`methodology-adapters.md` 版本歷史（加 6.5.1 列，契約不變）、
+  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.5.1（`adapter_version` 仍 0.2.6）
+- 安裝指南：新增 § 2.75 本版變更；§ 1、§ 4.1、§ 4.3 版號；`menu_open` 寫入順序相關的速查與欄位說明改成兩步寫法
+
+### Unchanged
+
+- **BAT ↔ CT 契約 v2**：`bat_contract` 仍是 `2`、`summary_version` 不升、欄位與型別、回答格式、開工宣告與 `--set-role` 不變
+- `inbox_features` 的值（`["recommended", "dismiss", "multi", "menu"]`）；`menu_open` 的格式（`ids` 1～4 筆、`opened_at` 帶冒號時區）、位置與意思
+- BAT 最低版本：契約 v2 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、複選畫面 `0.8.0-pre.8`、推薦標記與放棄控制項 `0.8.0-pre.4`、agy Worker 與 agy 塔台 `0.8.1-pre.7`、面板「▶ 執行」派 agy Worker `0.8.1-pre.8`；契約 v2 以外的功能 `>= 0.7.0-pre.7`
+- `check-frontmatter.py` 的檢查項目與 exit code；設定鍵與預設值、狀態值、命令、派工命令
+- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
+- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；三端安裝位置；plugin 規則
+- 歷史段落（本檔 `[6.5.0]` 以前的段落、版號表舊列、安裝指南 § 2.74 以前的章節）與「v6.5.0+」等引入標記不改
+
+### Known unverified（已知未驗）
+
+`[6.5.0]` 的 9 項不變。本版另有：
+
+- 建議的兩步寫入在真實塔台 session 的實際行為：規則依實際發生過的空窗寫成，換上 6.5.1 後尚未觀察塔台是否照這個順序寫、空窗縮短多少
+- BAT 0.8.2-pre.1 保留選單開出來之前的回答：CT 端沒有實機驗過，條件照 BAT 的說明寫進〈競態〉；BAT 端怎麼判斷以 BAT 文件為準
 
 ## 6.5.0 <small>2026-11-30</small> {#v6-5-0}
 
@@ -462,7 +525,7 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.0），�
 - **自檢**：`check-frontmatter.py` 另檢查 `recommended`（字串、對得到同一筆的選項代號、自由回答時不應有）與 `inbox_features`（字串清單；不認得的值不報錯）
 - **`ct-help`〈與 BAT 協作〉**：推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`
 
-完整的條文改動逐項列在下方 `[6.2.0-pre.1]`、`[6.2.0-pre.2]`。
+完整的條文改動逐項列在 CHANGELOG 的 `[6.2.0-pre.1]`、`[6.2.0-pre.2]`（預發行版的段落不在本頁）。
 
 ### Changed
 
@@ -847,49 +910,12 @@ RC 期間沒有新驗證到的項目；下列 41 項與 `[6.0.0-rc.1]` 相同，
 40. 關掉 `Artifact`（`enableArtifact: false`）之後有沒有移出清單，只能在互動 session 用 `/context` 或下一次 `*insights tools` 確認（`claude -p` 的清單沒有 `Artifact`），還沒有實際套用確認過
 41. 使用者層／專案層 agent 定義的移除手段（刪除 agent 定義檔）照寫但未驗證
 
-## 5.15.0 <small>2026-11-01</small> {#v5-15-0}
-
-
-> **MINOR：yolo 模式下 Worker 一次問多題時，塔台只會被叫醒一次；同一批題目的重複通知不再重複提醒你。**
-> 原本 Worker 一次問 3 題，塔台會收到 3 則 `T#### 提問`，每則都重新讀工單、查題目、判斷一次；需要你決定的題目還會重複跳出暫停提醒。實測每多一則約多花 10 萬等效 token，一批 3 題約有一半以上是重複處理。
-> 另外一併修正兩個原本就有的問題：一次問多題時先問的題可能還沒等到答覆就過期；兩則通知黏在一起時塔台誤判為非預期回報而暫停。
-> 沒有新命令、新設定、新欄位；BAT 最低版本、CT 派工命令、exit code 不變。Worker（`ct-exec`）與塔台（`control-tower`）都更新才完全生效（見安裝指南 § 2.61）。
-
-### Changed
-
-- **一次問多題時塔台只會被叫醒一次**：Worker 前面幾題只登記題目、在塔台分頁顯示提示，不讓塔台開始新的一輪；最後一題送出時才叫醒塔台，塔台一次就看到整批題目。有題目送不上 BAT 時，Worker 照舊在工單標記、commit，仍只叫醒塔台一次。規則在 `yolo-mode.md` § Worker 向塔台提問 › § Worker 端 3-A 第 1、2 步（前 N-1 題 `--ask --no-pty-write`、第 N 題 `--ask --submit`；`--submit` 與 `--no-pty-write` 互斥）
-- **重複通知不再重複提醒你**：塔台收到同一批的重複通知（例如舊版 Worker 送來的）時，只查一次 BAT 題目列表、一次工單的題號與標記，沒有新題就回一行結束；已經請你決定、還在等你回答的題，之後的通知不會再跳 `⏸ YOLO PAUSED`。等待狀態記在 `_tower-state.md` 的 YOLO 歷程，塔台 context 被壓縮後也判斷得出來（同節 § 塔台端 第 1、2 點）
-- 最後一題送不上 BAT 時，Worker 加標記、commit、改送一般通知這三件事要緊接著做，中間不做其他事：前面幾題已在 BAT 等答覆，塔台卻還沒被叫醒，拖久了會過期（同節第 2 步 d）
-- 同節的說明改寫成逐步推演，並寫明兩個邊界：最後一題預填後送 Enter 失敗、Worker 在最後一題送出前當掉（都是原本就有的情況）
-- `ct-exec/SKILL.md` § Questions For Tower、§ BAT Notify And Fallback 與 `control-tower/SKILL.md` 的摘要同步；權威仍是 `yolo-mode.md`
-- 安裝指南：§ 1 加一列；新增 § 2.61
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表；安裝指南 § 1、§ 4.1 版號範例與發行物檔名同步（`OLD=5.14.4`、`VER=5.15.0`）
-
-### Fixed
-
-- **一次問多題時，先問的題可能還沒等到答覆就過期**（原本就有的問題，這版一併修正）：BAT 為每一題各自計 120 秒的等待租約，等其中一題不會替其他題續約。原本的規格只寫「兩次等待的間隔不超過 120 秒」，沒說多題時怎麼讓每一題都被等到；一題一題輪流、每次等 45 秒，4 題以上（或呼叫之間的延遲較長）時先問的題就會過期，Worker 只能走備援。現在每次等待的逾時依還在等的題數縮短（`min(45, floor(90 / K))` 秒），能同時等就同時等（最多 8 個），每一題從送出起 120 秒內都會被等到（`yolo-mode.md` § Worker 端 3-A 第 3 步、§ BAT 通道 › 限制）
-- **兩則通知黏在一起時，塔台誤判為非預期回報而暫停**（原本就有的問題，這版一併修正）：Worker 的通知是在塔台輸入框預填字串再按 Enter；Enter 沒送出時字串會留在輸入框，BAT 無法可靠清掉，下一則會直接接在後面，原本要求整個字串只有一則，於是跳出 `⏸ YOLO PAUSED — 斷點 A 觸發`。現在塔台看字串結尾最後一則 `<工單 ID> <關鍵字>`，前面只能是其他完整的通知；原本合法的字串仍合法，其他原本會暫停的仍會暫停。有幾題一律以 BAT 題目列表與工單標記為準，不看通知字串（`yolo-mode.md` § 斷點 A）
-
-### Notes
-
-- 前幾題用的 `--ask --no-pty-write` 只做 UI 通知、不寫塔台 PTY：BAT 已確認這是支援的組合，BAT `>= 0.7.2-pre.4` 起列為正式契約（`>= 0.7.0-pre.7` 起就是這個行為），最低版本同 `--ask`；BAT 的介面文件與守門測試從這一版起涵蓋它。最後一題送不上時 BAT `>= 0.7.2-pre.4` 另印一行 `ask: NOTIFY_STEP`，可選用、不得依賴。規格一併註明兩點：它和 `--submit` 一起帶會直接失敗（exit `1`、`ask: USAGE`，題目不登記）；`notified: yes` 只代表 BAT 收下了通知，不代表畫面上真的跳出提示（`yolo-mode.md` § BAT 通道）
-- 只更新塔台時，舊版 Worker 仍每題叫醒塔台一次，由塔台端的最少檢查兜底；只更新 Worker 時，塔台只收到一則，照舊處理（同節 § BAT / Worker 版本相容）
-- 塔台端的最少檢查與等待條目要在安裝新版塔台之後才有實機紀錄；本版只在 BAT 上手動驗證過 Worker 的送出順序
-
-### Unchanged
-
-- 一次只問一題、題目內容與格式、`tower_question`、`worker_question_timeout`、3-B 工單檔等待、晚退回（第 6 步）、備援不變
-- BAT 最低版本（`>= 0.7.0-pre.7`）、BAT 介面、CT 派工命令、exit code、設定、工單欄位、狀態值不變；斷點 A 的關鍵字與工單 ID 格式不變（只改成看字串結尾）
-- 非 yolo 的 Worker／塔台行為不變
-- zip 手動安裝流程、發行物版面（全量 zip、8 個單一 skill zip、Guide zip）、plugin 名稱與內容組成不變
-- 歷史段落（本檔舊段落、版號表舊列、安裝指南舊章節）不改
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 80 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 81 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 70 版與九個世代
+- [演進史](./evolution)：更早的 71 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

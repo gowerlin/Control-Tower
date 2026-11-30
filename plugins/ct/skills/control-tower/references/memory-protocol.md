@@ -31,7 +31,7 @@
 | `ct_version` | v2 必填 | 字串 | 寫入時的 CT 版號 |
 | `inbox_features` | 選填；CT 6.2.0 起每次寫 | 字串陣列，目前 `["recommended", "dismiss", "multi", "menu"]`（CT 6.4.0 起；6.3.x 是 `["recommended", "dismiss", "multi"]`，6.2.x 是 `["recommended", "dismiss"]`） | 待辦清單的能力旗標（不是契約版本） |
 | `awaiting_user` | 選填 | 陣列 | 待你決定 |
-| `menu_open` | 選填（v6.4.0+）；只出現在開原生選單前的那一次寫入 | 物件 `{ ids, opened_at }` | 塔台此刻開著的原生選單裡有哪些 `awaiting_user` 項目；其他每次寫入都不寫這個鍵。寫在 `awaiting_user` 正後方（6.4.0 起；位置只是給塔台寫入用的，讀者不依賴） |
+| `menu_open` | 選填（v6.4.0+）；只出現在開原生選單前的最後一次寫入 | 物件 `{ ids, opened_at }` | 塔台此刻開著的原生選單裡有哪些 `awaiting_user` 項目；其他每次寫入都不寫這個鍵。寫在 `awaiting_user` 正後方（6.4.0 起；位置只是給塔台寫入用的，讀者不依賴） |
 | `user_actions` | 選填 | 陣列 | 待你執行 |
 | `reminders` | 選填 | 陣列 | 到期提醒 |
 | `next_ids.user`／`next_ids.action` | 選填 | 字串 `"U-n"`／`"A-n"` | `next_ids` 裡的兩個鍵：下一個待決／待執行編號 |
@@ -71,10 +71,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.5.0"
+ct_version: "6.5.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.5.0）"
+session: "2026-10-25 17:48 塔台 session（CT v6.5.1）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -96,7 +96,7 @@ todo:
 - 塔台**每次寫入** `_tower-state.md` 都同步更新摘要（至少刷新 `updated_at`，其餘欄位有變就改）：啟動、派工、收單、決策、
   `*rescan`、收工（Session 結束前）、`*pause`／`*resume`，以及下方 § 自動更新時機 列的每一項。v6.1.0+ 每次寫入也寫 `bat_contract: 2` 與
   `ct_version`，v6.2.0+ 另寫 `inbox_features`（v6.3.0+ 的值含 `multi`，v6.4.0+ 再含 `menu`；下方 § 契約 v2 欄位）。
-  v6.4.0+：`menu_open` **只**出現在開原生選單前的那一次寫入；其他每一次寫入（含啟動、`*pause`、處理回答）都**不寫**這個鍵，
+  v6.4.0+：`menu_open` **只**出現在開原生選單前的最後一次寫入；其他每一次寫入（含啟動、`*pause`、處理回答）都**不寫**這個鍵，
   上一次留下的就此清掉，不必另有清除步驟（下方 § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open`）。
 - **Fast Path 恢復**：摘要只供外部顯示，塔台恢復狀態**以本文為準**。摘要與本文不一致（例：`next_ids` 不等於 § 🔢 編號追蹤 的最大編號 + 1、
   `todo` 過時）時以本文為準，並在這次寫入時依本文重寫摘要。
@@ -210,6 +210,8 @@ todo:
 > 同一則回覆混用選單與文字範本時，文字範本的題寫進第一題題目（〈暫停的提問方式〉第 5 點）；提醒接在確認行之後（第 7 點）。只改鍵的建議位置，資料格式與語意沒有改。
 > v6.5.0 加入（6.5.0-pre.2 預覽時加入，6.5.0 納入正式版）：**Antigravity CLI 塔台**——原生選單 `ask_question` 只在開工宣告有 `  agent-menu: ok` 時開、agy 的略過結果（`A1: User Skipped`）視同 Esc 並結束回合、
 > 多選題有能力行時用 `ask_question` 的多選、沒有時用文字範本（6.5.0 依實機驗收放寬；6.5.0-pre.2 一律用文字範本）（〈暫停的提問方式〉第 1、7、8 點與〈改用文字範本的安全條件〉）。Antigravity CLI 塔台寫同一組欄位與值；`bat_contract` 維持 `2`、`summary_version` 不升、`inbox_features` 不變。
+> v6.5.1 釐清（PATCH）：`menu_open` 的**建議**寫入順序改成兩步（Edit ① `awaiting_user`＋自檢 → Edit ② `menu_open` → 下一個動作就開選單；Edit ② 之後不自檢）（〈誰寫、誰清〉的 `menu_open` 第 1 點、〈暫停的提問方式〉第 1 點）；
+> 〈競態〉補上選單開出來之前送出的回答（BAT `>= 0.8.2-pre.1` 的保留條件）。`menu_open` 的形狀與語意、`inbox_features`、`bat_contract` 都不變。
 
 **用途**：塔台需要使用者決定或執行的事寫進 frontmatter，Better Agent Terminal（BAT）的「待辦」分頁唯讀顯示，
 使用者不必在終端往回捲找塔台的提問。塔台開工時也向 BAT 宣告契約版本（[auto-session.md](auto-session.md) § 塔台分頁角色宣告），
@@ -220,11 +222,11 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.5.0"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.5.1"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.4.0 起寫 `["recommended", "dismiss", "multi", "menu"]`（6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉） |
 | `awaiting_user` | 陣列，≤ 20 筆 | 待你決定；沒有項目時不寫這個鍵 |
-| `menu_open` | 物件，選填（v6.4.0+） | 塔台此刻開著的原生選單（Claude Code `AskUserQuestion`；v6.5.0+ Antigravity CLI 塔台的 `ask_question`）裡有哪些 `awaiting_user` 項目。**沒有這個鍵 ＝ 沒有開著含 `U-n` 的選單**（只在 `inbox_features` 有 `menu` 時成立）。只出現在開選單前的那一次寫入，寫在 `awaiting_user` 清單正後方（下方〈誰寫、誰清〉的 `menu_open` 第 1 點）；鍵見下表 |
+| `menu_open` | 物件，選填（v6.4.0+） | 塔台此刻開著的原生選單（Claude Code `AskUserQuestion`；v6.5.0+ Antigravity CLI 塔台的 `ask_question`）裡有哪些 `awaiting_user` 項目。**沒有這個鍵 ＝ 沒有開著含 `U-n` 的選單**（只在 `inbox_features` 有 `menu` 時成立）。只出現在開選單前的最後一次寫入，寫在 `awaiting_user` 清單正後方（下方〈誰寫、誰清〉的 `menu_open` 第 1 點）；鍵見下表 |
 | `user_actions` | 陣列，≤ 20 筆 | 待你執行；沒有項目時不寫這個鍵 |
 | `reminders` | 陣列，≤ 10 筆 | 到期提醒；沒有項目時不寫這個鍵 |
 
@@ -316,20 +318,31 @@ menu_open:
      不得寫成已驗證（實際沒驗的不能算驗過）。附的文字是原因，照記。
 - **`reminders`**：專案的定期事項（例：每週日誌清查、到某日重跑掃描）。塔台做完時更新 `last_at`／`due_at`；不再需要時移除。
 - **`menu_open`**（v6.4.0+；鍵見上方〈`menu_open` 的鍵〉）：
-  1. **寫入時機、位置與順序**：照下方〈暫停的提問方式〉第 1 點先寫 `awaiting_user`、**再**開原生選單；`menu_open` 寫在**同一次寫入**（開選單前最後一次寫 `_tower-state.md`），
+  1. **寫入時機、位置與順序**：照下方〈暫停的提問方式〉第 1 點先寫 `awaiting_user`、**再**開原生選單；`menu_open` 寫在**開選單前的最後一次寫入**（開選單前最後一次寫 `_tower-state.md`；6.5.1 起建議是下方的 Edit ②），
      `ids` 依選單題目的順序列出這個選單裡的 `U-n`。
      - **位置**（6.4.0 起）：`menu_open` 寫在 `awaiting_user` 清單**正後方**（`user_actions`、`reminders` 之前；下方完整範例）。
-       新增的 `U-n` 加在 `awaiting_user` 結尾，和 `menu_open` 是相鄰的一段，用**一個** Edit 寫完。
+       新增的 `U-n` 加在 `awaiting_user` 結尾，和 `menu_open` 是相鄰的一段。
        讀者不依賴鍵的位置（YAML 的鍵順序沒有意義）；這個位置是給塔台寫入用的，讓正確的寫法也是最省事的寫法。
+     - **建議的寫入順序**（**建議**，6.5.1 起；6.4.0 寫的「新增的 `U-n` 和 `menu_open` 用一個 Edit 寫完」改成這兩步）：
+       1. **Edit ①**：寫 `awaiting_user`（有工單時同時寫該工單的 `waiting_user`），然後對寫過的檔跑 `check-frontmatter.py`（下方 § YAML frontmatter 字串寫法與寫入後自檢）。
+       2. **Edit ②**：在 `awaiting_user` 正後方加 `menu_open`。
+       3. **下一個動作就是開原生選單**，中間不跑任何工具呼叫。自檢、讀檔、指令都排在 Edit ② 之前。
+     - **自檢的例外**（6.5.1 起）：Edit ② 之後不跑自檢。選單回來後的那次寫入會清掉 `menu_open`（第 4 點），那次寫入照常自檢；commit 前的自檢也照舊。
+       Edit ② 寫壞時，BAT 會把它當成沒有 `menu_open`，把回答保留到選單關閉，不會誤按 Esc（同本點最後的理由）。
+     - **為什麼分兩步**（6.5.1 起）：寫 `menu_open` 和開選單之間只要有工具呼叫，空窗就會拉長（實例：寫完 `menu_open` 後又跑了兩次自檢，19 秒後才開選單）。
+       這段時間從待辦分頁送出的回答，BAT 還不知道選單要開。模型產生選單呼叫本身也要幾秒，所以空窗會縮短，但不會完全消失
+       （下方〈暫停的提問方式〉〈競態〉的「選單開出來之前送出的回答」）。
+     - **定位**：這是建議。沒照這個順序寫時（例：照 6.4.0 用一個 Edit 寫完，或寫完 `menu_open` 才自檢）不算違規；新版 BAT 在條件內仍會保留回答（〈競態〉）。
      - **分幾個 Edit 時的順序**：`menu_open` 在開選單前**最後**才寫，清除時（第 4 點）**最先**拿掉。任何一次存檔後，`menu_open.ids` 的每一筆都已在 `awaiting_user` 裡。
+       上面的兩步寫法本來就符合這條：Edit ① 之後的存檔沒有 `menu_open`，是合法的狀態。
      - 理由：`ids` 有一筆還不在 `awaiting_user` 的中間狀態不合法。BAT 讀到時當作沒有 `menu_open`（回答保留到選單關閉），所以不會誤按 Esc，
        但 `check-frontmatter.py` 會報錯（`v2-menu-open`）。6.4.0-pre.1 的範例把 `menu_open` 放在 `updated_at` 後面、離 `awaiting_user` 很遠，
        只新增項目時，塔台照範例先插 `menu_open`、再用另一個 Edit 補 `awaiting_user`，中間那幾份就不合法。
   2. **只在選單裡至少有一筆 `U-n` 時寫**。需求對齊等不含 `U-n` 的選單不寫——對 BAT 來說等於「開著的選單沒有待辦分頁的題」，BAT 照舊把回答保留到選單關閉。
   3. **不寫的情況**（都不開原生選單，或沒有 `awaiting_user`）：Codex 塔台、開工宣告沒有 `  agent-menu: ok` 的 Antigravity CLI 塔台（v6.5.0+，下方〈暫停的提問方式〉的〈改用文字範本的安全條件〉）、開工宣告的 BAT 契約不是 `v2`、`interactive-prompts: off`、
      文字範本（`options` 超過 4 項或是空陣列；同一則回覆有的題開選單、有的題用文字時，`ids` 只列開進選單的，文字範本的題寫進第一題題目，見下方〈暫停的提問方式〉第 5 點）、`user_inbox: off`。
-  4. **清除**：`menu_open` 只出現在開選單前的那一次寫入；之後**任何一次**寫 `_tower-state.md`（選單回來後移除已回答的項目、處理 BAT 送來的文字回答、
-     開工、`*pause`……）都**不寫**這個鍵——除非那一次寫入本身又是下一個選單開之前的寫入，那時只寫新選單的 `ids`（分幾個 Edit 時先拿掉 `menu_open`，見第 1 點）。所以不必另有「開工時清掉」的步驟；
+  4. **清除**：`menu_open` 只出現在開選單前的最後一次寫入；之後**任何一次**寫 `_tower-state.md`（選單回來後移除已回答的項目、處理 BAT 送來的文字回答、
+     開工、`*pause`……）都**不寫**這個鍵——除非那一次寫入本身又是下一個選單開之前的最後一次寫入，那時只寫新選單的 `ids`（分幾個 Edit 時先拿掉 `menu_open`，見第 1 點；兩步寫法是 Edit ① 先拿掉舊的、Edit ② 才寫新的）。所以不必另有「開工時清掉」的步驟；
      塔台當掉或 compact 後，下一次寫入就清掉。選單開著時塔台不會寫檔（回合停在選單），欄位不會在選單還開著時被誤清。
      Antigravity CLI 塔台（v6.5.0+）的選單被關掉後回合會繼續，塔台照下方〈暫停的提問方式〉第 7 點**不寫檔**、簡短結束回合，所以同樣不會在 BAT 送出回答前清掉。
   5. **BAT 怎麼用**（以 BAT 文件為準）：BAT 只在塔台分頁 `blocked`＋reason `question`、**而且**待辦分頁回答的 `U-n` 在 `ids` 裡時，代按 Esc 關掉選單再送出回答
@@ -393,8 +406,10 @@ menu_open:
 - **`on` 的做法**：
   1. 先照上方〈誰寫、誰清〉寫 `awaiting_user`（有工單時同時寫 `waiting_user`），**再**開原生選單（Claude Code 的 `AskUserQuestion`；
      v6.5.0+ Antigravity CLI 塔台的 `ask_question`，只在下方〈改用文字範本的安全條件〉允許時開）。
-     v6.4.0+：同一次寫入也寫 `menu_open`，列出這個選單裡的 `U-n`（上方〈誰寫、誰清〉的 `menu_open`；選單之後的任何一次寫入都不再寫這個鍵）。
-     6.4.0 起：`menu_open` 寫在 `awaiting_user` 正後方，和新增的 `U-n` 用一個 Edit 寫完；分幾個 Edit 時 `menu_open` 最後寫、最先清（上方〈誰寫、誰清〉的 `menu_open` 第 1 點）。
+     v6.4.0+：開選單前的最後一次寫入也寫 `menu_open`，列出這個選單裡的 `U-n`（上方〈誰寫、誰清〉的 `menu_open`；選單之後的任何一次寫入都不再寫這個鍵）。
+     6.5.1 起建議分兩步（**建議**）：Edit ① 寫 `awaiting_user`（有工單時同時寫 `waiting_user`）並跑自檢 → Edit ② 在 `awaiting_user` 正後方加 `menu_open`
+     → 下一個動作就開選單，中間不跑任何工具呼叫（Edit ② 之後不自檢）。分幾個 Edit 時 `menu_open` 最後寫、最先清（6.4.0 起）。
+     做法、自檢的例外與理由見上方〈誰寫、誰清〉的 `menu_open` 第 1 點；Antigravity CLI 塔台的 `ask_question` 一樣適用。
   2. 題目本身寫完整：`U-n`、工單（沒有就寫「—」）、一句話說要決定什麼。選單前面的文字使用者可能看不到，所以不能只寫在前面。
      - **處理了回答時，確認行寫進題目**（v6.3.0+）：這一則回覆處理了回答又要開選單時，第一題題目開頭先寫「剛才的回答：」加每個回答的確認行
        （以「；」分隔、寫成一行；格式同〈回答格式與解析〉的確認行，多個代號依 `options` 的順序），再寫本題。例：
@@ -473,6 +488,15 @@ menu_open:
   - 契約 v2 的 BAT 在塔台開著原生選單時，可能**代按 Esc 關掉選單，再把待辦分頁的回答當成一行 `U-n：…` 文字送來**
     （頂層 `inbox_features` 有 `menu` 時，只在回答的 `U-n` 在 `menu_open.ids` 裡）。塔台把這個 Esc 當成第 7 點的 Esc：
     被關掉的選單裡每一筆照留，下一則（就是 BAT 送來的文字）照常處理，沒答的題不重開。
+  - **選單開出來之前送出的回答**（6.5.1 起寫明）：這種情況發生在 Edit ② 寫完（上方〈誰寫、誰清〉的 `menu_open` 第 1 點）、選單還沒開出來時，使用者從待辦分頁送出回答。
+    BAT `>= 0.8.2-pre.1` 只在以下條件**都**成立時保留回答，等選單開出來再代按 Esc、送出：
+    1. 回答的是 `U-n`，而且題號在 `menu_open.ids` 裡。`A-n`、不在 `ids` 裡的 `U-n`、`menu_open` 有任何一筆無效時，照舊直接送出。
+    2. 塔台這一回合還在進行。回合結束都沒開選單時，照常送出。塔台回合中 60 秒完全沒有輸出時，BAT 也當成回合結束。
+    3. `opened_at` 在 5 分鐘內。超過 5 分鐘就照常送出；之後選單才開時，BAT 判定為過期（stale），不代按 Esc。
+       所以 Edit ② 寫完到開選單之間的空窗越短越好，這也是〈誰寫、誰清〉的 `menu_open` 第 1 點寫入順序的理由。
+    - 適用 Claude Code 與 Antigravity CLI 塔台。BAT 對 agy 塔台用 OSC working／idle 判斷回合，用 `kind=question` 當選單紀錄，塔台不需要做任何 agy 專屬設定。
+    - 條件不成立，或 BAT 比 `0.8.2-pre.1` 舊時，回答會直接寫進終端，變成排隊訊息。塔台收到時當成一般回答處理；
+      使用者已在選單裡答過同一筆時，照本節最後一點（晚到的那一行）處理，沒答到的題不重開。
   - BAT 沒有代按 Esc 時（例：回答的 `U-n` 不在 `menu_open.ids` 裡，或選單不含 `U-n`），回答由 BAT 保留，選單關閉後才送到。
   - `permission`、`elicitation` 的對話框與 Worker 的通知照舊由 BAT 保留，BAT 不代按 Esc。
   - 使用者已在選單或終端回答過同一筆時，晚到的那一行照上方「編號不存在或已結」處理（回一行說明並列出目前未決的編號），不重複套用。
@@ -507,7 +531,7 @@ v6.4.0 起另檢查 `menu_open`：是物件；`ids` 1～4 筆、每筆符合 `^U
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.5.0"
+ct_version: "6.5.1"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -789,7 +813,9 @@ todo:
 
 **時機**：塔台與 Worker **每次寫入或修改**上述檔案的 frontmatter 之後、commit 之前，對**這次寫的檔**跑一次檢查：
 塔台寫 `_tower-state.md`、建立或修改工單、BUG／PLAN／EXP、`_handover`／`_reply`、收單改狀態或補記 `session_ids`；Worker 開工改狀態、
-寫 `tower_question`、收尾寫狀態與 `session_ids`（`ct-exec`、`ct-done`）。v6.0.2+ 另有 `*sync` 每次對熱區跑一次、只回報不修
+寫 `tower_question`、收尾寫狀態與 `session_ids`（`ct-exec`、`ct-done`）。
+例外（6.5.1 起）：開選單前加 `menu_open` 的那個 Edit（上方 § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open` 第 1 點的 Edit ②）之後不跑自檢；
+自檢排在它之前（Edit ① 之後）。選單回來後清掉 `menu_open` 的那次寫入照常自檢，commit 前的自檢也照舊。v6.0.2+ 另有 `*sync` 每次對熱區跑一次、只回報不修
 （[work-order-system.md](work-order-system.md) § 主方法論 tracker 同步 › 同步流程 第 6 步）。
 
 **方法**（依序取第一個能用的）：
