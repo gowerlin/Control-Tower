@@ -820,7 +820,13 @@ CT 的正常流程都在表內（塔台只在自己分頁派工、回收、`--se
 
 **面板「▶ 執行」開的 Worker 分頁**（BAT `>= 0.8.1-pre.8`，v6.5.0）：和 helper 派工相同——claude、codex、agy 的 Worker 分頁都有 BAT 的 hooks、MCP、`agentKind` 與 Worker 分頁標題（claude 另有 `--name <工作區> · Worker · T####`）。
 工作區只有一個已宣告的塔台時，BAT 發綁定那個塔台的 Worker 權杖（上表 worker）：Worker 會通知、會出現在那個塔台的 `bat_list_terminals`（`scope: mine`）、塔台可以 `--close-worker`。
-沒有已宣告的塔台、或有多個時，BAT 發受限 Worker 權杖（上表受限 Worker）：`ct-exec` 不通知、給手動訊息。面板不設 `CT_MODE`，Worker 照 `ask` 處理（`ct-exec` § Mode And Environment；通知不帶 `--submit`）。CT 的規則不因此改變。
+沒有已宣告的塔台、或有多個時，BAT 發受限 Worker 權杖（上表受限 Worker）：`ct-exec` 不通知、給手動訊息。CT 的規則不因此改變。
+面板 Worker 的 `CT_MODE`（v6.5.2 改寫）：
+- BAT `0.8.2-pre.3` 起，綁定唯一已宣告塔台的面板 Worker 會帶那個塔台 `--set-role --mode` 宣告的 `CT_MODE`（`yolo`／`ask`／`off`／`on`；`yolo` 另帶 `CT_INTERACTIVE=0`，
+  和塔台派工的 `--mode yolo --no-interactive` 一致）。Worker 照一般派工收尾（`yolo` 自動 `--submit`）。
+- 以下情況沒有 `CT_MODE`，Worker 照 `ask` 處理（`ct-exec` § Mode And Environment）：受限 Worker、塔台沒宣告模式、更舊的 BAT、重建的面板 Worker 分頁（PTY 已不在、
+  重建後 BAT 不重新注入）。`ask` 時通知不帶 `--submit`：有通知變數（`BAT_TOWER_TERMINAL_ID` 等）就照常跑 `bat-notify` 把訊息預填到塔台輸入框，失敗才給手動訊息
+  （`ct-exec` § BAT Notify And Fallback 第 4 點）；受限 Worker 沒有通知變數，直接給手動訊息。yolo 塔台收到預填的訊息時要使用者按 Enter 送出。
 
 **4. 塔台必須在非 Worker 分頁啟動**
 
@@ -1007,8 +1013,13 @@ Fallback：
   使用者對 `antigravity-cli` 的自訂參數、`-i "/ct-exec T####"`。BAT 不加 `--name`、不加 BAT MCP 參數。
 - 塔台不另外指定 `--agent antigravity`；用哪個 agent 由使用者的 BAT 工作區設定決定。
 - 塔台知道這次是派給 agy Worker 時（第 2 點：使用者說要用 agy，或已知工作區預設是 agy），派工摘要加一句「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」（v6.5.0）。
-- Windows 上 agy Worker 的分頁建議用 pwsh 7 或 Git Bash（v6.5.0）：Windows PowerShell 5.1（沒有 pwsh 7 時的預設 shell）傳給原生程式的參數不會跳脫雙引號，
-  BAT 信任參數的 JSON 會被拆壞（未實測）。這是使用者的 BAT 設定，塔台不改；看到 agy Worker 一開工就停在信任對話框時，提示使用者一併檢查分頁的 shell。
+- Windows 上 agy Worker 的分頁建議用 pwsh 7 或 Git Bash（v6.5.0；v6.5.2 依實測改寫症狀）：Windows PowerShell 5.1（沒有 pwsh 7 時的預設 shell）
+  會拆掉 BAT 信任參數 JSON 的雙引號（6.5.1 實測）：agy 印出 `--settings must be a JSON object…` 後**立即結束**，派工 exit `8`（`started: unconfirmed`），
+  不會停在信任對話框。塔台照 § Worker 啟動確認 的 exit `8` 規則處理（不重派、不代按）；`bat_read_output` 看到這個錯誤時，提示使用者把該工作區分頁的 shell
+  改成 pwsh 7 或 Git Bash（這是使用者的 BAT 設定，塔台不改），或改用其他 agent。
+  BAT `0.8.2-pre.3` 起已修正：分頁 shell 是 5.1 時，BAT 把 JSON 內層的 `"` 依 Windows 命令列規則跳脫、路徑裡的空白寫成 `\u0020`（標準 JSON 跳脫），
+  pwsh 7、cmd、Git Bash 的派工命令不變。BAT 實測：真的 5.1 與 pwsh 7 分頁各 3 種工作目錄（含空白、含 `'`、中文）共 6 組，`--settings` 的值都完整到達、
+  JSON 解析正確（以印出參數的替代程式代替 agy）；CT 6.5.2 聯合驗收以真 agy 在 5.1 分頁實測，工作目錄含空白（`\u0020`）與不含空白各一次，agy 都正常啟動、沒有信任對話框。更舊的 BAT 在 5.1 下不支援 agy Worker。
 
 **2. BAT 支不支援：看 `agentSessionId` 鍵**
 
@@ -1033,7 +1044,8 @@ Fallback：
   BAT 不加自己的信任參數。新資料夾會跳信任對話框，Worker 停在 `blocked`（`permission`），塔台照一般 blocked Worker 處理（[yolo-mode.md](yolo-mode.md) § 斷點 D）。
 - yolo 下 BAT **不會**自動加 `--dangerously-skip-permissions`：要不要加是使用者對 `antigravity-cli` 自訂參數的決定。沒加時，需要核准的指令會讓
   Worker 停在 `blocked`（`permission`），塔台照一般 blocked Worker 處理；塔台不代按、不建議使用者加。
-- 派 yolo 的 agy Worker 時（v6.5.0），派工摘要提醒一句「agy 的權限詢問不會自動通過（BAT 不加 `--dangerously-skip-permissions`）」，讓使用者知道 Worker 可能停下等他。
+- 派 yolo 的 agy Worker 時（v6.5.0；v6.5.2 改寫），派工摘要提醒一句「BAT 不會替 agy 加 `--dangerously-skip-permissions`；工作區的 agy 自訂參數沒有加時，
+  權限詢問會讓 Worker 停下等你」，讓使用者知道 Worker 可能停下等他。塔台看不到使用者的自訂參數，所以不寫成「權限詢問不會自動通過」（自訂參數加了就會自動通過）。
 - 塔台不檢查、不改使用者的 BAT 設定；看到每個 agy Worker 一開工就 `blocked`（`permission`）時，在回覆裡提示使用者一次，請使用者檢查自訂參數。
 
 **4. 啟動確認與斷點 D**
@@ -1169,7 +1181,8 @@ stderr 為 `create: WORKTREE_FAILED`（前一行是原因，例：不是 git rep
 
 **5. 回收與合併**
 
-隔離工單收單時 `--close-worker` 帶 `--worktree keep`，合併完成後才 `--worktree remove`：見 [work-order-system.md](work-order-system.md)
+隔離工單收單時 `--close-worker` 帶 `--worktree keep`，合併完成後才清 worktree（v6.5.2：分頁已在收單時關掉時，直接手動 `git worktree remove`，
+分頁還開著時才用 `--worktree remove`）：見 [work-order-system.md](work-order-system.md)
 § 收單後回收 Worker 分頁。合併流程與直接合併判準見 [merge-workorder.md](merge-workorder.md)。
 
 ### BAT MCP 唯讀 tool（選用通道，v5.3.0+）
@@ -1225,8 +1238,16 @@ BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預�
   `claudeSessionName`（`string | null`；codex 塔台、手動打 `claude` 的塔台為 `null`）、`state`（`working` / `idle` / `blocked`）、`alive: true`、`self`（boolean）。
   不回 `claudeSessionId`、cwd、輸出、`workorder`。對這些分頁的 `bat_get_state` / `bat_read_output` / `bat_wait` 範圍**不變**（別工作區、非自己 Worker 的塔台仍 `NOT_OWNER`）。
   舊 BAT 回 `INVALID_ARGS`（錯誤文字 `INVALID_ARGS: scope`），MCP client 也可能依舊 BAT 的 schema 先擋下 → 一律視為不支援，不重試、不改用其他 scope。
-  BAT 重開後還原的塔台分頁要重新 `--set-role tower` 才會被列出（角色不持久化；CT 每次啟動本來就會宣告，§ 塔台分頁角色宣告 第 3 點）。
-  唯一用途見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 第 2 步。
+  BAT 重開後的塔台分頁（v6.5.2 改寫；6.5.1 以前寫「要重新 `--set-role`、角色不持久化」，與新版 BAT 的行為相反）：
+  - Terminal Server 存活、接回的是同一個塔台程序時（Recovery「保留」，BAT `>= 0.8.1-pre.1`；升級後 PTY holder 自動接回，BAT `>= 0.8.2-pre.2`），
+    BAT 會從自己的存檔還原 `--set-role` 宣告（模式、契約）並重新送到畫面，塔台**不必**重新宣告，也不必重跑 `/control-tower`。
+  - 不還原的情況：⏻ 重啟、Recovery「重新開始」、Terminal Server 重建、PTY 已結束。這時分頁裡是新的 agent，`/control-tower` 啟動時本來就會宣告
+    （§ 塔台分頁角色宣告 第 3 點）。
+  - 更舊的 BAT（`< 0.8.1-pre.1`），或從 `0.8.0` 升上來的第一次接回（BAT 還沒有存檔）不會還原：待辦分頁顯示「沒有已宣告的塔台分頁」時，
+    在塔台分頁再執行一次 `/control-tower`。
+  - 接回後 `bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測；`claudeSessionId` 不變）；`null` 只表示 BAT 沒有這個值，
+    照本節上方 `agentKind` / `agentSessionId` 的規則跳過，不代表分頁不是塔台。
+  `scope: towers` 的唯一用途見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 第 2 步。
 - **錯誤**：tool 結果 `isError: true` + `structuredContent.code`（`NOT_OWNER` / `NOT_FOUND` / `AMBIGUOUS` / `INVALID_ARGS` /
   `UNSUPPORTED`（BAT 太舊）/ `CONNECT_FAILED` / `AUTH_FAILED` / `FORBIDDEN` / `TIMEOUT` …）。
 - **判斷依據**：只看 `isError`（MCP）或 exit code（helper CLI）。`content` 的摘要文字與 stdout 的格式不參與判斷。
@@ -1616,6 +1637,9 @@ v6.5.0+：支援 agy 的 BAT 對 agy `>= 1.4.0` 的 Worker 同樣以第一個 OS
 - codex Worker 照同一條件帶（v5.8.0+ 起對 codex 也可能回 `started: <時間>` 或 exit `8`，見第 3、4 點）。
   BAT `>= 0.7.0-pre.9` 派 codex Worker 時會自己加 `-c check_for_update_on_startup=false`（避免更新提示擋住 Worker，BAT T0621 C-6）：
   由 BAT 加、CT 不用加，CT 的派工命令不變。
+  BAT `0.8.2-pre.3` 起另加 `-c projects={'<cwd>'={trust_level='trusted'}}`（v6.5.2 記載）：只在這次 codex session 信任 BAT 交給分頁的工作目錄、不寫進 codex 設定檔，
+  派出的 codex Worker 不再停在「Trust this folder?」。使用者的 codex 自訂參數已有 `projects`、或沒有工作目錄時 BAT 不加；手動開的 codex 分頁與 resume 照舊會問。
+  同樣由 BAT 加，CT 的派工命令不變。BAT 已知限制：Windows PowerShell 5.1 分頁的工作目錄含 `'` 時，這個參數可能傳遞失敗、照舊會問。
 
 **3. 判讀**
 
@@ -1645,7 +1669,8 @@ stdout **最後**多一行 `started:`；塔台取 stdout 中最後一個符合 `
   [work-order-system.md](work-order-system.md) § 回報處理流程 › 重派前回收舊 Worker 分頁（v5.12.0+）回收這個分頁。
 - 可能是誤報：專案設定（`<cwd>/.claude/settings[.local].json`）、MDM／server-managed policy 等 BAT 讀不到的 hooks 關閉，會讓
   `agentStarted` 永遠 `false`、期限到時 exit `8`，但 Worker 其實正常執行（BAT 已知限制）。這正是 exit `8` 不能重派的另一個原因。
-- codex Worker（v5.8.0+）最常見的 exit `8` 原因是 codex 卡在啟動前畫面：未信任的 git repo 的「Trust this folder?」、「Hooks need review」，
+- codex Worker（v5.8.0+）最常見的 exit `8` 原因是 codex 卡在啟動前畫面：未信任的 git repo 的「Trust this folder?」（BAT `0.8.2-pre.3` 起塔台派的 Worker 不再出現，
+  例外見第 2 點）、「Hooks need review」，
   或可能的更新提示（BAT 權威）；這些畫面不送 OSC 7501，所以也不會變成 `blocked`／斷點 D。「Hooks need review」的常見成因是裝了帶 hook 的外掛
   （例：pstack）且 hook 未信任，或外掛升版後 hook 已變更（v6.0.0-pre.1，V2a）：這不是偶發，使用者處理 review 之前每次派 codex Worker 都會停在這裡；
   hook 信任的規則與派工前的提示見 [methodology-adapters.md](methodology-adapters.md) § 與 hook／session 路由的相處規則 第 5 點。
@@ -1730,7 +1755,7 @@ BAT 內部終端（BAT_SESSION=1）
 | BAT 派工啟動確認 | 上三列的指令最尾端加 `--wait-started 30000` | BAT（v5.6.0+，BAT `>= 0.7.0-pre.6`；本塔台 session 未判定「不支援 `--wait-started`」時一律加，已判定就不加、指令與上三列相同；見 § Worker 啟動確認） |
 | BAT 強制 Claude Worker | 上四列（BAT 內部終端兩列及其隔離、啟動確認的寫法）的 `--agent default` 換成 `--agent claude-cli`，其他參數不變 | BAT（v6.5.0+，僅工單有 `Workflow 使用授權` 時；見 § BAT 內部終端路由 › 執行方式 的 `--agent` 值表） |
 | 回收 Worker 分頁 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --close-worker <工單 ID> --notify-id "$BAT_TERMINAL_ID" --delay-ms <worker_close_delay × 1000>` | BAT（v5.1.0+，收單後；僅 `worker_auto_close: done` 時，條件與 exit code 處理見 [work-order-system.md](work-order-system.md) § 回報處理流程；helper 路徑 fallback 同上）。v5.12.0+ 也用於重派前（`--delay-ms 0`，不受 `worker_auto_close` 影響；見 [work-order-system.md](work-order-system.md) § 重派前回收舊 Worker 分頁） |
-| 回收隔離 Worker 分頁 | 上一列的指令尾端加 `--worktree keep`（收單時）或 `--worktree remove`（合併完成後） | BAT（v5.3.0+，僅隔離工單；見 [work-order-system.md](work-order-system.md) § 收單後回收 Worker 分頁 與 [merge-workorder.md](merge-workorder.md) § 合併完成後清理） |
+| 回收隔離 Worker 分頁 | 上一列的指令尾端加 `--worktree keep`（收單時）或 `--worktree remove`（合併完成後、分頁還開著時；v6.5.2：分頁已在收單時關掉時改手動 `git worktree remove`） | BAT（v5.3.0+，僅隔離工單；見 [work-order-system.md](work-order-system.md) § 收單後回收 Worker 分頁 與 [merge-workorder.md](merge-workorder.md) § 合併完成後清理） |
 | 查詢隔離 Worker 狀態 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --worktree-status <工單 ID> --notify-id "$BAT_TERMINAL_ID"` | BAT（v5.3.0+，唯讀；見 [merge-workorder.md](merge-workorder.md) § 合併判準資料來源） |
 | 塔台直接合併（模式 ①） | [merge-workorder.md](merge-workorder.md) § 直接合併的做法 列出的 git 指令（整合 worktree `--no-ff`、`main` 只 `--ff-only`） | git（v5.3.0+，僅直接合併五條判準全部成立時；其他 git 寫入操作不在此列） |
 | 答覆 Worker 的 BAT 題目 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --answer <questionId> --notify-id "$BAT_TERMINAL_ID" [--choice <n>]`，答覆文字只從 stdin 傳入 | BAT（v5.7.0+，BAT `>= 0.7.0-pre.7`，僅 yolo 塔台收到 `T#### 提問` 時；用法與 exit code 見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端 第 3 點；helper 路徑 fallback 同上） |

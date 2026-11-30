@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """check-frontmatter.py — CT 寫的 YAML frontmatter 寫入後自檢（T0549；v6.0.1 起隨 control-tower 發行；v6.1.0 起另檢查契約 v2 欄位，T0557；
 v6.2.0 起另檢查 awaiting_user[].recommended 與 inbox_features，T0566；v6.3.0 起另檢查 awaiting_user[].multi 與多個代號的 recommended，T0573；
-v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585）。
+v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.5.2 起另檢查縮排比已有值的鍵深與可疑的鍵名，T0610）。
 
 規則的權威是 control-tower/references/memory-protocol.md § YAML frontmatter 字串寫法與寫入後自檢。
 本腳本只做其中「可機器檢查」的部分，規則有變以權威檔為準，再改這裡。
@@ -35,6 +35,12 @@ v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585）�
   duplicate-key         （6.4.0 起）同一層 mapping 出現兩次同一個鍵（任何 frontmatter；頂層、巢狀 map、清單項目、{ } 單行都算），
                         訊息寫出鍵名與兩處行號。PyYAML 對重複鍵不報錯、靜默取後者，BAT 的 js-yaml 則整份讀不到；
                         所以本腳本自己偵測，有沒有 PyYAML 都報（有 PyYAML 時另以自訂 loader 補抓）
+  bad-indent            （6.5.2 起）縮排比上一個鍵（或清單項目）深，但上一個鍵已經有值：引號字串或 [ ] { } 之後任何更深的行，
+                        或沒加引號的值之後更深的「鍵: 值」（多行純量的續行照舊可以）；任何 frontmatter 都檢查，有沒有 PyYAML 都報。
+                        例：清單項目「  - id: ...」前面黏了別的字，變成頂層鍵，下一行就比它深。PyYAML 也會報錯，
+                        但預設直譯器常常沒有 PyYAML；BAT 的 js-yaml 則整份讀不到
+  plain-key-suspicious  （6.5.2 起）沒加引號的鍵名含連續空白或「 - 」（YAML 合法，但 CT 寫的鍵不會這樣寫；
+                        多半是前面黏了別的字，讀者會讀到錯的鍵）；不印鍵名
   yaml-error            （有 PyYAML 時）完整解析失敗；只印 PyYAML 的問題描述，不印原文
   not-mapping           （有 PyYAML 時）frontmatter 頂層不是 mapping
 
@@ -60,7 +66,8 @@ v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585）�
                         所以只警告，不影響 exit code
   v2-menu-open-ignored（警告）（v6.4.0 起）有 menu_open 但 inbox_features 沒有 "menu"；讀者不理會 menu_open，
                         所以只警告，不影響 exit code
-  v2-skipped（警告）    本腳本的小型解析器看不懂這份 frontmatter，契約 v2 欄位（或 6.4.0 起的重複鍵）沒有檢查（語法檢查照常）
+  v2-skipped（警告）    本腳本的小型解析器看不懂這份 frontmatter，契約 v2 欄位（或 6.4.0 起的重複鍵）沒有檢查（語法檢查照常）；
+                        6.5.2 起看不懂的縮排也發這個警告並寫出行號（6.5.1 以前靜默跳過）
 
 輸出：只印檔名、行號、欄號與問題類型，不印檔案原文。問題印成「- FAIL …」，警告印成「- WARN …」（格式相同）。
 exit 0 = 全部通過（可以有警告）；1 = 有問題；2 = 用法錯誤或路徑不存在。
@@ -101,7 +108,11 @@ PROBLEM_TEXT = {
     'tab-indent': '縮排用了 tab；YAML 縮排只能用空白',
     'not-utf8': '檔案不是 UTF-8',
     'not-mapping': 'frontmatter 頂層不是 mapping（鍵: 值）',
+    'plain-key-suspicious': '沒加引號的鍵名含連續空白或「 - 」，多半是前面黏了別的字（例：清單項目的「- 」前少了換行）；檢查這一行',
 }
+# 6.5.2+：縮排比上一個鍵深，但上一個鍵已經有值（例：一行前面黏了別的字，把清單項目變成頂層鍵）
+BAD_INDENT_MSG = ('第 %d 行縮排比上一個鍵深，但上一個鍵已經有值（第 %d 行，%s）；'
+                  '這一行要和上一個鍵對齊，或上一個鍵的值改成換行後縮排的子項目（BAT 的 YAML 解析會整份讀不到）')
 
 
 class FileReport:
@@ -270,20 +281,26 @@ class Scanner:
             k += 1
 
     def value(self, i, j, parent_indent):
-        """檢查從 (i, j) 開始的值。回傳 (下一個要看的行號, 區塊字串的父縮排或 None)。"""
+        """檢查從 (i, j) 開始的值。回傳 (下一個要看的行號, 區塊字串的父縮排或 None)。
+        6.5.2+：另把值的種類記在 self.vkind（'empty'／'closed'＝引號字串或 [ ] { }／'plain'／'block'），給 bad-indent 用。"""
         line = self.lines[i]
         v = line[j:]
         if v.strip() == '' or v.lstrip().startswith('#'):
+            self.vkind = 'empty'
             return i + 1, None
         c = v[0]
         if c in '"\'':
             ni, is_key, kj = self.quoted(i, j, as_key_allowed=False)
+            self.vkind = 'closed'
             return ni, None
         if c in '[{':
+            self.vkind = 'closed'
             return self.flow(i, j), None
         if c in '|>' and BLOCK_SCALAR_RE.match(v):
+            self.vkind = 'block'
             return i + 1, parent_indent
         self.plain(i, j)
+        self.vkind = 'plain'
         return i + 1, None
 
     def plain(self, i, j):
@@ -305,8 +322,16 @@ class Scanner:
                 self.report(i, j + k, 'colon-in-plain')
                 return
 
+    def bad_indent(self, i, col, prev):
+        """6.5.2+：第 i 行縮排比上一個鍵（或清單項目）深，但上一個鍵已經有值。prev = (上一個鍵的行, 欄, 種類)。"""
+        what = '值是引號字串或 [ ] { }' if prev[2] == 'closed' else '值沒加引號，續行不能是「鍵: 值」'
+        self.report(i, col, 'bad-indent', BAD_INDENT_MSG % (self.base + i, self.base + prev[0], what))
+
     def run(self):
         block_indent = None
+        # 6.5.2+（bad-indent）：上一個「鍵: 值」或清單項目的 (行, 鍵或 - 的欄, 值的種類)；
+        # 種類 'closed'（引號字串、[ ] { }）之後不能有更深的行；'plain' 之後更深的行只能是多行純量的續行（不能是「鍵: 值」）
+        prev = None
         i = 0
         n = len(self.lines)
         while i < n:
@@ -325,14 +350,25 @@ class Scanner:
             if '\t' in lead:
                 self.report(i, lead.index('\t'), 'tab-indent')
             j = len(lead)
+            # cont：上一個值是沒加引號的純量，這一行更深 → 多行純量的續行（照 6.5.1 以前的檢查，不改 prev）；
+            # 續行若是「鍵: 值」就是 bad-indent（YAML 不允許）
+            cont = prev is not None and j > prev[1]
+            if cont and prev[2] == 'closed':
+                self.bad_indent(i, j, prev)
+                prev = None  # 同一段只報一次
+                cont = False
             # 清單項目「- 」（可連續）
             is_item = False
+            dash_col = j
             while j < len(line) and line[j] == '-' and (j + 1 == len(line) or line[j + 1] in ' \t'):
                 is_item = True
+                dash_col = j
                 j += 1
                 while j < len(line) and line[j] in ' \t':
                     j += 1
             if j >= len(line):
+                if not cont:
+                    prev = None  # 「- 」之後換行：子節點在下面
                 i += 1
                 continue
             key_col = j
@@ -340,16 +376,26 @@ class Scanner:
             if c in '"\'':
                 ni, is_key, kj = self.quoted(i, j, as_key_allowed=True)
                 if not is_key:
+                    if not cont:
+                        prev = (i, dash_col, 'closed')
                     i = ni
                     continue
+                if cont:
+                    self.bad_indent(i, len(lead), prev)
                 while kj < len(line) and line[kj] in ' \t':
                     kj += 1
+                key_line = i
                 i, block_indent = self.value(i, kj, key_col)
+                prev = None if self.vkind in ('empty', 'block') else (key_line, key_col, self.vkind)
                 continue
             if c in '[{':
+                if not cont:
+                    prev = (i, dash_col, 'closed')
                 i = self.flow(i, j)
                 continue
             if c == '?' and (j + 1 == len(line) or line[j + 1] in ' \t'):
+                if not cont:
+                    prev = None
                 i += 1
                 continue
             # 找鍵的「:」：第一個後面接空白或在行尾的 :（在註解之前）
@@ -361,17 +407,28 @@ class Scanner:
                     colon = k
                     break
             if colon is not None and line[j] not in PLAIN_BAD_FIRST:
+                if cont:
+                    self.bad_indent(i, len(lead), prev)
+                key_text = line[j:colon].rstrip(' \t')
+                if '  ' in key_text or ' - ' in key_text:  # 6.5.2+：鍵名不印出來（輸出不印原文）
+                    self.report(i, j, 'plain-key-suspicious')
                 vj = colon + 1
                 while vj < len(line) and line[vj] in ' \t':
                     vj += 1
+                key_line = i
                 i, block_indent = self.value(i, vj, key_col)
+                prev = None if self.vkind in ('empty', 'block') else (key_line, key_col, self.vkind)
                 continue
             if is_item:
                 if c in '|>' and BLOCK_SCALAR_RE.match(line[j:]):
                     block_indent = key_col - 2 if key_col >= 2 else 0
+                    if not cont:
+                        prev = None
                     i += 1
                     continue
                 self.plain(i, j)
+                if not cont:
+                    prev = (i, dash_col, 'plain')
             # 不是鍵也不是清單項目：多行純量的續行，不檢查
             i += 1
 
@@ -531,6 +588,9 @@ class MiniYaml:
         self.lines = list(lines)
         self.n = len(self.lines)
         self.dups = []  # 6.4.0+：同一層 mapping 的重複鍵 (鍵, 第一次的行, 欄, 重複的行, 欄)；行欄從 0 起算
+        # 6.5.2+：看不懂的縮排 (種類, 行, 欄, 上一個鍵或項目的行)；種類 'bad-indent'（上一個已經有值，或沒有上一個）／
+        # 'skipped'（其他看不懂的縮排）。6.5.1 以前這裡靜默跳過；行欄從 0 起算
+        self.indent_issues = []
 
     def walk_flow_maps(self, node, out):
         """6.4.0+：找出 { } 單行 mapping 裡的重複鍵（只看單行寫法的頂層；行號都是那一行）。"""
@@ -572,8 +632,14 @@ class MiniYaml:
             return self.parse_seq(i, ind)
         return self.parse_map(i, ind)
 
+    def _indent_issue(self, i, li, prev_line, prev_has_value):
+        """6.5.2+：記下看不懂的縮排（不再靜默跳過）。上一個鍵或項目已經有值、或沒有上一個 → bad-indent，其他 → skipped。"""
+        kind = 'bad-indent' if prev_line is None or prev_has_value else 'skipped'
+        self.indent_issues.append((kind, i, li, prev_line))
+
     def parse_map(self, i, ind):
         node = Node('map', {}, i, ind)
+        prev_line, prev_has_value = None, False  # 6.5.2+：上一個鍵的行、是否有行內值
         while True:
             i = self.next_meaningful(i)
             if i >= self.n:
@@ -583,18 +649,21 @@ class MiniYaml:
             if li < ind:
                 break
             if li > ind:
-                i += 1  # 看不懂的縮排：跳過
+                self._indent_issue(i, li, prev_line, prev_has_value)  # 6.5.1 以前：靜默跳過
+                i += 1
                 continue
             content = line[ind:]
             if _is_item(content):
                 break
             m = KEY_RE.match(content)
             if not m:
+                prev_line, prev_has_value = i, False  # 6.5.2+：看不懂的鍵（例：加了引號的鍵），它底下的行只發 v2-skipped
                 i += 1
                 continue
             key = m.group(1).strip()
             key_line = i
             vj = ind + m.end()
+            prev_line, prev_has_value = key_line, _meaningful(line[vj:])
             if not _meaningful(line[vj:]):
                 j = self.next_meaningful(i + 1)
                 if j < self.n and _indent(self.lines[j]) == ind and _is_item(self.lines[j][ind:]):
@@ -613,6 +682,7 @@ class MiniYaml:
 
     def parse_seq(self, i, ind):
         node = Node('seq', [], i, ind)
+        prev_line, prev_has_value = None, False  # 6.5.2+：上一個項目的行、是否是行內的值（純量、[ ] { }）
         while True:
             i = self.next_meaningful(i)
             if i >= self.n:
@@ -621,6 +691,7 @@ class MiniYaml:
             li = _indent(line)
             if li != ind or not _is_item(line[ind:]):
                 if li > ind:
+                    self._indent_issue(i, li, prev_line, prev_has_value)  # 6.5.1 以前：靜默跳過
                     i += 1
                     continue
                 break
@@ -629,6 +700,9 @@ class MiniYaml:
                 k += 1
             rest = line[k:]
             item_line = i
+            prev_line = item_line
+            prev_has_value = _meaningful(rest) and not (rest[:1] not in ('"', "'", '[', '{') and KEY_RE.match(rest)) \
+                and not _is_item(rest)
             if not _meaningful(rest):
                 val, i = self.parse_node(i + 1, ind + 1)
                 if val is None:
@@ -978,6 +1052,16 @@ def check_duplicate_keys(fm_lines, base, rep):
         return
     for key, pl, pc, dl, dc in sorted(found, key=lambda x: (x[3], x[4])):
         rep.add(base + dl, dc + 1, 'duplicate-key', DUP_MSG % (key, base + pl, base + dl))
+    # 6.5.2+：小型解析器看不懂的縮排不再靜默跳過（語法掃描沒抓到的才會走到這裡）
+    for kind, il, ic, pl in mini.indent_issues:
+        if kind == 'bad-indent' and pl is not None:
+            rep.add(base + il, ic + 1, 'bad-indent', BAD_INDENT_MSG % (base + il, base + pl, '小型解析器判定'))
+        elif kind == 'bad-indent':
+            rep.add(base + il, ic + 1, 'bad-indent',
+                    '第 %d 行縮排比同一層的鍵深，但上面沒有可以歸屬的鍵（BAT 的 YAML 解析會整份讀不到）' % (base + il))
+        else:
+            rep.warn(base + il, ic + 1, 'v2-skipped',
+                     '第 %d 行的縮排看不懂，這一段的契約 v2 欄位與重複鍵沒有檢查（語法檢查照常）' % (base + il))
 
 
 def _dup_loader(yaml, found):

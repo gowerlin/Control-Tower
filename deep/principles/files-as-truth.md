@@ -71,6 +71,11 @@ frontmatter 是給機器讀的，一個值寫壞，壞掉的是**整份** frontm
 - **寫完自檢再 commit**：塔台與 Worker 每次寫完 frontmatter，先跑 `python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py <檔>`（只用 Python 標準函式庫）；找不到腳本就用環境裡現成的 YAML 解析器，再沒有至少 grep 雙引號裡的反斜線。失敗當場修正，**不得 commit 解析失敗的檔**。檢查的輸出只有檔名、行號與問題類型，不印檔案原文。
 - **舊檔不追改**：已經能正確解析的舊 frontmatter 不改寫；解析失敗的在下一次寫入時修。要一次盤點，可以對 `_ct-workorders/` 跑同一支腳本（加 `-r` 含子目錄）。
 - **重複的鍵（v6.4.0+）**：同一層出現兩次同一個鍵（頂層、巢狀、清單的單筆內與 `{ }` 單行寫法都算）時，BAT 會整份讀不到；PyYAML 對重複的鍵不報錯、靜默取後面那個，所以以前的自檢擋不下來。6.4.0 起 `check-frontmatter.py` 報 `duplicate-key`，寫出鍵名與兩處行號，**有沒有 PyYAML 都擋**。處理方式是把兩段**合成一個鍵**；要加項目時改原本那個鍵，不要再寫一個同名的鍵。換版後對既有檔報這個問題，那份檔本來就讀不到，照兩處行號合併後再跑一次自檢。工單、BUG／PLAN／EXP 等 frontmatter 一樣適用。
+- **縮排錯誤與可疑的鍵名（v6.5.2+）**：編輯時把暫存字串黏在清單項目 `  - id:` 前面、沒有換行，那一行就變成頂層的鍵，下一行反而縮排更深。PyYAML 會報錯，但預設的 Python 常常沒有 PyYAML；6.5.1 只用標準函式庫時判 PASS，BAT 卻整份讀不到（待辦分頁看不到清單）。6.5.2 起 `check-frontmatter.py` 另報兩種問題，**有沒有 PyYAML 都擋**，訊息只寫行號、不印原文：
+  - `bad-indent`：引號字串或 `[ ]`、`{ }` 之後縮排更深的行，或沒加引號的值之後縮排更深的「鍵: 值」（多行文字的續行照舊可以）
+  - `plain-key-suspicious`：沒加引號的鍵名含連續空白或「 - 」。YAML 合法，但 CT 寫的鍵不會這樣寫，多半是前面黏了別的字，讀者會讀到錯的鍵
+
+  腳本內部的小型解析器遇到看不懂的縮排也不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）。換版後對舊檔跑自檢，出現這兩種新問題時，那份 frontmatter 本來就有問題，照行號修正即可。新舊腳本對維護者自己的 599 份工單 frontmatter 與聯合驗收的 300 份存檔比對，新增的 FAIL 只有驗收中那一份真的寫壞的存檔，沒有誤報；換上 6.5.2 後在三端（Claude Code、Codex、agy）以沒有 PyYAML 的 Python 實跑已安裝的腳本，那份壞檔照樣擋下（`bad-indent`＋`plain-key-suspicious`，exit `1`）。塔台或 Worker 真的寫錯時被擋下，實機還沒發生過。
 - **`*sync` 也會檢查（v6.0.2+）**：同步流程的第 6 步對熱區（`_ct-workorders/` 的 `*.md`，不含 `_archive/`）跑同一支腳本，有解析失敗的檔就在同步摘要列出檔名、行號、問題類型，建議把該值整個加引號；**只回報、不修、不阻擋** `*sync`，何時修由塔台決定。
 
 為什麼由寫的一方自檢，而不是要讀者放寬：讀者不只一個，在寫入點擋下最便宜。BAT 塔台面板讀取契約 v1 本身沒有變，單引號字串在 YAML 裡一樣是字串。權威定義：`control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢；Worker 端見 `ct-exec/SKILL.md` § Frontmatter Rules。

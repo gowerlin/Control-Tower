@@ -77,7 +77,9 @@ BAT `>= 0.8.1-pre.8` 起，從 BAT 面板「▶ 執行」開的 Worker 分頁（
 
 **受限 Worker** 的環境變數看起來和塔台分頁一樣，但派工、`--set-role`、`--close-worker` 這些寫入類的 helper 都會被拒（`Forbidden`）。CT 只看環境變數，不另外判斷是不是受限 Worker（`bat_whoami` 的 `restricted` 只當診斷），行為也不變：`ct-exec` 找不到 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息；在受限 Worker 分頁開塔台，結果和在 Worker 分頁開一樣（宣告與派工被拒，照上面的降級處理，不擋開工、不重試）。
 
-面板不設 `CT_MODE`，所以從面板開的 Worker 照 `ask` 處理：通知不帶 `--submit`，只預填在塔台的輸入框。要 yolo 就讓塔台派工。從面板一鍵派 agy Worker 也要這一版 BAT（見 [Antigravity CLI（agy）](./antigravity#versions)）。
+**面板 Worker 的模式（v6.5.2+）**：BAT `0.8.2-pre.3`（預覽版，選用）起，綁定唯一已宣告塔台的面板 Worker 會帶那個塔台宣告的模式（`yolo` 另帶不互動的旗標），收尾和塔台派出的 Worker 一樣，yolo 塔台會自動收到完成通知。以下情況沒有 `CT_MODE`，Worker 照 `ask` 收尾：受限 Worker、塔台沒宣告模式、更舊的 BAT、重建的面板分頁。`ask` 時通知不帶 `--submit`：有通知變數就把完成訊息**預填在塔台的輸入框**（要你按 Enter 送出），失敗或沒有通知變數（受限 Worker）才給你一行手動訊息。6.5.1 以前只寫「給手動訊息」，和面板的說明不一致，6.5.2 改成這樣。
+
+從面板一鍵派 agy Worker 也要 `0.8.1-pre.8` 以上的 BAT（見 [Antigravity CLI（agy）](./antigravity#versions)）。
 
 塔台啟動時還會用 `--set-role tower --mode <m>` 向 BAT 宣告「這個分頁是塔台」，BAT 據此把分頁標題設成 `<Agent 顯示名> · Tower`，和 Worker 分頁的 `… · Worker · T####` 對應。分頁的權限模型與標題在 BAT 這一端怎麼呈現，見 <BatLink path="control-tower#permissions">BAT 站：權限模型</BatLink> 與 <BatLink path="control-tower#visibility">BAT 站：看得見每個 Agent</BatLink>。
 
@@ -104,6 +106,8 @@ exit `0` 只代表分頁建好了，不代表 Worker 已經啟動。v5.6.0 起�
 | `1` | — | 派工失敗，照降級鏈處理 |
 
 exit `8` 不重派是關鍵：分頁還在，重派就會讓同一張工單出現兩個 Worker。而且 exit `8` 可能是誤報，例如專案設定關掉了 BAT 讀不到的 hook，Worker 其實正常在跑。要不要重派由你決定，塔台不會自動做，也不會替你在那個分頁輸入任何東西。
+
+Codex Worker 最常見的 exit `8` 原因是 Codex 卡在啟動前的畫面，例如未信任的 git repo 跳出「Trust this folder?」。BAT `0.8.2-pre.3`（預覽版，選用）起，塔台派出的 Codex Worker 不再停在這個畫面：BAT 只對那次 Codex session 的工作資料夾設定信任，不寫進 Codex 設定檔；CT 的派工命令不變（v6.5.2 記載）。手動開的 Codex 分頁與 resume 照舊會問；你的 Codex 自訂參數已有 `projects` 時 BAT 不加；Windows PowerShell 5.1 分頁的工作目錄含 `'` 時這個設定可能傳不過去、照舊會問（BAT 已知限制）。
 
 舊版 BAT 不認得這個參數時會 exit `1`，stderr 含 `Unknown option '--wait-started'`，而且沒有建立分頁。這時塔台去掉參數重派一次，並在這個 session 記住「不支援」，之後不再帶。
 

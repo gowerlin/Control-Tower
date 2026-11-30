@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.5.1 -->
+<!-- ct-exec-version: 6.5.2 -->
 
 # ct-exec
 
@@ -673,7 +673,8 @@ decision, variable table and BAT cross-check as this subsection and refers here 
   `agentKind` and `agentSessionId` (`../control-tower/references/auto-session.md` § BAT MCP 唯讀 tool). Use its `agentSessionId` only when `agentKind`
   equals this session's runtime (`"claude"` = Claude Code, `"codex"` = Codex, `"antigravity"` = Antigravity CLI) and the value is not `null`:
   it may stand in for a variable that could not be read; when both are there and differ, write the variable's value and note the difference in
-  `### 遭遇問題`. `agentKind` different from your runtime → do not use the BAT value, note it once. `claudeSessionId` is only ever a Claude value:
+  `### 遭遇問題`. `agentKind` different from your runtime → do not use the BAT value, note it once. `agentKind` is `null` (v6.5.2+; for example a
+  tab BAT reattached after an upgrade) → there is no value to cross-check: write nothing about it. `claudeSessionId` is only ever a Claude value:
   never use it for Codex or Antigravity CLI. No key, `null`, or no MCP → nothing to cross-check; that is not an error.
 - **The only value exception to "list environment variable names only".** A session id is not a secret, so this one value may be
   written, and only in the two places below. Do not list or print any other variable for it (other `ANTIGRAVITY_*` such as `ANTIGRAVITY_CSRF_TOKEN`,
@@ -734,7 +735,12 @@ manual fallback message.
    frontmatter `id` and use the frontmatter value if they differ (v6.0.0-beta.4; steps and the report line in the authority above).
 2. If `CT_MODE=on`, run `bat-notify.mjs` without `--submit`.
 3. If `CT_MODE=yolo`, run `bat-notify.mjs --submit`.
-4. If `CT_MODE=ask` or `off` — or `CT_MODE` is missing or invalid, which the Worker treats as `ask` (`../control-tower/references/auto-session.md` § Mode 與互動旗標協定 › Worker 側讀取規則) — never add `--submit` (`--submit` is yolo-only, see § Mode And Environment); show the exact manual Tower message as the clipboard/manual fallback. This is the same rule as `ct-done` § BAT Notify.
+4. If `CT_MODE=ask` or `off` — or `CT_MODE` is missing or invalid, which the Worker treats as `ask` (`../control-tower/references/auto-session.md` § Mode 與互動旗標協定 › Worker 側讀取規則) — never add `--submit` (`--submit` is yolo-only, see § Mode And Environment).
+   v6.5.2+: with `ask` (missing or invalid included) and the notify variables present (`BAT_TOWER_TERMINAL_ID`, `BAT_REMOTE_PORT`, `BAT_REMOTE_TOKEN`), still run
+   `bat-notify.mjs` without `--submit`, so the message is prefilled in the Tower's input box; show the exact manual Tower message only when that fails or the
+   variables are missing (a restricted Worker has no `BAT_TOWER_TERMINAL_ID`). This covers a Worker opened from BAT's panel 「▶ 執行」 without `CT_MODE`
+   (older BAT, restricted Worker, a Tower that declared no mode, a rebuilt tab; `../control-tower/references/auto-session.md` § 範圍權杖與分頁角色 第 3 點).
+   With `off`, show the exact manual Tower message as the clipboard/manual fallback, the same rule as `ct-done` § BAT Notify (`ct-done` keeps the manual message for `ask` too).
 5. If notify fails in `on`, record failure and show clipboard/manual fallback.
 6. If notify fails in `yolo`, do not claim auto-submit succeeded. Mark the closeout evidence honestly and tell the user the exact manual Tower message.
 

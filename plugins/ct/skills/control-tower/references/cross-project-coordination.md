@@ -196,7 +196,8 @@ Worker 的名稱由 BAT 加，CT 派工命令不變、不用做任何事。
 - 🔴 **不得**只靠 ListAgents 的「目錄名＋兩字元」名稱、`<工作區> · <短 ID>` 名稱、或 idle／busy 狀態推定收件人；推定不出來就走第 3 步。
 - `scope: towers` 只列同一個 BAT host 上執行中、已 `--set-role tower` 的塔台（含自己，`self: true`），每列只有 `id`、`workspaceId`、`workspaceName`、
   `title`（可省略）、`claudeSessionName`、`state`、`alive`、`self`；對這些分頁的 `bat_get_state`、`bat_read_output`、`bat_wait` 仍是 `NOT_OWNER`，
-  不得拿清單去讀別的塔台的輸出或狀態。BAT 重開後還原的塔台要重新 `--set-role tower` 才會被列出（CT 每次啟動本來就會宣告）。
+  不得拿清單去讀別的塔台的輸出或狀態。BAT 重開後接回同一個塔台程序時，BAT 會還原宣告，不必重新 `--set-role`（v6.5.2 改寫；
+  哪些情況不還原、更舊的 BAT 怎麼辦，見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool 的 `scope: towers`）。
   欄位與值域見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool。
 
 **訊息內容**：

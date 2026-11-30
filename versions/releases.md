@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.1），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.2），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.5.1**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 71 版（v2.1.1 ～ v5.15.0）請看[演進史](./evolution)。
+目前版本 **v6.5.2**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 72 版（v2.1.1 ～ v6.0.0）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0。
 
@@ -16,6 +16,138 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.1），�
 :::
 
 ::: v-pre
+
+## 6.5.2 <small>2026-11-30</small> {#v6-5-2}
+
+
+> **6.5.1 與 BAT 0.8.2-pre.2 聯合驗收後的修正。** 修兩個行為錯誤：寫入後自檢只用 Python 標準函式庫時，放過一種會讓 BAT 整份讀不到的壞 YAML；
+> Codex 塔台處理你的回答時沒有建立決策日誌。另外依實測改寫幾處說明：BAT 升級或「保留」接回後不必重新宣告塔台、Windows PowerShell 5.1 的實際症狀、
+> 從 BAT 面板派出的 Worker 在新版 BAT 會帶塔台的模式、合併後清 worktree 的做法，以及幾個選單細節。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`menu_open` 的格式與意思不變；沒有新設定鍵或命令。
+> **需要的 BAT**：最低版本不變（契約 v2 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，agy Worker 與 agy 塔台仍是 `0.8.1-pre.7`）。
+> 面板「▶ 執行」派出的 Worker 帶塔台的模式、在 Windows PowerShell 5.1 分頁派 agy Worker，需要 BAT `0.8.2-pre.3`，屬選用；較舊的 BAT 照舊運作。
+> BAT `0.8.2-pre.3` 起，塔台派出的 Codex Worker 不再停在「Trust this folder?」：BAT 只對這次的工作資料夾設定信任，不寫進 Codex 設定檔；CT 的派工命令不變。
+> **plugin**：6.5.2 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.2），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.5.2`（Latest）；6.5.1 成為上一個穩定版，Release `ct-v6.5.1` 仍可下載。
+> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6（只改版號註解）。
+
+### 升級說明
+
+**從 `6.5.1` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單與 `_tower-state.md` 照常，`ct_version` 在下一次寫入時自動變成 `"6.5.2"`。
+
+- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（含 `scripts/check-frontmatter.py`）、`ct-exec` 與 `ct-help`；其餘 5 個只改版號。
+- 有裝 agy 端的人，三端（Claude Code、Codex、agy）各換一次。
+- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker 仍照 6.5.1。
+- 換版後對舊檔跑自檢，如果出現新的 `bad-indent` 或 `plain-key-suspicious`，那份 frontmatter 本來就有問題（PyYAML 也讀不懂，或鍵名前面黏了別的字），照訊息的行號修正即可。
+- 不用升級 BAT 也能用：BAT 比 `0.8.2-pre.3` 舊時，面板「▶ 執行」派出的 Worker 照舊沒有模式（完成訊息預填在塔台輸入框，要你按 Enter 送出），
+  Windows PowerShell 5.1 分頁照舊派不了 agy Worker（改用 pwsh 7 或 Git Bash）。
+- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.2（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
+
+### Fixed
+
+- **寫入後自檢放過「行內值之後縮排更深」的壞 YAML**：例如編輯時把暫存字串黏在清單項目 `  - id:` 的前面、沒有換行，那一行就變成頂層的鍵，下一行反而縮排更深。
+  PyYAML 會報錯，但預設的 Python 常常沒有 PyYAML；6.5.1 的 `check-frontmatter.py` 只用標準函式庫時判 PASS，BAT 卻整份讀不到（待辦分頁看不到清單）。現在：
+  - 新增 FAIL `bad-indent`：引號字串或 `[ ]` `{ }` 之後任何縮排更深的行，或沒加引號的值之後縮排更深的「鍵: 值」（多行文字的續行照舊可以）。訊息寫出行號，不印原文
+  - 新增 FAIL `plain-key-suspicious`：沒加引號的鍵名含連續空白或「 - 」（YAML 合法，但 CT 寫的鍵不會這樣寫，多半是前面黏了別的字，讀者會讀到錯的鍵）
+  - 腳本內部的小型解析器遇到看不懂的縮排不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）
+  - 這三項有沒有 PyYAML 都一樣。新舊腳本對維護者自己的工單目錄（599 份 frontmatter）與聯合驗收的 300 份存檔比對：新增的 FAIL 只有驗收中那一份真的寫壞的中間存檔，沒有誤報
+- **Codex 塔台處理你的回答時沒有建立決策日誌**：條文本來就要求每個 `U-n`／`A-n` 的回答記一筆決策日誌、`_decision-log.md` 還不存在時以初始模板建立（不問你），
+  但這條只寫在參考文件裡，Codex 塔台實測兩次都沒照做。現在 `control-tower/SKILL.md` 的待決摘要直接寫明這一點（每個 runtime 都適用）
+
+### Changed
+
+- **BAT 升級或「保留」接回後不必重新宣告塔台**（`auto-session.md` § BAT MCP 唯讀 tool、`cross-project-coordination.md`）：6.5.1 以前寫「BAT 重開後要重新宣告、角色不持久化」，
+  和新版 BAT 的行為相反。現在寫明：
+  - 接回同一個塔台程序時（Recovery「保留」要 BAT 0.8.1-pre.1 以上；升級後自動接回要 0.8.2-pre.2 以上），BAT 會還原宣告，塔台不必做任何事
+  - ⏻ 重啟、Recovery「重新開始」等開出新 agent 的情況，`/control-tower` 啟動時本來就會宣告
+  - 更舊的 BAT，或從 0.8.0 升上來的第一次接回，待辦分頁會說沒有已宣告的塔台：在塔台分頁再執行一次 `/control-tower`
+  - 接回後 `bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`，不代表分頁不是塔台
+- **Windows PowerShell 5.1 的實際症狀**（`auto-session.md` § Antigravity CLI Worker 第 1 點）：6.5.0 推測 agy Worker 會停在信任對話框；實測是 agy 印出
+  `--settings must be a JSON object…` 後立即結束、派工 exit 8。塔台照 exit 8 的規則處理（不重派），看到這個錯誤時提示你把該分頁的 shell 改成 pwsh 7 或 Git Bash。
+  BAT `0.8.2-pre.3` 起修正
+- **派 yolo 的 agy Worker 時，權限提醒改成看你的設定**（`auto-session.md` § Antigravity CLI Worker 第 3 點）：BAT 不會替 agy 加 `--dangerously-skip-permissions`，
+  但你可以自己加在 agy 的自訂參數裡；以前塔台一律提醒「權限詢問不會自動通過」，你加了的時候這句話就不對。現在提醒寫成「自訂參數沒有加時，權限詢問會讓 Worker 停下等你」
+- **面板「▶ 執行」派出的 Worker 在新版 BAT 會帶模式**（`auto-session.md` § 範圍權杖與分頁角色 第 3 點、`ct-exec` § BAT Notify And Fallback 第 4 點）：
+  - BAT `0.8.2-pre.3` 起，綁定唯一已宣告塔台的面板 Worker 會帶那個塔台宣告的模式（yolo 另帶不互動的旗標），收尾和塔台派出的 Worker 一樣，yolo 塔台會自動收到完成通知
+  - 沒有模式時（較舊的 BAT、受限 Worker、塔台沒宣告模式、重建的分頁）Worker 照 `ask` 收尾：有通知變數就把完成訊息預填到塔台輸入框（不自動送出），
+    失敗或沒有通知變數才給你一行手動訊息。6.5.1 只寫「給手動訊息」，和面板的說明不一致
+- **合併後清 worktree 改成直接手動**（`merge-workorder.md` § 合併完成後清理、`work-order-system.md`、`auto-session.md`）：標準流程在收單時已用 `--worktree keep` 關掉分頁，
+  這時 `--close-worker … --worktree remove` 一定找不到分頁（exit 3）。現在寫成：分頁已關時直接 `git worktree remove`（不加 `--force`），分頁還開著時才用 `--worktree remove`
+- **選單的幾個細節**（`memory-protocol.md` § 契約 v2 欄位）：
+  - `menu_open.opened_at` 取寫入前最後一次取得的系統時間即可，不必為它多跑一次指令；早幾十秒不影響 BAT 的 5 分鐘判斷
+  - 被關掉的選單裡，寫進題目的文字題也算這個選單的題：照留、和沒回答的題一起提醒，不另開選單（〈暫停的提問方式〉第 7 點）
+  - agy 選單的多選和 Claude Code 一樣，把勾選的標籤以「, 」連接回傳（第 8 點，實測）
+  - 選單開著時從待辦分頁回答 `A-n`：BAT 不代按 Esc，保留到選單關閉才送，塔台照常處理（〈競態〉，實測）
+- **`agentKind` 是 `null` 時不交叉確認 session id**（`ct-exec` § Session id、`memory-protocol.md` § 塔台 session id）：沒有可比對的值，回報裡不留一行
+- ct-help 的 BAT 版本說明加一段：BAT `0.8.2-pre.3` 的面板 Worker 模式與 PowerShell 5.1；接回同一個塔台後不必重跑 `/control-tower`
+- `check-frontmatter.py` 的說明（`memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢）加上兩個新的檢查；樣本測試加 6 個案例
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.2 列）、`methodology-adapters.md` 版本歷史（加 6.5.2 列，契約不變）、
+  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.5.2（`adapter_version` 仍 0.2.6）
+- 安裝指南：新增 § 2.76 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 受影響的列
+
+### Unchanged
+
+- **BAT ↔ CT 契約 v2**：`bat_contract` 仍是 `2`、`summary_version` 不升、欄位與型別、回答格式、開工宣告與 `--set-role` 不變
+- `inbox_features` 的值（`["recommended", "dismiss", "multi", "menu"]`）；`menu_open` 的格式（`ids` 1～4 筆、`opened_at` 帶冒號時區）、位置與意思；建議的兩步寫入
+- BAT 最低版本：契約 v2 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、複選畫面 `0.8.0-pre.8`、推薦標記與放棄控制項 `0.8.0-pre.4`、agy Worker 與 agy 塔台 `0.8.1-pre.7`、面板「▶ 執行」派 agy Worker `0.8.1-pre.8`；契約 v2 以外的功能 `>= 0.7.0-pre.7`
+- 設定鍵與預設值、狀態值、命令、派工命令；`check-frontmatter.py` 既有檢查項目的意思與 exit code（只多兩個 FAIL 與一種警告的時機）
+- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
+- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；三端安裝位置；plugin 規則
+- 歷史段落（本檔 `[6.5.1]` 以前的段落、版號表舊列、安裝指南 § 2.75 以前的章節）與「v6.5.1+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+在 BAT 0.8.2-pre.2 上聯合驗收 CT 6.5.1：隔離的執行環境裡跑 Claude Code、Codex、agy 的塔台與 Worker，另有一次真實環境的 BAT 升級。
+以下項目原本列在各版的〈已知未驗〉，這次實機驗過，從〈已知未驗〉移出：
+
+1. 建議的兩步寫入（`[6.5.1]`）：8 次選單都是先寫待決、再加 `menu_open`、下一個動作就開選單；寫好 `menu_open` 到選單開出來約 1.3 秒（以前的實例是 19 秒）；agy 塔台也是兩步
+2. BAT 0.8.2-pre.1 起保留選單開出來之前送出的回答（`[6.5.1]`）：Claude Code 與 agy 塔台都是 BAT 先保留、選單開出來後代按一次 Esc 再送，塔台當成一般回答處理
+3. 在 agy 選單裡直接勾選送出的多選（`[6.5.0]`）：回傳形式和 Claude Code 相同，塔台解析正確
+4. Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存（`[6.5.0]`）：派工、啟動確認、session id、收單補記都正確；
+   兩個 Worker 互不干擾，session id 各自正確；面板派的 Worker 照條文給手動訊息
+5. worktree 隔離派 agy Worker（`[6.5.0]`）：派工、SHA 證據、收單保留 worktree、合併後清理都照條文
+6. Codex 塔台不寫 `menu_open`、所有題走文字範本（`[6.4.0]`）
+7. 權限詢問與 MCP 要求輸入的暫停：BAT 照舊保留回答、不代按 Esc，塔台照常處理（`[6.4.0]`）
+8. 混用選單與文字題的幾個分支（`[6.4.0]`）：文字題超過 2 題時整則不開選單、文字多選題的「可複選」、確認行 → 提醒 → 文字題 → 本題的順序
+9. 分幾次寫時 `menu_open` 最後寫、最先清（`[6.4.0]`）：驗收中 112 份中間存檔逐份檢查都對
+10. 不開新選單時，提醒緊接在確認行之後（`[6.4.0]`）
+11. Worker 提問升級給你的選單，以及選單開著時從待辦分頁回答 `A-n`（`[6.4.0]`）
+12. Codex 塔台的多選只走文字範本、確認行照常以文字輸出（`[6.3.0]`）
+13. 確認行超過 4 筆時這一則不開選單；4 筆時題目完整（`[6.3.0]`）
+
+另外驗到：BAT 升級後自動接回的塔台不必重新宣告（上方 Changed 第 1 點的依據）。驗收中發現的兩個問題就是上方 Fixed 的兩點。
+
+之後在 BAT 0.8.2-pre.3 上聯合驗收 CT 6.5.2（範圍較小，只驗本版的修正與新版 BAT 的配合；同樣在隔離的執行環境裡跑）。
+以下是本版原本列在〈已知未驗〉的項目，這次實機驗過，從〈已知未驗〉移出：
+
+1. Codex 塔台的決策日誌（本版修正）：Codex 塔台第一次收到你對待決的回答，就以初始模板建立 `_decision-log.md` 並記一筆（不另外問你），同時移除那一筆待決、決策編號往下走；
+   回答「待你執行」的 `完成` 也照常記一筆
+2. 面板「▶ 執行」派出的 Worker 帶塔台的模式：yolo 塔台的 Worker 帶 yolo 與不互動的旗標，收尾自動送出，塔台不必按鍵就收單；
+   `ask` 塔台的 Worker 帶 `ask`，完成訊息預填在塔台輸入框、不送出，按 Enter 後照常收單
+3. Windows PowerShell 5.1 分頁派 agy Worker：工作目錄含空白與不含空白各一次，agy 都正常啟動、沒有信任對話框，Worker 照常收尾、塔台自動收單
+
+### Known unverified（已知未驗）
+
+`[6.3.0]` 轉列的 `[6.1.0]`、`[6.1.1]`、`[6.2.0]` 各項不變。`[6.3.0]`～`[6.5.1]` 列的項目除上方〈實機驗證〉移出的 13 項外，仍未實機驗證的是：
+
+1. agy Worker 實際跑 BMad workflow（`[6.5.0]`）：需要在 agy 端裝 BMad-Method
+2. 工單有 pstack 負責的層時不派 agy Worker（`[6.5.0]`）：規則已寫，驗收的情境沒有走到
+3. agy plugin 版的 CT（`[6.5.0]`）：沒有提供
+4. Linux、遠端（WSL／SSH）的 agy（`[6.5.0]`）：只在 Windows 驗過
+5. `*insights sessions`／`*insights tools` 不支援 agy（`[6.5.0]`）
+6. 重複的鍵（`duplicate-key`）在塔台真的寫錯時被自檢擋下（`[6.4.0]`）：驗收中沒有寫出重複的鍵
+
+本版另有：
+
+7. 沒有模式的 Worker 以 `ask` 收尾時把完成訊息預填到塔台輸入框：條文改了，尚未實機觀察（塔台宣告 `ask` 而帶著 `ask` 的 Worker 已驗過，見上方〈實機驗證〉第二段第 2 項；沒有模式的情況，例如重建的面板分頁，還沒跑）
+8. `bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下：有樣本測試與存檔比對，實機沒有發生
+
+### Known limitations（已知限制）
+
+`[6.5.0]` 的兩項不變。本版另有：
+
+- Windows PowerShell 5.1 當 agy Worker 的 shell：BAT 比 `0.8.2-pre.3` 舊時不支援。5.1 會拆掉 BAT 信任參數的雙引號，agy 立即結束、派工 exit 8；請把該分頁的 shell 改成 pwsh 7 或 Git Bash
+- BAT 升級後接回的分頁，`bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測）：CT 照 `null` 的規則跳過，影響只是少了一個交叉確認的來源
 
 ## 6.5.1 <small>2026-11-30</small> {#v6-5-1}
 
@@ -820,102 +952,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.1），�
 - 寫入後自檢在實際塔台與 Worker session 中是否每次寫完 frontmatter 都執行（含 Codex Worker），尚未實機觀察；腳本本身以樣本測試與本專案 500 多份既有 frontmatter 對照 PyYAML 驗過
 - 出事工作區的 `_tower-state.md` 在塔台換上 6.0.1、下次寫入並自檢後，BAT 塔台面板能否恢復讀取：要等該工作區實際換版後才能確認
 
-## 6.0.0 <small>2026-11-07</small> {#v6-0-0}
-
-
-> **正式版：v6 系列的第一個正式版，取代 5.15.0 成為穩定版。** v6 的主軸是方法論轉接：塔台把 BMAD 等開發方法論當成可抽換、可分層疊加的 adapter（內建 `bmad`，官方外部 adapter `ct-adapter-pstack` 選用），沒有任何設定時行為與 5.x 相同。
-> 另含 BUG／PLAN／EXP 預設開啟、session 用量統計 `*insights sessions` 與工單 `session_ids`、執行中補充工單、工具清單建議 `*insights tools`。這些功能在 `6.0.0-pre.1`～`6.0.0-rc.1` 預發行期間逐版加入與修正，逐版說明保留在本站「實驗功能」的預發行專章作為歷史參考。
-> 本版相對 `6.0.0-rc.1` **沒有功能或規則變更**：RC 期間沒有回報要修的問題，只改版號與標示（RC → 正式版）。
-> **plugin**：正式版 6.0.0 起上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.0.0）；預發行版（beta、rc）仍不提供 plugin。zip 手動安裝照舊支援。
-> **下載**：GitHub Release `ct-v6.0.0`（Latest）；5.15.0 成為上一個穩定版，Release `ct-v5.15.0` 仍可下載。
-> BAT 最低版本不變（`>= 0.7.0-pre.7`）。方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（內容都沒改，只改註解與標示）。
-
-### 升級說明
-
-**從 `6.0.0-rc.1` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單與快照照常。8 個 skill 的版本註解都變了；內容有改的只是標示：`control-tower`、`ct-help` 的方法論說明摘要，`control-tower/references` 的版號標記（`v6.0.0-rc.1 RC` → `v6.0.0+`）與 plugin 說明句。建議 8 個一起換；`ct-adapter-pstack` 規則內容沒變，用 pstack 的可一併換。
-
-**從 `5.15.0` 升級**（v6 預發行期間的改動彙整；細節見安裝指南 § 2.65 與本站「實驗功能」的預發行專章）：
-
-1. **方法論轉接（新功能）**：契約唯一權威 `control-tower/references/methodology-adapters.md`、內建 `adapters/bmad.yaml`、檢查腳本 `control-tower/scripts/validate-adapter.py`；Level 2 由「外部 bmad-guide」改為「方法論轉接」。工單 frontmatter 加選用的 `methodology`；工單模板的 `### BMad 工作流程` 換成 `### 方法論工作流程`＋`### 方法論邊界`，回報區 `### sprint-status.yaml 已更新` 換成 `### 方法論執行紀錄`＋`### 方法論狀態回寫`（舊段照讀、不回寫）。`ct-exec` § Methodology 帶入各層、自查方法論注入、記錄每次方法論 skill 呼叫、方法論子代理預設只能唯讀、交付層預設關；compact／resume 後先重讀整張工單。官方外部 adapter `ct-adapter-pstack` 另出 zip，已在用 pstack 才裝。
-2. **新設定鍵 9 個**（缺省即 5.x 行為，升級不需要改設定檔）：`methodology`（預設 `auto`）、`methodology_planning`／`methodology_execution`／`methodology_review`／`methodology_verification`（`inherit`）、`methodology_delivery`（`none`）、`methodology_subagent_writes`（`deny`）、`methodology_guard`（`warn`：塔台派工時自動加 `### 方法論邊界`）、`methodology_adapters_path`（空）；`*config methodology` 看解析結果。
-3. **預設值改變**：`enable_bug_tracking`、`enable_plan_tracking`、`enable_experiments` 預設由 `false` 改 `true`，啟用時（含預設啟用）立即產生空的 `_bug-tracker.md`／`_backlog.md`；設定明寫 `false` 的照舊。不想啟用的專案請在升級前明寫 `false`。
-4. **新命令**：`*insights sessions`（依工單彙總 token 用量，`ct-insights/scripts/ct-session-stats.py`＋`pricing.json`，只讀）、`*insights tools`（找出一直載入卻很少用到的 skill、plugin、MCP server、agent 類型與內建工具，只建議、不改設定）、`/ct-evolve --facts-from`（把統計產生的候選事實接進學習流程）。
-5. **新的選填欄位與段落**：工單 `session_ids`（Worker 收尾寫、`ct-done` 補救時寫、塔台收單補記；收單補記需 BAT `>= 0.7.1-pre.1` 與 BAT MCP，沒有就跳過）；塔台開工時記自己的 session id；塔台可在 Worker 執行中寫 `## 塔台補充（執行中 #N）`，Worker 在驗證前、產品 commit 前、寫回報前各看一次段落標題。
-6. **外部增強外掛治理**：ECC Level 1 退場（CT 不再寫 observation）；mem0 Level 3 改成要在本地規則記錄例外才啟用。用過的請看安裝指南 § 2.61〈從 ECC 升級〉與〈mem0 Level 3：要有例外紀錄才啟用〉。
-7. **同批換**：塔台（`control-tower`、`ct-insights`、`ct-evolve`）與 Worker（`ct-exec`、`ct-done`）一起換；只換一邊時，塔台寫的新段落舊版 Worker 讀不到。新增 5 檔（`methodology-adapters.md`、`adapters/bmad.yaml`、`validate-adapter.py`、`ct-session-stats.py`、`pricing.json`），沒有刪除的檔。
-8. **相容性**：BAT 最低版本與介面、CT 派工命令（`--skill` + `--workorder`）、exit code、狀態值不變。穩定版 5.13.0～5.15.0 的規則（狀態衛生、BAT 塔台面板讀取契約、通知用完整工單 ID、plugin 安裝就緒、巢狀的獨立 repo、一批提問只叫醒塔台一次）v6 都已移植，條文相同。
-9. **plugin 使用者**：marketplace 更新後把 `ct@control-tower`（與 `ct-guide@control-tower`）從 5.15.0 升到 6.0.0，步驟照 `version-governance.md` § plugin 安裝／升級（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉第 4 步）；升級後開新 session 確認 `version` 是 `6.0.0`。
-
-### Changed
-
-- 版號與標示：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.0.0 列）、`methodology-adapters.md` 版本歷史（加 6.0.0 列，契約不變）、`bmad.yaml` 與 `ct-adapter-pstack` 註解改 `6.0.0`；
-  現行版本的 RC 標示改成正式版：`methodology-adapters.md` 檔頭改「v6.0.0 正式版（取代 5.15.0 成為穩定版）」，方法論相關段落的版號標記 `v6.0.0-rc.1 RC` 改 `v6.0.0+`（`tower-config.md`、`work-order-template.md`、`enhancement-integration.md`、`onboarding.md`、`control-tower/SKILL.md`、`ct-help/SKILL.md`、自助擴充指南）；`ct-help` § Methodology Adapters 開頭的 RC 提醒改成「6.0.0 起屬正式版」
-- plugin 說明句：「plugin 在 v6 正式版上架後才適用」改成「v6 正式版 6.0.0 起上架」（`version-governance.md`、`auto-session.md`）；規則本身不變：帶 `-` 的版號不上架 marketplace，預發行版（beta、rc）不提供 plugin
-- `bmad.yaml` 的 `adapter_status` 註解改成「CT 正式版 6.0.0 仍維持 prototype（要不要改 stable 另行評估）」；值不變（`prototype`）。`ct-adapter-pstack` 同樣維持 `prototype`
-- 安裝指南：標題、版本行與 § 1〈目前版本一覽〉改正式版（加一列；§ 1 表格內現行功能的「Beta」標示拿掉，引入版號保留）；新增 § 2.65 本版變更（含從 5.15.0 升級）；§ 4.1 版號（`OLD=6.0.0-rc.1`、`VER=6.0.0`）、發行物檔名、提示框、plugin 說明（6.0.0 起上架）與 plugin 升級第 4 步加「從 5.15.0 升到 6.0.0」；§ 4.3、§ 13、§ 14 標題；§ 13／§ 14 逐列檢查（結果見 § 2.65）
-- Known unverified：RC 期間沒有新驗證到的項目，41 項照列、編號同 `[6.0.0-rc.1]`（見下方）
-
-### Unchanged
-
-- 設定鍵與預設值、狀態值、frontmatter 欄位、命令、派工命令（`--skill` + `--workorder`）、exit code、BAT 最低版本（`>= 0.7.0-pre.7`）、BAT 介面同 `[6.0.0-pre.1]`
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔、probe 搜尋順序、`validate-adapter.py`；`methodology-adapters.md` § Beta 實作狀態 的章節名沿用（避免斷連），內容是現行版本
-- `ct-session-stats.py`（0.2.0）與快照 `ct-session-stats-snapshot/0.2`、單元測試（43 個）
-- 機器可讀摘要與 BAT 塔台面板讀取契約 v1
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`
-- 歷史段落（本檔 `[6.0.0-rc.1]` 以前的段落、版號表舊列、安裝指南 § 2.64 以前的章節）與「v6.0.0-beta.N+」等引入標記不改
-
-### Known unverified（已知未驗：正式版仍未實機驗證的路徑）
-
-RC 期間沒有新驗證到的項目；下列 41 項與 `[6.0.0-rc.1]` 相同，編號不變。
-
-1. Codex 互動 TUI 的「Hooks need review」畫面、`hooks.state.<key>.enabled`
-2. Codex `resume`／`compact` 後的重注入
-3. 引入方式 ③：已實測（mattpocock/skills 3 支本地副本：模型 0 次自動叫用、塔台照規則寫【只允許】、Worker 以路徑讀並 3/3 記入 `### 方法論執行紀錄`）。未實測：Codex 端 `policy.allow_implicit_invocation: false`、引入方式 ②、③ 副本在 BAT worktree 隔離派工下的可見性（副本放在被 `.gitignore` 排除的目錄時 worktree 讀不到）。沒有 hook 的描述觸發（C1 ⑤）：標準安裝時塔台 0/1 被叫用，風險未排除
-4. Superpowers HARD-GATE：`methodology_guard: off`＋沒有 `methodology`、yolo 下 2/2 未觸發（Worker 不採用不負責任何層的注入）；工單明確指名 `superpowers:brainstorming` 時的表現未實測
-5. ③ 副本裡「先問使用者」的步驟在 yolo 下改問塔台：實測時被試用工單預先回答，這條路徑沒有出現
-6. yolo 的 headless 提問備援（沒有可用的等待工具時直接 `BLOCKED`）：實測中 Worker 都判斷沒有要問塔台的決策，未觀察到
-7. 方法論疊加：已驗一般疊加與雙注入＋疊加；未驗跨層 story-spec 交接與 `writeback` 回寫
-8. 工單沒寫「不開分支／不 push」時 `poteto-mode` 會不會委派或開 PR：沒有邊界段時 frontmatter `delivery: none`／`subagent_writes: deny` 仍讓 poteto-mode 跳過 PR 與委派（n=1）；frontmatter 也沒有的情況未驗
-9. 啟用即產生空索引、塔台語言規則、暫存目錄退路、子代理回報要求，以及 `6.0.0-beta.2` 的環境偵測新寫法，都是文件規則，尚未實機跑過
-10. BAT 塔台面板讀取契約：`6.0.0-beta.3` 的範本只以 BAT `0.7.1-pre.8` 的解析器實測（決策、BUG、待辦含 Dropped 全讀到，索引格子無 Unknown），沒有在 BAT 實機面板逐頁看過。`6.0.0-beta.4` 寫入的 BAT `0.7.1-pre.9` 表現（「無法讀取 &lt;檔名>」提示、`critical` 在任何讀取路徑都算 High）依 BAT 的通知，CT 端沒有實測，BAT 端的實機驗收也還沒做；更舊的 BAT 在 `_backlog.md` Completed／Dropped 讀 PLAN 檔補值時，frontmatter `priority: critical` 仍顯示 Unknown
-11. `customer_acceptance_gate: on`：開單初列、Worker 逐案判定、會改變就停下、部署後走場必跑、已完成修正回溯核對，整條工單流程都是文件規則，尚未實機跑過
-12. 決策日誌收斂：只在一個專案實作過（熱檔 583,571 → 188,989 bytes，BAT 決策頁 408 筆全讀到）；在其他專案（決策數、標題格式不同）的實作未驗
-13. 未結 BUG 清理提示、熱檔大小提示、PARTIAL 當下收尾、`closed_reason` 與延後 BUG 的重開：文件規則，尚未實機跑過
-14. 有前綴專案的實機回報：新範本與送出前比對之後，Worker 是否每次都送完整 ID（收尾通知、`--ask`、手動備援訊息）、BAT 是否每次都能用 `--source` 對到 Worker 分頁並標 Done，尚未在有前綴的專案實機觀察
-15. 塔台端缺前綴容錯（熱區恰好一張「前綴 + 同號」時當作那一張、多張或找不到時問使用者、yolo 屬斷點 A）：文件規則，尚未實際觸發
-16. 「已安裝但讀不到 → 本 session 提示一次」（`methodology-adapters.md` § 降級）：文件規則，尚未實際觸發
-17. Codex 用 plugin 安裝、接 BAT `>= 0.7.2-pre.1` 派工的端到端流程（BAT 依安裝方式送 `$ct:ct-exec`）：尚未實機驗證
-18. 巢狀的獨立 repo 配置（`mono-repo-patterns.md` § 巢狀的獨立 repo）下的 BAT 面板一鍵派工：要另開一個指向上層的 BAT workspace，cwd = workspace 根是依 BAT 的行為推得，尚未實機驗證（穩定版 5.14.3 同樣未驗；這個配置本身以穩定版 CT 5.14.2＋BAT 0.7.2-pre.1 實機驗過）
-19. 依 runtime 的新搜尋順序（`methodology-adapters.md` § 描述檔格式 › probe 怎麼解析 skill 根目錄 第 1 點）：塔台先試本 runtime 的 probe、另一個 runtime 的只當讀檔來源並註明一次，這個順序本身尚未實機跑過（穩定版 5.14.4 的 bmad-guide 偵測同樣未驗）；`bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6 改過的 probe 也還沒在塔台實際跑過
-20. 塔台 context 壓縮後仍不重複提醒（`yolo-mode.md` § Worker 向塔台提問 › § 塔台端 第 2 點）：已升級給使用者、還在等回答的題，塔台 context 被壓縮後是否仍依 YOLO 歷程的等待條目判斷、不再出 `⏸ YOLO PAUSED`，尚未實機跑過（重複通知一行結束、⏸ 只出現一次、升級後的重複通知不重出 ⏸ 已驗；穩定版 5.15.0 同樣未驗）
-21. 塔台收單補記 session id：BAT 的 `claudeSessionId` 與工單 `session_ids` 不同時的追加，還沒實際觸發（從 BAT MCP 找到 Worker 那一列、`bat_get_state` 讀值、與工單比對、寫收單快照，已在實機收單跑過多次，每次工單都已含該值、不需追加）
-22. 塔台對話依決策日誌切到各工單的方向（上一筆到這一筆、+60 秒寬限、限同一個塔台 session）未經結果驗證
-23. 卡住訊號門檻（最近 10 次呼叫失敗 ≥ 3 次）未校準：樣本工單全是 `DONE`
-24. 隔離工單（worktree）另加 `--project <編碼後的 worktree 路徑>` 還沒實機跑過（多個 `--project` 只以合成資料測過）
-25. plugin 安裝時 `/<plugin>:ct-exec` 的工單歸屬只以合成資料測過
-26. 估算成本與 `cost-state` 的差距（約 −10%）沿用原型的量測，正式腳本沒有再對帳
-27. Worker 寫 `session_ids`：Renew 時在新 session 追加、單獨的 `unavailable` 被真實值取代，這兩種情況還沒實際觀察到（一般收尾寫入已有多張工單、Codex Worker 寫 `unavailable` 已實測）
-28. `ct-evolve --facts-from` 還沒對真實快照實跑過一輪：候選事實寫進 `_learnings.md`、同一個 `fact_id` 重跑時更新原條目、`⏸ 撤回候選` 的恢復都未實測
-29. 候選事實目前只有一條規則（最近 10 次呼叫失敗 ≥ 3 次），所以「環境事實 → Tactical」的路徑只能經人工整理才會出現，還沒有實例
-30. `ct-done` 寫 `session_ids` 尚未在實際補救收尾跑過
-31. BAT `--settings` 條文的症狀描述（`blockedDetection: none`、`started: unknown`、`claudeSessionId: null` 同時出現）來自 BAT 的回覆，CT 端沒有實機重現
-32. mem0 Level 3 的啟用條件（`enhancement-integration.md` § Level 3 › 啟用條件）：沒有例外紀錄時不啟用並提示一次、有紀錄時照常啟用，都是文件規則，尚未實際觸發（發版時本機沒有安裝 memsync）
-33. 沒有新段落時不記錄：不讀全文、檢查次數正確已驗；「不在 `### 互動紀錄` 寫『沒有新段落』」在隔離 `claude -p` 驗證與實際 BAT 派工合計 8 次中有 7 次仍寫一行（含 Codex），加了例子之後實際派工的 4 張也都寫了；規則不改
-34. 收單時核對的「沒有讀入紀錄」：Claude Code Worker 透過檔案變更提示，常會讀到過了寫回報前節點才寫的段落（已觀察 2/2）；「沒有讀入紀錄」只會在 Worker 最後一個回合之後才寫入時出現（例：工單已 commit、session 已結束），這條路徑還沒實機跑過
-35. BAT `--settings` 的第二個理由（工作區 ⚠️ 不出現、通知保留失效）與 BAT `>= 0.7.3-pre.8` 的待送通知（「待送通知 N」、8 筆上限）都依 BAT 的通知寫成，CT 端沒有實機重現
-36. 同步 skill 用 `skillOverrides`（完整前綴名）、同步 plugin 用 `enabledPlugins`（`<plugin>@synced`）關閉：CLI 2.1.316 實測有效，但官方文件沒寫，Claude Code 改版可能失效；發版前可用 `claude -p … --output-format stream-json --verbose` 的 `system/init` 重驗（`analysis-rules.md` § 工具清單建議 › 已知限制 1）
-37. `permissions.deny` 的單向性：`enableArtifact` 在任一設定檔設 `false` 之後沒有檔案能再打開；裸工具名寫進 `permissions.deny` 之後能不能由其他設定檔再打開，未驗證
-38. `syncClaudeAiSkills: false` 放在 `.claude/settings.local.json` 的效果未實測（放在專案 `.claude/settings.json` 會被忽略），所以報告不寫成建議
-39. claude.ai connector 在專案層的停用方式未驗證，報告只建議在 claude.ai 帳號的 connector 設定處理
-40. 關掉 `Artifact`（`enableArtifact: false`）之後有沒有移出清單，只能在互動 session 用 `/context` 或下一次 `*insights tools` 確認（`claude -p` 的清單沒有 `Artifact`），還沒有實際套用確認過
-41. 使用者層／專案層 agent 定義的移除手段（刪除 agent 定義檔）照寫但未驗證
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 81 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 82 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 71 版與九個世代
+- [演進史](./evolution)：更早的 72 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

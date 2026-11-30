@@ -221,10 +221,13 @@ BAT `>= 0.7.0-pre.4` 依序找、第一個找到的就用，以 `source` 標明�
 
 ## 合併完成後清理
 
-- 回收被合併工單的 worktree：
-  `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --close-worker <工單 ID> --notify-id "$BAT_TERMINAL_ID" --worktree remove`
-  （分頁已在收單時以 `keep` 關閉而回 exit `3` 時）改由塔台手動 `git -C "<主 checkout>" worktree remove "<worktree 路徑>"`（不加 `--force`）。
-  worktree 有未提交或未追蹤變更 → 不刪，告知使用者。
+- 回收被合併工單的 worktree（v6.5.2 改寫：手動 remove 是主要路徑）：
+  - 收單時已用 `--worktree keep` 關掉分頁（標準流程）→ 直接由塔台手動
+    `git -C "<主 checkout>" worktree remove "<worktree 路徑>"`（不加 `--force`）。這時分頁已不在，`--close-worker … --worktree remove` 一定回 exit `3`（`NOT_FOUND`）。
+  - 分頁還開著（例：收單時沒有關分頁）才用
+    `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --close-worker <工單 ID> --notify-id "$BAT_TERMINAL_ID" --worktree remove`；
+    它回 exit `3` 時同樣改用上一點的手動 remove。
+  - worktree 有未提交或未追蹤變更 → 不刪，告知使用者。
 - 🔴 不用 `--worktree archive`：它把分支改名為 `ct-archive/T####`，只在使用者明確要求封存時才用，**合併前絕對不用**。
 - 分支 `ct/T####` 與 `ct-merge/T####` **保留到使用者同意刪除**；刪除用 `git branch -d`（不用 `-D`）。
 - 整合 worktree 本身保留，供下次合併使用。

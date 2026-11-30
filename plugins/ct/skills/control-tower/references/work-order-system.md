@@ -463,7 +463,9 @@ python -X utf8 -I -B "<ct-insights>/scripts/ct-session-stats.py" --workorders-di
 ```
 
 - `keep` 只關分頁，worktree 與分支 `ct/T####` 留給合併。合併流程見 [merge-workorder.md](merge-workorder.md)。
-- 合併完成後才用 `--worktree remove`（或塔台手動 `git worktree remove`），見 [merge-workorder.md](merge-workorder.md) § 合併完成後清理。
+- 合併完成後才清 worktree（v6.5.2 改寫）：收單已用 `keep` 關掉分頁（標準流程）時，直接由塔台手動
+  `git -C "<主 checkout>" worktree remove "<worktree 路徑>"`（不加 `--force`）；分頁還開著時才用 `--close-worker … --worktree remove`。
+  見 [merge-workorder.md](merge-workorder.md) § 合併完成後清理。
 - 🔴 `--worktree archive` 會把分支改名為 `ct-archive/T####`，**合併前不得使用**。
 - 清理在分頁實際關閉後才執行，結果只寫 BAT 日誌；exit code 與下表相同，不另外判斷清理成敗。
 - 非隔離工單（派工時沒有 `--isolation worktree`，或派工紀錄為 `isolation: not-applied`）**不帶** `--worktree`，指令與行為和 v5.2.6 完全相同。

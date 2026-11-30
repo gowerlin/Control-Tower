@@ -71,10 +71,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.5.1"
+ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.5.1）"
+session: "2026-10-25 17:48 塔台 session（CT v6.5.2）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -212,6 +212,8 @@ todo:
 > 多選題有能力行時用 `ask_question` 的多選、沒有時用文字範本（6.5.0 依實機驗收放寬；6.5.0-pre.2 一律用文字範本）（〈暫停的提問方式〉第 1、7、8 點與〈改用文字範本的安全條件〉）。Antigravity CLI 塔台寫同一組欄位與值；`bat_contract` 維持 `2`、`summary_version` 不升、`inbox_features` 不變。
 > v6.5.1 釐清（PATCH）：`menu_open` 的**建議**寫入順序改成兩步（Edit ① `awaiting_user`＋自檢 → Edit ② `menu_open` → 下一個動作就開選單；Edit ② 之後不自檢）（〈誰寫、誰清〉的 `menu_open` 第 1 點、〈暫停的提問方式〉第 1 點）；
 > 〈競態〉補上選單開出來之前送出的回答（BAT `>= 0.8.2-pre.1` 的保留條件）。`menu_open` 的形狀與語意、`inbox_features`、`bat_contract` 都不變。
+> v6.5.2 釐清（PATCH，依 6.5.1 聯合驗收）：`opened_at` 的取法、被關選單裡的文字範本題一起提醒（第 7 點）、agy 多選的回傳形式（第 8 點）、選單開著時回答 `A-n`（〈競態〉）；
+> 寫入後自檢另擋 `bad-indent`、`plain-key-suspicious`。資料格式、語意與 `bat_contract` 都不變。
 
 **用途**：塔台需要使用者決定或執行的事寫進 frontmatter，Better Agent Terminal（BAT）的「待辦」分頁唯讀顯示，
 使用者不必在終端往回捲找塔台的提問。塔台開工時也向 BAT 宣告契約版本（[auto-session.md](auto-session.md) § 塔台分頁角色宣告），
@@ -222,7 +224,7 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.5.1"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.5.2"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.4.0 起寫 `["recommended", "dismiss", "multi", "menu"]`（6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉） |
 | `awaiting_user` | 陣列，≤ 20 筆 | 待你決定；沒有項目時不寫這個鍵 |
@@ -241,7 +243,7 @@ menu_open:
 | 鍵 | 型別 | 內容 |
 |---|---|---|
 | `ids` | 字串陣列，1～4 筆 | 選單裡的 `U-n`，依選單題目的順序；每一筆都必須同時在 `awaiting_user` 裡，不重複（原生選單一次最多 4 題） |
-| `opened_at` | 字串 | 寫入時間，`+08:00` 帶冒號（見下方〈時區〉），取自系統時間 |
+| `opened_at` | 字串 | 寫入時間，`+08:00` 帶冒號（見下方〈時區〉），取自系統時間。v6.5.2 寫明：取 Edit ② 之前最後一次取得的系統時間即可，不必為它在 Edit ② 前多跑一次指令；早於實際寫入數十秒不影響 BAT 的 5 分鐘判斷（〈競態〉） |
 
 **`awaiting_user[]` 每筆**
 
@@ -450,6 +452,7 @@ menu_open:
        同一個選單裡**還沒回答的題不重開選單**（v6.4.0+），**確認行之後緊接著**提醒（6.4.0 起寫明順序，與下一點開新選單時相同；
        沒有確認行時放在回覆開頭），例「U-58 的選單已關閉，仍待決，可在待辦分頁或終端回答」；
        結尾照常重列 `⏸ 待你決定`。這一點不受 `pending_reminder: on-change` 限制。
+     - 寫進被關選單題目的文字範本題（第 5 點）也算這個選單的題（v6.5.2 寫明）：照留、和選單裡沒回答的題一起提醒，不另開選單。
      - 這一則回覆若又**新增**了待決（新的 `U-n`），新的那筆照常開選單（第 1 點，`menu_open` 只列新的題），選單**只放新的題**，
        不把被關掉的題放回去。這時確認行照第 2 點寫進第一題的題目開頭（第 6 點），上一點的提醒接在確認行之後、本題之前
        （提醒不算進第 2 點退路的 4 筆）。
@@ -466,7 +469,7 @@ menu_open:
   8. **多選題**（v6.3.0+，`multi: true`，上方 `awaiting_user[]` 的 `multi` 列）：`AskUserQuestion` 用 `multiSelect: true`，**不加**放棄項
      （放棄不是可以和其他項目一起勾的選項），題目結尾寫「可複選；要放棄請在「其他」輸入 放棄」。推薦項照 `options` 列的排法（每個都標「（推薦）」）。
      送回來的結果（v6.3.0+ 回傳形式：Claude Code 把勾選的標籤與「其他」的文字以 `, ` 連接回傳；塔台以標籤開頭的代號對選項，
-     對不到任何選項標籤的那一段就是「其他」）：
+     對不到任何選項標籤的那一段就是「其他」。Antigravity CLI 的 `ask_question` 多選回傳同一形式（勾選的標籤以 `, ` 連接，6.5.1 實測；v6.5.2 寫明））：
      - 「其他」以「放棄」開頭 → 放棄：勾選的項目**不套用**，只記在決策日誌；後面的文字只當原因（上方〈放棄／略過〉）。
      - 「其他」有別的文字 → 整筆當自由回答：勾選的代號與文字一起記錄，塔台照自由回答重新對齊。
      - 只有勾選 → 照 `U-n：<代號>、<代號>` 處理（〈回答格式與解析〉的多選）；只勾一項＝單選。
@@ -498,6 +501,7 @@ menu_open:
     - 條件不成立，或 BAT 比 `0.8.2-pre.1` 舊時，回答會直接寫進終端，變成排隊訊息。塔台收到時當成一般回答處理；
       使用者已在選單裡答過同一筆時，照本節最後一點（晚到的那一行）處理，沒答到的題不重開。
   - BAT 沒有代按 Esc 時（例：回答的 `U-n` 不在 `menu_open.ids` 裡，或選單不含 `U-n`），回答由 BAT 保留，選單關閉後才送到。
+  - 選單開著時從待辦分頁回答不在 `menu_open.ids` 的項目（例 `A-n`；v6.5.2 寫明，6.5.1 實測）：BAT 不代按 Esc，保留到選單關閉才送；塔台照常處理。
   - `permission`、`elicitation` 的對話框與 Worker 的通知照舊由 BAT 保留，BAT 不代按 Esc。
   - 使用者已在選單或終端回答過同一筆時，晚到的那一行照上方「編號不存在或已結」處理（回一行說明並列出目前未決的編號），不重複套用。
 
@@ -531,7 +535,7 @@ v6.4.0 起另檢查 `menu_open`：是物件；`ids` 1～4 筆、每筆符合 `^U
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.5.1"
+ct_version: "6.5.2"
 inbox_features: ["recommended", "dismiss", "multi", "menu"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -625,6 +629,7 @@ reminders:
 - **取值**（v6.5.0+）：照 `ct-exec/SKILL.md` § Phase 4 › Session id：依手上的工具判定 runtime（Claude Code、Codex、Antigravity CLI），
   只讀該 runtime 的那一個變數（Antigravity CLI 是 `ANTIGRAVITY_CONVERSATION_ID`），寫入前以同一個驗證式檢查；🔴 不以別家變數存不存在判定自己是誰，
   本 runtime 的變數讀不到也不改讀別家的。BAT MCP 可用時可交叉確認：`bat_whoami` 的 `agentKind` 與自己的 runtime 一致、`agentSessionId` 不是 `null` 時才用 `agentSessionId`；
+  `agentKind` 是 `null`（v6.5.2 寫明；例：BAT 升級後接回的分頁）→ 沒有可交叉確認的值，不記。
   `claudeSessionId`（BAT `>= 0.7.1-pre.1`）只當 Claude Code 塔台的值。這是「環境變數只列名稱」唯一允許寫值的例外
   （[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）；不得順帶列出其他變數（含其他 `ANTIGRAVITY_*`），權杖一律不寫。
   Claude Code 塔台的結果和 v6.5.0 以前相同（仍讀 `CLAUDE_CODE_SESSION_ID`，或 `claudeSessionId`／`agentKind: "claude"` 的 `agentSessionId`，兩者同值）；
@@ -833,6 +838,11 @@ todo:
    6.4.0 起另擋**重複的鍵**（同一層 mapping 出現兩次同一個鍵，例兩個頂層 `user_actions:`，或 `next_ids` 裡兩個 `user`）：
    重複鍵讓 BAT（js-yaml）整份讀不到，PyYAML 卻不報錯、靜默取後者，所以腳本自己偵測（`duplicate-key`），有沒有 PyYAML 都會擋。
    要加項目時改原本那個鍵底下的清單，不要另起一個同名的鍵。
+   6.5.2 起另擋**縮排比上一個鍵深，但上一個鍵已經有值**（`bad-indent`）：例如 Edit 時把暫存字串黏在清單項目 `  - id:` 前面、沒有換行，
+   那一行就變成頂層鍵，下一行 `    workorder:` 反而比它深。PyYAML 會報錯，但預設直譯器常常沒有 PyYAML，6.5.1 以前的腳本只用標準函式庫時會放過，
+   BAT（js-yaml）則整份讀不到。引號字串或 `[ ]` `{ }` 之後任何更深的行都算；沒加引號的值之後，更深的行只能是多行純量的續行，不能是「鍵: 值」。
+   同時另擋**可疑的鍵名**（`plain-key-suspicious`）：沒加引號的鍵名含連續空白或「 - 」，多半就是前面黏了別的字（YAML 合法，但讀者讀到的鍵名是錯的）。
+   這兩項有沒有 PyYAML 都會擋，訊息只寫行號，不印鍵名。腳本的小型解析器看不懂的縮排也不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）。
 2. **腳本不在**（例：Worker 端只裝了 `ct-exec`、找不到 `control-tower`）→ 用環境裡現成的 YAML 解析器（PyYAML、node `yaml`／`js-yaml`），
    只印問題描述與行號。PyYAML 的例子：先用 Write 工具把下面的程式寫到 scratchpad 檔（例 `check_fm.py`；v6.0.2+ 不用 heredoc，
    規則見 `ct-exec/SKILL.md` § Long Content Via Files），再執行 `python -X utf8 -B <scratchpad>/check_fm.py <檔>`

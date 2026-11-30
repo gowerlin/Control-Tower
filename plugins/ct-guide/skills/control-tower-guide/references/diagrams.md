@@ -177,7 +177,7 @@ Worker 啟動確認（v5.6.0）：派工 helper 旁加註 `［--wait-started 300
 - ③ Worker → `bat-notify` → 塔台分頁：「`on` 預填／yolo 自動送出」；Worker → 主 checkout `_ct-workorders/`「寫回報」——**隔離時也從 worktree 容器指向主 checkout**，不指向 worktree 裡的副本
 - ④ 塔台 → helper：`--close-worker`（`worker_auto_close: done`；隔離工單加 `--worktree keep`），Worker 分頁變灰；
   v5.12.0 另一條虛線「重派前：`--close-worker … --delay-ms 0`」從塔台指向舊 Worker 分頁、再回到 ②（不受 `worker_auto_close` 影響）
-- ⑤ 塔台 → helper：`--worktree remove`（只有隔離工單，**合併完成後**），worktree 容器變灰；分支節點保留，註「保留到使用者同意刪除」
+- ⑤ 塔台 → `git worktree remove`（只有隔離工單，**合併完成後**；v6.5.2 起分頁已在收單時關掉，所以直接手動，分頁還開著時才經 helper `--worktree remove`），worktree 容器變灰；分支節點保留，註「保留到使用者同意刪除」
 - 塔台 ⇢ BAT 一條雙向虛線「唯讀查詢：`--worktree-status`／`mcp__bat__*`」（`c-gray`），註「舊 BAT：④ 之前查；BAT `>= 0.7.0-pre.4`：④ 之後也可查」
 **頂部分工帶**：「BAT：提供能力、定介面契約」｜「CT：依契約呼叫、只看 exit code」
 **不得畫成**：BAT 執行 merge 或 commit；Worker 呼叫 `--set-role`、派工或 `--close-worker`；Worker 把工單寫進 worktree 裡的 `_ct-workorders/`；
@@ -193,7 +193,7 @@ Worker 啟動確認（v5.6.0）：派工 helper 旁加註 `［--wait-started 300
 **When**：「合併工單」「隔離工單做完之後怎麼辦」「三種合併模式」「斷點 E」「塔台能不能直接合併」
 **節點**：Worker 回報 `DONE`（`c-blue`，副標「含隔離分支證據」）→ 查 `--worktree-status`（`c-gray`，註「舊 BAT：回收分頁之前；BAT `>= 0.7.0-pre.4`：回收後也可查（`source`）；查不到改用 git」）→ 回收 `--worktree keep`（`c-gray`）
 → 判準菱形「直接合併五條全部成立？」（`c-amber`）→ 是：模式 ① 塔台直接合併（`c-gold`）；否：塔台選模式菱形（`c-amber`）→ ② 衝突解決／③ 等價移植 合併工單（`c-teal`）→ Worker 執行（`c-blue`）
-→ 收單 SHA 比對（`c-gold`）→ 斷點 E 菱形（`c-amber`）→ `main --ff-only`（`c-green`）→ 清理 `--worktree remove`＋整合 worktree `switch --detach`（`c-gray`，註「分支保留到使用者同意」）
+→ 收單 SHA 比對（`c-gold`）→ 斷點 E 菱形（`c-amber`）→ `main --ff-only`（`c-green`）→ 清理（手動 `git worktree remove`，v6.5.2）＋整合 worktree `switch --detach`（`c-gray`，註「分支保留到使用者同意」）
 **背景容器**：虛線容器「整合 worktree」（`c-gray`）框住模式 ① 的合併與 ②／③ 的 Worker 執行；`main` 節點畫在容器外
 **連線**：模式 ① 途中衝突 → 虛線「`merge --abort`，改派 ②」；② 的 Worker 超出解衝突 → `PARTIAL`，虛線「建議改 ③」回到塔台選模式菱形；
 SHA 比對任一步不成立 → 「暫停，交還使用者」；斷點 E 旁標「非 yolo 一律暫停；yolo：① 判準仍成立、② 驗收全綠且無範圍外檔案 → 自動；③ 一律暫停」；

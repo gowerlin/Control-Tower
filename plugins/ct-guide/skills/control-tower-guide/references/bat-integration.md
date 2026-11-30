@@ -115,7 +115,7 @@ CT-T021 方向反過來：需求由 CT 塔台先提給 BAT（D067，CT 不向 Cl
 ④ 收單回收              worker_auto_close: done 時 --close-worker（隔離工單加 --worktree keep）
                          同一張工單要重派時，先 --close-worker … --delay-ms 0 回收舊分頁再回到 ②（v5.12.0）
         ↓
-⑤（隔離工單）合併後清理  合併完成後 --worktree remove、整合 worktree detach；分支保留到使用者同意
+⑤（隔離工單）合併後清理  合併完成後清 worktree（分頁已關：手動 git worktree remove，v6.5.2）、整合 worktree detach；分支保留到使用者同意
 ```
 
 下面各節依序講每一步的設計理由。圖見 `diagrams.md` § 16。
@@ -187,6 +187,25 @@ BAT `>= 0.7.1-pre.1` 啟動 claude 分頁時用 `--name` 給的名稱（例 `BMa
 
 > **v6.1.0+（BAT ↔ CT 契約 v2）**：同一個宣告另帶 `--bat-contract 2`，先寫狀態檔再宣告、讀輸出的 `bat-contract:`／`hooks:` 兩行，
 > 舊 BAT 不認得這個參數時只重送一次；面板多一欄 `BAT 契約`。見本章 § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）與 `preview-bat-contract-v2.md` § 開工宣告：先寫狀態檔，再告訴 BAT。
+
+### BAT 重開或升級之後，宣告還在嗎（v6.5.2）
+
+早期的 BAT 不保存宣告：BAT 一重開，分頁就忘了自己是塔台，所以 6.5.1 以前的 CT 文件寫「角色不持久化，要重新宣告」。
+新版 BAT 把宣告（模式、契約）存在自己那邊，接回**同一個塔台程序**時再送回畫面，於是這句話反過來了：
+
+| 情況 | 宣告會怎樣 | 塔台要做什麼 |
+|------|-----------|-------------|
+| Recovery 選「保留」、Terminal Server 還活著（BAT ≥ 0.8.1-pre.1） | BAT 還原 | 不用做任何事 |
+| 升級 BAT 後，PTY holder 自動接回（BAT ≥ 0.8.2-pre.2） | BAT 還原 | 不用做任何事（實機升級驗過） |
+| ⏻ 重啟、Recovery「重新開始」、Terminal Server 重建、PTY 已結束 | 分頁裡是新的 agent | `/control-tower` 啟動時本來就會宣告 |
+| 更舊的 BAT，或從 0.8.0 升上來的第一次接回（BAT 還沒有存檔） | 不還原 | 待辦分頁說「沒有已宣告的塔台分頁」時，在塔台分頁再執行一次 `/control-tower` |
+
+為什麼 CT 不乾脆每次都重新宣告？因為 CT 只在兩個時間點宣告：`/control-tower` 啟動時、模式改變時。接回的塔台既沒有重新啟動、也沒有改模式，
+CT 沒有一個「BAT 剛接回」的訊號可以觸發宣告；讓 BAT 自己還原，比要塔台去猜什麼時候被接回可靠。
+接回後 `bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測；`claudeSessionId` 不變）：`null` 只代表 BAT 沒有這個值，
+CT 照「`null` 就跳過」的規則處理，不會因此把分頁當成不是塔台，也不會拿它去比對 session id。
+
+> 確切條件以 CT 的 `auto-session.md` § BAT MCP 唯讀 tool（`scope: towers` 那一點）為準。
 
 ---
 
@@ -333,8 +352,17 @@ v5.2.4 的寫法是「可派發」後面加註「無法派工」，字面自相�
 
 **受限 Worker 與面板「▶ 執行」（v6.5.0，BAT `>= 0.8.1-pre.8`）。** BAT 面板「▶ 執行」開出的 Worker 分頁，從這版 BAT 起和塔台派工相同（hooks、MCP、`agentKind`、Worker 分頁標題）。
 工作區只有一個已宣告的塔台時，BAT 把分頁綁定到那個塔台：Worker 會通知、塔台收單時查得到、可以關分頁。沒有塔台或有多個塔台時，BAT 開的是**受限 Worker**：沒有 `BAT_TOWER_TERMINAL_ID`，env 看起來和一般分頁一樣，但寫入類的 helper 都會被拒（`Forbidden`）。
-CT 不另外判斷這種分頁（`bat_whoami` 的 `restricted` 只當診斷）：`ct-exec` 少了 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息；在這種分頁開塔台，結果和在 Worker 分頁開一樣。面板不設 `CT_MODE`，Worker 照 ask 處理（通知不帶 `--submit`）。
+CT 不另外判斷這種分頁（`bat_whoami` 的 `restricted` 只當診斷）：`ct-exec` 少了 `BAT_TOWER_TERMINAL_ID` 就不通知、給手動訊息；在這種分頁開塔台，結果和在 Worker 分頁開一樣。
 宣告被拒時面板 `分頁標題` 記 `未設定（宣告失敗）`，stderr 含 `Forbidden` 時記 `未設定（Worker 分頁）`（6.5.0 起；原本寫成 `不支援（BAT 太舊）`，但被拒的原因不是 BAT 太舊）。
+
+**面板派出的 Worker 帶不帶模式（v6.5.2）。** 6.5.0 的 BAT 面板不設 `CT_MODE`，Worker 只能照 `ask` 收尾。聯合驗收時看到一個落差：CT 一處寫「面板 Worker 會通知」，
+`ct-exec` 卻只說 `ask` 給手動訊息，Worker 照後者做，塔台輸入框什麼都沒出現。6.5.2 把兩邊對齊，並配合 BAT 的修正：
+
+- BAT `0.8.2-pre.3` 起，綁定唯一已宣告塔台的面板 Worker 會帶那個塔台宣告的模式（yolo 另帶不互動旗標，和塔台派工一樣）。Worker 照一般派工收尾，yolo 塔台會自動收到完成通知。
+- 沒有模式時（較舊的 BAT、受限 Worker、塔台沒宣告模式、PTY 已不在而重建的分頁）Worker 照 `ask` 收尾：有通知變數就照常跑通知、不加 `--submit`，
+  訊息會預填在塔台輸入框，使用者按 Enter 就送出；通知失敗或根本沒有通知變數（受限 Worker）才給一行手動訊息。
+
+為什麼選「預填」而不是只給手動訊息？手動訊息要使用者自己複製到塔台分頁，預填只要按一下 Enter；而 `ask` 本來就不准自動送出，預填不違反這一點。
 
 **舊 BAT 不受影響。** BAT `< 0.7.0-pre.1` 沒有分頁角色限制，不會出現 `Forbidden` 或 `RECOVERY_PENDING`，行為與 v5.2.3 相同。
 
@@ -348,6 +376,7 @@ CT 不另外判斷這種分頁（`bat_whoami` 的 `restricted` 只當診斷）�
 Worker 收尾的順序是**先寫最終狀態與回報區、commit 工單，最後才 notify**（`work-order-lifecycle.md` § Phase 4、§ BAT Notify；v5.7.0 起隔離與非隔離工單同一個順序，`ct-done` 也在 notify 前 commit 工單檔）。
 通知走 `bat-notify.mjs`，目標是派工時注入的 `BAT_TOWER_TERMINAL_ID`；訊息是固定格式（`T#### 完成`／`部分完成`／`需要協助`；yolo 另有執行中的 `T#### 提問`，v5.5.0，見 `work-order-lifecycle.md` § yolo 提問通道）。
 `CT_MODE=on` 只預填到塔台輸入列，`yolo` 預填並自動送出（`--submit`）；`ask`／`off`（含缺值）不加 `--submit`，顯示要手動帶回塔台的確切訊息。
+v6.5.2 起，`ask`（含缺值）而有通知變數時也照常跑通知、只是不加 `--submit`，訊息預填在塔台輸入列，失敗才給手動訊息（理由見上方〈面板派出的 Worker 帶不帶模式〉）；`off` 照舊只給手動訊息。
 
 **訊息與 `--source` 一律用工單完整 ID（v5.13.1／v6.0.0-beta.4）**：上面的 `T####` 是訊息種類的名稱。BAT 用 `--source` 比對 Worker 分頁登記的工單——
 塔台派 `--workorder LB-T0184`，分頁登記的就是 `LB-T0184`；Worker 若送 `--source T0184`，BAT 對不上，那個分頁標不了 Done，
@@ -398,7 +427,12 @@ v5.1.0 新增 `worker_auto_close`，讓塔台在收單之後請 BAT 收掉該單
 理由與 `runtime-dispatch.md` § 降級鏈 的「先送、失敗才降級」相同：直接送出、看 exit code，就完全不需要判版。
 
 **隔離工單：分頁先關，worktree 留著（v5.3.0）。** 隔離工單回收時多帶 `--worktree keep`：只關分頁，worktree 與分支 `ct/T####` 留給合併。
-等合併完成，才用 `--worktree remove` 清掉 worktree（不強制刪除；worktree 裡有未提交變更就不刪、告知使用者），分支保留到使用者同意刪除。
+等合併完成，才清掉 worktree（不強制刪除；worktree 裡有未提交變更就不刪、告知使用者），分支保留到使用者同意刪除。
+
+**合併後清 worktree，為什麼改成直接手動（v6.5.2）。** 6.5.1 以前的主要寫法是 `--close-worker … --worktree remove`，但標準流程在收單時已經用 `keep` 把分頁關掉了；
+`--close-worker` 要找的是「還開著的 Worker 分頁」，分頁不在就回 exit `3`（`NOT_FOUND`），worktree 一點都沒動。聯合驗收時塔台照備援寫法改用手動 remove 才清掉——
+也就是說，標準流程裡主要路徑幾乎一定走不通。6.5.2 把兩者對調：分頁已在收單時關掉，就直接 `git -C "<主 checkout>" worktree remove "<worktree 路徑>"`（不加 `--force`）；
+只有分頁還開著時，才用 `--close-worker … --worktree remove`。確切寫法以 CT 的 `merge-workorder.md` § 合併完成後清理 為準。
 把「關分頁」與「刪 worktree」拆成兩個時間點，是因為兩者的前提不同：分頁在工單 `DONE` 時就用完了，worktree 卻要等成果進了 `main` 才真的沒用。
 還有第三個值 `--worktree archive`，會把分支改名為 `ct-archive/T####`——**合併前不得使用**，否則合併要找的分支就不見了。
 非隔離工單**不帶** `--worktree`，指令與行為和 v5.2.6 完全相同。
@@ -748,7 +782,7 @@ Claude Code 與 Antigravity CLI 塔台都適用（BAT 對 agy 用 OSC 的 workin
 
 | 概念 | 簡述 | 詳見 `preview-antigravity-worker.md` |
 |------|------|------|
-| 派工 | 塔台照舊送 `--agent default`；工作區預設 agent 是 agy 時，BAT 組 `agy --settings {"trustedWorkspaces":[…]} … -i "/ct-exec T####"`（只信任這次的工作目錄、不存檔）。派給 agy Worker 時派工摘要寫明這一句；yolo 時再提醒 agy 的權限詢問不會自動通過 | § agy 當 Worker 的定位（6.5.0-pre.1） |
+| 派工 | 塔台照舊送 `--agent default`；工作區預設 agent 是 agy 時，BAT 組 `agy --settings {"trustedWorkspaces":[…]} … -i "/ct-exec T####"`（只信任這次的工作目錄、不存檔）。派給 agy Worker 時派工摘要寫明這一句；yolo 時再提醒 BAT 不替 agy 加 `--dangerously-skip-permissions`、自訂參數沒加時權限詢問會讓 Worker 停下（6.5.2 起；6.5.0、6.5.1 寫成「權限詢問不會自動通過」，使用者自訂參數已加時這句不對） | § agy 當 Worker 的定位（6.5.0-pre.1） |
 | BAT 支不支援 | BAT 的 MCP 回傳有 `agentSessionId` 鍵＝支援；BAT ≥ 0.8.1-pre.7。面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8（較早的版本從面板開的分頁沒有 agy 偵測） | § agy 當 Worker 的定位（6.5.0-pre.1） |
 | 怎麼開 agy 塔台 | BAT ≥ 0.8.1-pre.7 用新分頁選單「以塔台開啟 Antigravity」（啟動 `agy -i /control-tower`），或手動開 Antigravity CLI 分頁輸入 `/control-tower` | § agy 當塔台的定位（6.5.0-pre.2） |
 | 能力行 | `--set-role … --agent antigravity` 的 exit code 不是支援信號；看開工輸出的 `  agent-menu: ok`，有才開 agy 的 `ask_question`，多選題也開（不加放棄項） | § 為什麼看能力行、不看 exit code |
@@ -757,7 +791,7 @@ Claude Code 與 Antigravity CLI 塔台都適用（BAT 對 agy 用 OSC 的 workin
 | 塔台之間 | agy 沒有跨 session 訊息、沒有 session 名稱：回覆寫成檔案請使用者轉交 | § 為什麼塔台之間只能請你轉交 |
 | 安裝位置 | `~/.gemini/config/skills/`，8 個 skill 同一層；不裝 `~/.agents/skills/` | § 為什麼裝在 `~/.gemini/config/skills/`，不裝 `~/.agents/skills/` |
 | session id | 先判定 runtime，只讀該 runtime 的變數；Codex 也寫自己的 id | § 為什麼 session id 要先判定 runtime |
-| 使用者層規則 | agy 不讀 `CLAUDE.md`；需要的自己放 `~/.gemini/GEMINI.md`；Windows 建議 pwsh 7 或 Git Bash（5.1 會拆壞信任參數，未實測） | § 為什麼使用者層的規則對 agy 不生效，怎麼處理 |
+| 使用者層規則 | agy 不讀 `CLAUDE.md`；需要的自己放 `~/.gemini/GEMINI.md`；Windows 建議 pwsh 7 或 Git Bash（5.1 會拆掉信任參數的雙引號，6.5.1 實測：agy 印 `--settings must be a JSON object…` 後立即結束、派工 exit 8；BAT `0.8.2-pre.3` 起修正，6.5.2 聯合驗收以真 agy 在 5.1 分頁實測過，工作目錄含空白也可以） | § 為什麼使用者層的規則對 agy 不生效，怎麼處理 |
 | 驗了什麼 | 派工與執行、信任只放命令列、session id 三方相同、Worker 停下等人、agy 塔台開工與能力行、單選與 Esc、多選經待辦分頁作答、塔台之間轉交、舊 BAT 降級都實機驗過，面板派工在 BAT 0.8.1-pre.8 重跑過；9 項仍未驗 | § 已知未驗 |
 
 使用者端怎麼裝、怎麼設定，指向 CT 安裝指南 § 4.1〈Antigravity CLI（agy）端〉與 § 2.74；怎麼問，指向 `ct-help`。
@@ -838,6 +872,7 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.5.0-pre.2（預覽，未發布；與穩定版 6.4.0 並行） | Antigravity CLI（`agy`）當塔台：`--set-role … --agent antigravity`（exit code 不當支援信號）、agy 的三種 `hooks:` 值、能力行 `agent-menu: ok` 才開 `ask_question`、`A1: User Skipped` 視同 Esc 並結束回合、多選題用文字範本；塔台 session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2，Claude Code 塔台不變、Codex 塔台只有 session id 改寫自己的 `CODEX_THREAD_ID`。見 `preview-antigravity-worker.md` | 支援 agy 塔台的 BAT 版本（等待偵測與 `hooks:` 值隨 agy Worker 的版本；`agent-menu: ok` 在更新的版本；具體版號在 BAT 發佈後補上） | 沒有能力行：agy 塔台暫停一律用文字範本；BAT 不支援 agy 塔台：不要在 yolo 下用 agy 當塔台（面板印警語）；Claude Code、Codex 塔台不受影響 |
 | v6.5.0（正式版 MINOR，取代 6.4.0；6.5.0-pre.1～pre.2 預覽起） | Antigravity CLI（`agy`）當 Worker 與塔台：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`，派工摘要寫明 BAT 只信任這次的工作目錄）；agy 塔台以 `--agent antigravity` 宣告、能力行 `agent-menu: ok` 才開 `ask_question`（多選題也開）、`A1: User Skipped` 視同 Esc；`hooks:` 與 `agentSessionId` 只在開工回合判讀；session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2；已在 BAT 0.8.1-pre.7、agy 1.5.20 上實機驗證，面板派工在 BAT 0.8.1-pre.8 重跑 | agy Worker 與 agy 塔台：BAT ≥ 0.8.1-pre.7；面板「▶ 執行」一鍵派 agy Worker、面板開的 Worker 分頁與塔台派工一致（綁定唯一塔台或受限 Worker）：BAT 0.8.1-pre.8；選單交接仍 BAT ≥ 0.8.1-pre.4；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 沒有 `agentSessionId` 鍵＝不支援 agy：塔台不派 agy Worker；不要在 yolo 下用 agy 當塔台（面板印警語）；舊 BAT（例 0.8.1-pre.6）搭 agy 塔台：印一行、改用文字範本（實機驗過）；Claude Code、Codex 不受影響；見上方 § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+） |
 | v6.5.1（正式版 PATCH，取代 6.5.0） | BAT 介面與契約 v2 欄位同 v6.5.0；`menu_open` 建議分兩步寫（先寫 `awaiting_user` 並自檢，再另寫 `menu_open`，下一個動作就開選單；寫完 `menu_open` 不再自檢；沒照做不算違規）；〈競態〉寫明選單開出來之前送出的回答 | 無新門檻（契約 v2 仍 BAT ≥ 0.8.0-pre.3、選單交接仍 ≥ 0.8.1-pre.4、agy 仍 ≥ 0.8.1-pre.7）；選單開出來之前的回答：BAT ≥ 0.8.2-pre.1（選用） | 舊 BAT 或條件不成立時，選單開出來之前送出的回答變成排隊訊息，塔台照常當成回答；見上方 § 選單開著時待辦分頁作答（v6.4.0+）〈為什麼 `menu_open` 分兩步寫〉 |
+| v6.5.2（正式版 PATCH，取代 6.5.1） | BAT 介面與契約 v2 欄位同 v6.5.1；寫入後自檢另擋 `bad-indent`、`plain-key-suspicious`；Codex 塔台照常建決策日誌；BAT 接回同一個塔台時不必重新宣告；面板 Worker 帶塔台的模式；沒有模式的 Worker 照 `ask` 預填完成訊息；合併後清 worktree 改直接手動 | 無新門檻（同 v6.5.1）；接回時還原宣告：Recovery「保留」BAT ≥ 0.8.1-pre.1、升級後自動接回 ≥ 0.8.2-pre.2；面板 Worker 帶模式、PowerShell 5.1 派 agy Worker：BAT `0.8.2-pre.3`（選用） | 舊 BAT：面板 Worker 沒有模式，完成訊息只預填、要按 Enter；PowerShell 5.1 分頁派不了 agy Worker（改 pwsh 7 或 Git Bash）；更舊的 BAT 接回後要再執行一次 `/control-tower`。見上方〈BAT 重開或升級之後，宣告還在嗎〉〈面板派出的 Worker 帶不帶模式〉 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

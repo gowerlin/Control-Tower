@@ -47,7 +47,7 @@ worktree 隔離派工、收單後回收 Worker 分頁、查詢通道與 BAT 版�
   → 派工參數 --mode <yolo|ask|off|on>、--interactive／--no-interactive（yolo 一律 --no-interactive，v5.5.0）
   → BAT 注入 Worker 環境 CT_MODE、CT_INTERACTIVE
   → Worker 收尾時依 CT_MODE 決定：on 只預填；yolo 預填並送出；
-    ask／off（含缺值）顯示手動訊息，由使用者帶回
+    ask（含缺值）有通知變數時也預填（v6.5.2），失敗才顯示手動訊息；off 顯示手動訊息，由使用者帶回
 ```
 
 v4.3.0 把 `CT_MODE` 從設定檔搬到派工參數，本質是**把 runtime context 從磁碟搬到 process 參數**——
@@ -55,7 +55,8 @@ v4.3.0 把 `CT_MODE` 從設定檔搬到派工參數，本質是**把 runtime con
 
 兩個邊界情況：
 
-- `CT_MODE` 未設或不合法（例如舊版塔台派工）→ Worker 退回 `ask` 並顯示升級提示，不中斷
+- `CT_MODE` 未設或不合法（例如舊版塔台派工）→ Worker 退回 `ask` 並顯示升級提示，不中斷。
+  BAT 面板「▶ 執行」派出的 Worker 也屬這一類，直到 BAT `0.8.2-pre.3` 起帶上塔台宣告的模式（v6.5.2，見 `bat-integration.md` § 範圍權杖與分頁角色〈面板派出的 Worker 帶不帶模式〉）
 - `CT_INTERACTIVE` 未設 → Worker 依工單 frontmatter 的互動設定（見 `work-order-lifecycle.md` § 研究型工單）
 
 v5.3.0 的隔離派工沿用同一條路徑：「這個 Worker 在 worktree 裡」也是派工時注入的變數（`CT_HOME` 等），Worker 不自己推測。

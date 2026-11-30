@@ -1,6 +1,6 @@
 ---
 title: Antigravity CLI（agy）當 Worker 與塔台
-description: 6.5.0 起 Google 的 Antigravity CLI（agy）可以在 BAT 裡當 Worker，也可以當塔台：派工命令不變、agy 端另裝一份 CT、塔台怎麼開、暫停選單與 Esc、塔台之間只能轉交、session id 先判定 runtime，以及需要的 BAT 版本、已驗證與已知未驗。
+description: 6.5.0 起 Google 的 Antigravity CLI（agy）可以在 BAT 裡當 Worker，也可以當塔台：派工命令不變、agy 端另裝一份 CT、塔台怎麼開、暫停選單與 Esc、塔台之間只能轉交、session id 先判定 runtime，以及需要的 BAT 版本、已驗證與已知未驗；6.5.2 起 Windows PowerShell 5.1 分頁搭 BAT 0.8.2-pre.3 已實機驗過。
 ---
 
 # Antigravity CLI（agy）當 Worker 與塔台
@@ -18,7 +18,7 @@ agy 讀自己的 skill 目錄，所以要用 agy 就另外裝一份：把 8 個 
 - **不要裝到 `~/.agents/skills/`**：agy 讀那裡，Codex 也讀那裡；已在 `~/.codex/skills/` 裝了 CT 的話，Codex 會看到兩份同名的 CT skill。
 - **agy 沒有 plugin 版的 CT**：6.5.0 的 marketplace 只有 Claude Code 與 Codex 的 plugin，agy 用 zip 手動安裝。
 - **agy 不讀 `CLAUDE.md`**：放在使用者層 `CLAUDE.md` 的規則對 agy 不生效，需要的話自己放到 `~/.gemini/GEMINI.md`（CT 不代寫；例如「寫進檔案的時間值取自系統」這類提示）。CT 自己需要的「時間值取自系統」已寫在 `ct-exec` 裡。
-- **Windows 的 shell**：agy Worker 的分頁建議用 pwsh 7 或 Git Bash。Windows PowerShell 5.1 傳給原生程式的參數不會跳脫雙引號，BAT 帶的信任參數會被拆壞（依傳參數的方式推得，未實測）。
+- **Windows 的 shell**：BAT `0.8.2-pre.3`（預覽版，選用）起，Windows PowerShell 5.1 分頁也能派 agy Worker，**已在 CT 6.5.2 × BAT 0.8.2-pre.3 以真 agy 實機驗過**：工作目錄含空白與不含空白各一次，agy 都正常啟動、沒有信任對話框。更舊的 BAT 在 5.1 下不支援 agy Worker：5.1 會拆掉 BAT 信任參數的雙引號，agy 印出 `--settings must be a JSON object…` 後立即結束、派工 exit `8`（6.5.1 實測），請把那個分頁的 shell 改成 pwsh 7 或 Git Bash（見[已知限制](#limitations)）。
 
 步驟、確認版號的指令與回退見[安裝 › 用 Antigravity CLI（agy）](/install#agy)。
 
@@ -35,7 +35,7 @@ agy --settings {"trustedWorkspaces":["<工作目錄>"]} <你的自訂參數> -i 
 | 信任 | `--settings` 只放在命令列、不存檔，只信任這次的工作目錄。塔台派給 agy Worker 時，派工摘要寫一句「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」 |
 | BAT 支不支援 | 看 BAT 的 MCP 回傳有沒有 `agentSessionId` 鍵：有就支援 agy Worker，沒有就是舊 BAT，塔台不派 agy Worker（舊 BAT 派了會讓 agy 立刻結束）。塔台不比較版號 |
 | 自訂參數 | 不要放 `--settings`：agy 只取最後一個，BAT 就不帶信任參數，新資料夾會跳信任對話框，Worker 停下等你 |
-| yolo 與權限詢問 | BAT 不自動加 `--dangerously-skip-permissions`，要不要加由你決定；派 yolo 的 agy Worker 時，派工摘要另提醒「agy 的權限詢問不會自動通過」 |
+| yolo 與權限詢問 | BAT 不自動加 `--dangerously-skip-permissions`，要不要加由你決定（加在 agy 的自訂參數裡）。派 yolo 的 agy Worker 時，派工摘要另提醒一句；6.5.2 起改成看你的設定的條件句：「BAT 不會替 agy 加 `--dangerously-skip-permissions`；自訂參數沒有加時，權限詢問會讓 Worker 停下等你」（6.5.0、6.5.1 一律寫「權限詢問不會自動通過」，你加了的時候這句話就不對） |
 | Worker 停下等你 | 塔台照[斷點 D](./yolo) 告訴你是哪個分頁，不代按、不重派 |
 | 啟動確認 | agy `>= 1.4.0` 送 OSC 7501，判讀和 Codex 相同 |
 | 開工回合 | agy 的 SessionStart 在第一則訊息時才跑；`hooks:` 與 `agentSessionId` 只在開工回合（第一則訊息之後）判讀，之前讀到的 `null`／`none (agy-plugin-missing)` 不算數 |
@@ -107,6 +107,8 @@ CT 不先檢查 BAT 版本：agy 是否可用看 BAT 的回傳（`agentSessionId
 
 | CT | BAT | 看得到什麼 |
 |---|---|---|
+| 6.5.2 | `0.8.2-pre.3` 以上（預覽版，選用） | 另加：Windows PowerShell 5.1 分頁也能派 agy Worker；面板「▶ 執行」派出、綁定唯一已宣告塔台的 Worker（含 agy）帶塔台宣告的模式（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)） |
+| 6.5.2 | `0.8.1-pre.7` 以上、比 `0.8.2-pre.3` 舊 | 和 6.5.0 相同；5.1 分頁派 agy Worker 會 exit `8`（改用 pwsh 7 或 Git Bash） |
 | 6.5.0 | `0.8.1-pre.8` 以上 | 另加：面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台派工相同（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)），從面板一鍵派 agy Worker 也有 agy 偵測 |
 | 6.5.0 | `0.8.1-pre.7` 以上 | agy Worker（由塔台派工）與 agy 塔台照上面兩節運作；開工輸出有 `agent-menu: ok` 時暫停開 agy 的選單。從面板「▶ 執行」派 agy Worker 要 `0.8.1-pre.8`：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問，在那之前請讓塔台派工 |
 | 6.5.0 | 支援 agy Worker、還沒有選單能力行的版本 | agy 塔台可以用，暫停一律用文字範本；`hooks:` 行是 agy 的三種值之一時通知保護有效 |
@@ -129,24 +131,29 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 - BAT `0.8.1-pre.8` 重跑面板派工：面板派 agy Worker 時 session id 三方相同；綁定塔台的 Claude Code Worker 通知不帶 `--submit`、塔台收單補記與關分頁正常；受限 Worker 不通知、給手動訊息；在 Worker 分頁開塔台時宣告被拒，但不擋開工、不重試
 - 驗收過程中每一份工單與狀態檔都通過 `check-frontmatter.py`
 
+**6.5.2 補驗（v6.5.2+）**：6.5.1 在 BAT `0.8.2-pre.2` 上聯合驗收（隔離的執行環境裡跑 Claude Code、Codex、agy 的塔台與 Worker），之後 6.5.2 在 BAT `0.8.2-pre.3` 上再小範圍聯合驗收。原本列在下方〈已知未驗〉的這幾項因此移出：
+
+- 在 agy 選單裡直接勾選送出的多選：回傳形式和 Claude Code 相同（勾選的標籤以「, 」連接），塔台解析正確
+- Windows PowerShell 5.1 當 agy Worker 的 shell：6.5.1 實測症狀是 agy 印 `--settings must be a JSON object…` 後立即結束、派工 exit `8`（不是原本推測的停在信任對話框）；BAT `0.8.2-pre.3` 起修正，6.5.2 以真 agy 在 5.1 分頁實測，工作目錄含空白與不含空白各一次都正常啟動、沒有信任對話框，Worker 照常收尾、塔台自動收單
+- Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存：派工、啟動確認、session id、收單補記都正確，兩個 Worker 互不干擾
+- worktree 隔離派 agy Worker：派工、SHA 證據、收單保留 worktree、合併後清理都照條文
+
 ## 已知未驗 {#unverified}
 
-6.4.0 以前列的項目不變。6.5.0 仍未實機驗證的路徑：
+6.4.0 以前列的項目不變。6.5.0 列的 9 項中，4 項已在上一節移出（agy 選單直接勾選的多選、Windows PowerShell 5.1、Codex Worker 與並存、worktree 派 agy），仍未實機驗證的是：
 
-1. 在 agy 選單裡直接勾選送出時，多選的回傳格式：驗收只驗了從待辦分頁作答的路徑；對不到選項標籤時當自由回答重新對齊，最差是多問一次
-2. Windows PowerShell 5.1 當 agy Worker 的 shell：驗收全程用 pwsh 7 或 Git Bash；5.1 會拆壞信任參數是依它傳參數的方式推得
-3. agy Worker 實際跑 BMad workflow（`worker.invoke.antigravity`）：需要在 agy 端裝 BMad-Method，驗收只裝了 bmad-guide
-4. 工單有 pstack 負責的層時不派 agy Worker：規則已寫，驗收的情境解析下來沒有任何一層由 pstack 負責，沒有走到
-5. Codex 塔台或 Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存：沒有 Codex 環境
-6. worktree 隔離派 agy Worker：依 BAT 的實測（Git Bash、pwsh 7、worktree 派 agy 都正常），CT 端沒有另驗
-7. agy plugin 版的 CT：6.5.0 沒有提供，用 `agy plugin …` 安裝未驗證
-8. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
-9. `*insights sessions`／`*insights tools`：6.5.0 不支援 agy（`session_ids` 照寫、統計時略過）
+1. agy Worker 實際跑 BMad workflow（`worker.invoke.antigravity`）：需要在 agy 端裝 BMad-Method，驗收只裝了 bmad-guide
+2. 工單有 pstack 負責的層時不派 agy Worker：規則已寫，驗收的情境解析下來沒有任何一層由 pstack 負責，沒有走到
+3. agy plugin 版的 CT：沒有提供，用 `agy plugin …` 安裝未驗證
+4. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
+5. `*insights sessions`／`*insights tools`：不支援 agy（`session_ids` 照寫、統計時略過）
 
 ## 已知限制 {#limitations}
 
 - OSC 的 payload 上限是 4096 bytes：agy 的 done 序列超過時整個被丟（agy 會先自己截短，實測沒遇到）。
 - 用隔離的家目錄試用 agy 時，登入憑證與 `%APPDATA%\antigravity\` 不跟著家目錄走，agy 啟動時會改寫裡面的設定檔。
+- Windows PowerShell 5.1 當 agy Worker 的 shell（v6.5.2 記載）：BAT 比 `0.8.2-pre.3` 舊時不支援。5.1 會拆掉 BAT 信任參數的雙引號，agy 立即結束、派工 exit `8`；塔台照 exit `8` 的規則處理（不重派），看到這個錯誤時提示你把那個分頁的 shell 改成 pwsh 7 或 Git Bash。
+- BAT 升級後接回的分頁，`bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測）：CT 照 `null` 的規則跳過，影響只是少了一個 session id 交叉確認的來源。
 
 ## 延伸閱讀 {#further-reading}
 
@@ -156,7 +163,7 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 - `control-tower/references/data-layer-architecture.md` § Antigravity CLI 端安裝位置
 - `control-tower/references/methodology-adapters.md`（`runtimes` 的 `antigravity`）
 - `control-tower-guide/references/bat-integration.md` § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+）；預覽期間的說法保留在 `preview-antigravity-worker.md`
-- CT `CHANGELOG.md` `[6.5.0]`（逐項改動在 `[6.5.0-pre.1]`、`[6.5.0-pre.2]`）；CT 安裝與使用指南 § 2.74、§ 4.1〈Antigravity CLI（agy）端〉
+- CT `CHANGELOG.md` `[6.5.0]`（逐項改動在 `[6.5.0-pre.1]`、`[6.5.0-pre.2]`）、`[6.5.2]`（PowerShell 5.1、權限提醒、實機驗證）；CT 安裝與使用指南 § 2.74、§ 2.76、§ 4.1〈Antigravity CLI（agy）端〉
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。
