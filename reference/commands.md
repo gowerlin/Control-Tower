@@ -1,6 +1,6 @@
 ---
 title: 指令參考大全
-description: CT 指令的唯一完整清單：8 個 skill 與 CT Guide 的 slash／$ 指令、塔台的 15 個 * 內建命令（含子命令、旗標與 *config 全部設定鍵），以及 yolo 中斷詞、Renew 觸發詞等對話慣用語。
+description: CT 指令的唯一完整清單：8 個 skill 與 CT Guide 的 slash／$ 指令、塔台的 16 個 * 內建命令（含子命令、旗標與 *config 全部設定鍵），以及 yolo 中斷詞、Renew 觸發詞等對話慣用語。
 ---
 
 <script setup>
@@ -17,9 +17,10 @@ const twoCliRows = [
 ]
 const towerRows = [
   ['*rescan', '完整掃描，刷新塔台狀態檔的環境快照', '—', 'v4.0.1'],
-  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0）'],
+  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0）'],
   ['*help', '不離開塔台查使用說明', '[主題]：commands、workflow、config、workorder、status、tips、methodology', 'v3.2.0（methodology：6.0.0）'],
   ['*sync', '以工單檔為事實來源，校準塔台記憶、工單與 sprint-status.yaml', '—', 'v3.2.0'],
+  ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0'],
   ['*pause', '凍結進行中的工單，處理緊急任務', '[原因]', 'v3.2.0'],
   ['*resume', '恢復被暫停的工單', '[工單編號]', 'v3.2.0'],
   ['*bug', '登記 BUG 單（6.0.0 起預設啟用）', '[標題]', 'v4.0.0'],
@@ -42,7 +43,7 @@ const towerRows = [
 
 - [三軌前綴](#prefixes)
 - **skill 指令**：[`/control-tower`](#control-tower)、[`/ct-exec`](#ct-exec)、[`/ct-done`](#ct-done)、[`/ct-status`](#ct-status)、[`/ct-evolve`](#ct-evolve)、[`/ct-insights`](#ct-insights)、[`/ct-fieldguide`](#ct-fieldguide)、[`/ct-help`](#ct-help)、[CT Guide](#control-tower-guide)
-- **塔台內建命令**：[`*rescan`](#rescan)、[`*config`](#config)、[`*help`](#help)、[`*sync`](#sync)、[`*pause`](#pause)、[`*resume`](#resume)、[`*bug`](#bug)、[`*plan`](#plan)、[`*exp`](#exp)、[`*archive`](#archive)、[`*evolve`](#evolve)、[`*insights`](#insights)、[`*fieldguide`](#fieldguide)、[`*import`](#import)、[`*onboard`](#onboard)
+- **塔台內建命令**：[`*rescan`](#rescan)、[`*config`](#config)、[`*help`](#help)、[`*sync`](#sync)、[`*clear`](#clear)、[`*pause`](#pause)、[`*resume`](#resume)、[`*bug`](#bug)、[`*plan`](#plan)、[`*exp`](#exp)、[`*archive`](#archive)、[`*evolve`](#evolve)、[`*insights`](#insights)、[`*fieldguide`](#fieldguide)、[`*import`](#import)、[`*onboard`](#onboard)
 - **對話慣用語**：[yolo 中斷詞](#yolo-stop)、[Renew 觸發詞](#renew)、[回報字串](#report-strings)、[回答待決與待執行（`U-n`／`A-n`）](#user-answers)
 - [不要找：不存在或已刪除的指令](#not-commands)
 
@@ -173,8 +174,8 @@ const towerRows = [
 - **語法**：`/ct-help`、`/ct-help <問題>`（Codex：`$ct-help …`）
 - **參數**：可選的自由文字問題，例如「`ct-done` 跟 `ct-exec` 差在哪？」。
 - **在哪用**：任何 session。
-- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。
-- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2）
+- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。v6.6.0+：也可以問 `*clear`（收尾清單、和「收工」的差別）、BAT 自動換新怎麼取消與需要的 BAT 版號、context 門檻提醒與 status line 的用量檔。
+- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2；`*clear`、自動換新、門檻提醒：6.6.0）
 - **權威出處**：`ct-help/SKILL.md` § Command Families、§ User Guidance Patterns；6.1.0 起 § 與 BAT 協作（Working With BAT, v6.1.0+）
 - **相關**：[`*help`](#help)、[CT Guide](#control-tower-guide)
 
@@ -189,7 +190,7 @@ const towerRows = [
 
 ## 塔台內建命令 {#tower}
 
-以下命令只在**進行中的塔台 session** 裡有意義。這 15 個命令依用途怎麼分組，見[功能總覽 › 塔台內建命令](/features#tower)。
+以下命令只在**進行中的塔台 session** 裡有意義。這 16 個命令依用途怎麼分組，見[功能總覽 › 塔台內建命令](/features#tower)。
 
 <CardTable caption="塔台內建命令、常用參數與起始版本" :columns="['命令', '做什麼', '常用參數與子命令', '起始版本']" :rows="towerRows" />
 
@@ -217,6 +218,7 @@ const towerRows = [
   *config user_inbox off --save project      不寫待決與待執行清單，回覆結尾照樣重列（6.1.0 起）
   *config pending_reminder on-change --save project   回覆結尾的待決提醒只在清單有變化時印（6.2.0 起）
   *config interactive-prompts off            需求對齊與塔台暫停都改用純文字提問
+  *config clear_threshold_pct 0 --save global   關閉 context 門檻提醒（6.6.0 起）
   ```
 
 - **作用域**：session > 專案 > 全域 > 預設，上面的蓋過下面的。值不在範圍內、或選項名稱不存在，會報錯並列出可用選項，不修改。
@@ -262,13 +264,14 @@ const towerRows = [
   | `methodology_adapters_path` | 路徑／空 | 空 | 6.0.0 起。額外的 adapter 搜尋路徑（一個；相對路徑以 repo 根目錄為準） |
   | `user_inbox` | `on`／`off` | `on` | 6.1.0 起。BAT ↔ CT 契約 v2 的待決與待執行清單：`on` = 塔台把要你決定（`awaiting_user`）與要你執行（`user_actions`）的事寫進 `_tower-state.md` frontmatter，BAT 的「待辦」分頁可以顯示；`off` = 不寫這兩個清單，退回 6.0.x 寫法（只在終端輸出、待執行的項目照舊放 `todo`）；`bat_contract`、`ct_version`、`reminders` 與每次回覆結尾的重列照舊（見[待辦分頁](/deep/features/bat-todo#user-inbox)）。6.2.0 起能力旗標 `inbox_features` 不受 `off` 影響、每次照寫；在終端回 `U-n：放棄`、`A-n：略過` 一樣有效。6.3.0 起 `inbox_features` 多了 `multi`（`["recommended", "dismiss", "multi"]`）；在終端回多選 `U-n：A、C` 一樣有效。6.4.0 起 `inbox_features` 多了 `menu`（`["recommended", "dismiss", "multi", "menu"]`），開暫停選單前另寫 `menu_open`；`off` 時沒有待決清單，也不寫 `menu_open` |
   | `pending_reminder` | `every`／`on-change` | `every` | 6.2.0 起。回覆結尾 `⏸ 待你決定／🙋 待你執行` 那一行的頻率：`every` = 有待決時每則回覆都印（與 6.1.x 相同）；`on-change` = 只在 session 第一則回覆、清單新增項目、你問待決或下 `*sync`、暫停選單被 Esc 關掉後的下一則回覆印。狀態檔清單、BAT 待辦分頁、暫停訊息與選單不受影響；對話被壓縮後可能多提醒一次（見[待辦分頁 › 提醒頻率](/deep/features/bat-todo#pending-reminder)） |
+  | `clear_threshold_pct` | `0`，或 `5`–`95`（整數，%） | `25` | 6.6.0 起。context 門檻提醒的門檻：塔台讀得到自己的 context 用量（你的 status line 寫的 `ctx-bridge/1` 用量檔）而且已用 ≥ 門檻時，在收單後或 `*sync` 結束時建議一次換新（只建議，不換新；同一個 session 之後每多 20 個百分點最多再提醒一次）；`0` = 關閉，而且優先於 BAT；不是 `0` 時，BAT（`0.8.2-pre.5` 起）回報了自己的門檻設定就以 BAT 為準，`*config` 的來源欄寫「BAT 設定」；只有 Claude Code 塔台。塔台讀，Worker 不讀（見[塔台收尾清單 › context 門檻提醒](/deep/features/tower-wrapup#threshold)） |
 
   Worker 只會讀 `worker_max_retries`、`worker_strikeout_action`、`worker_commit` 與 `experience-level` 這類調諧參數；`worker_auto_close`、`worker_close_delay` 雖然以 `worker_` 開頭，卻是塔台收單時讀的。
 
   `_tower-config.yaml` 另有 `gp-prefix`（Playbook 的 GP 編號前綴），但它不是 `*config` 選項，所以不在上表；定義與未設定時的 fallback 見 `multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）。
 
 - **起始版本**：v3.2.0（各選項的版本見權威出處）
-- **權威出處**：`control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項、§ 作用域與持久化、§ 方法論設定鍵（6.0.0 起）；`user_inbox` 的欄位規則見 `memory-protocol.md` § 契約 v2 欄位；6.2.0 起 `interactive-prompts` 在塔台暫停時的問法見同一處〈暫停的提問方式〉，`pending_reminder` 見 `control-tower/SKILL.md` § Output Style；6.3.0 起多選題的選單與確認行也在〈暫停的提問方式〉；6.4.0 起 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目也在同一處（沒有新設定鍵）
+- **權威出處**：`control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項、§ 作用域與持久化、§ 方法論設定鍵（6.0.0 起）；`user_inbox` 的欄位規則見 `memory-protocol.md` § 契約 v2 欄位；6.2.0 起 `interactive-prompts` 在塔台暫停時的問法見同一處〈暫停的提問方式〉，`pending_reminder` 見 `control-tower/SKILL.md` § Output Style；6.3.0 起多選題的選單與確認行也在〈暫停的提問方式〉；6.4.0 起 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目也在同一處（沒有新設定鍵）；6.6.0 起 `clear_threshold_pct` 的有效值與預設見 `tower-config.md` § 可用選項，提醒本身見 `session-wrapup.md` § context 門檻提醒，BAT 的門檻值見 `auto-session.md` § 塔台換新對話（`--new-conversation`）第 6 點
 - **相關**：[功能總覽 › 設定](/features#config)（四層覆蓋的概念）
 
 ### `*help` {#help}
@@ -292,8 +295,20 @@ const towerRows = [
 - **v6.2.0+：待決完整列出**：有待決或待執行項目時，回覆結尾完整列出（`pending_reminder: on-change` 也一樣，見 [`*config`](#config)）。
 - **v6.4.0+：自檢另報重複的鍵**：第 6 步的 frontmatter 自檢另列出同一層重複的鍵（`duplicate-key`，鍵名與兩處行號），照舊只回報、不修、不阻擋；處理方式是把兩段合成一個鍵（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
 - **v6.5.2+：自檢另報縮排錯誤與可疑的鍵名**：另報 `bad-indent`（縮排比已有值的鍵深）與 `plain-key-suspicious`（鍵名含連續空白或「 - 」），只寫行號，照舊只回報、不修、不阻擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
-- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2）
-- **權威出處**：`control-tower/references/work-order-system.md` § sprint-status.yaml 同步；`control-tower/references/bug-plan-system.md` § 索引格式、§ 未結 BUG 清理提示；`control-tower/references/decision-log-system.md` § 格式驗證；`control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約 › 大小預算；`control-tower/references/archive-system.md` § 與 `*sync` 的協作；6.0.2 起 `control-tower/references/work-order-system.md` § 主方法論 tracker 同步 › 同步流程（第 6 步）
+- **v6.6.0+：結束時的門檻提醒**：同步結果摘要之後，塔台讀得到自己的 context 用量而且超過門檻（`clear_threshold_pct`，或 BAT 的門檻設定）時，建議換新一次：「適合換新對話，說 *clear 我就收尾」。只建議、不跑收尾清單、不說「可以 clear」；只有 Claude Code 塔台，讀不到用量就什麼都不說（見[塔台收尾清單 › context 門檻提醒](/deep/features/tower-wrapup#threshold)）。
+- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2；結束時的門檻提醒：6.6.0）
+- **權威出處**：`control-tower/references/work-order-system.md` § sprint-status.yaml 同步；`control-tower/references/bug-plan-system.md` § 索引格式、§ 未結 BUG 清理提示；`control-tower/references/decision-log-system.md` § 格式驗證；`control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約 › 大小預算；`control-tower/references/archive-system.md` § 與 `*sync` 的協作；6.0.2 起 `control-tower/references/work-order-system.md` § 主方法論 tracker 同步 › 同步流程（第 6 步）；6.6.0 起 `control-tower/references/session-wrapup.md` § context 門檻提醒（結束時的門檻提醒）
+
+### `*clear` {#clear}
+
+- **語法**：`*clear`。也可以直接說「準備 clear」「換新對話」（clear 出口）或「收工」「收尾」（收工出口）；「收工 push」＝收工並在 commit 之後 push；「等 T#### 回報後再 clear」＝帶前置條件。
+- **做什麼**：換新對話或收工前的收尾清單。C0～C6 擋住（你的前置條件、背景子代理與 Workflow 都已回報、決策與待決落檔、交接回查正本、討論到一半的方向與口頭偏好落檔、`_tower-state.md` 更新並自檢、塔台檔 commit），W1～W4 只提示（進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數、context 用量）；每一項一行「✅／❌＋證據」，塔台能補的先補再重跑。擋住項全過才說「可以 clear」（下面接 `/clear`、`/control-tower` 兩行；Codex、Antigravity CLI 塔台是開新對話後輸入啟動指令）或「可以收工」（不印 `/clear`、不呼叫 BAT）。前置條件還沒滿足時只回一行、不跑後面任何一項。
+- **在 BAT 裡**：Claude Code 塔台、BAT `0.8.2-pre.5` 以上並在 BAT 設定開啟自動換新時，清單全過後交給 BAT 倒數換新（`--new-conversation --now`）；倒數期間在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消。其他情況一律印手動兩行、不重試。
+- **專案擴充**：`_ct-workorders/_local-rules.md` 可以加「收尾檢查」條目（額外的檢查項、專案自訂的待決清單），只能加、不能取消或放寬 C0～C6。
+- **不做**：塔台自己覺得該換新時只說「適合換新對話，說 *clear 我就收尾」，不跑清單、不說「可以 clear」；context 門檻提醒也只建議、不換新。
+- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起）
+- **權威出處**：`control-tower/references/session-wrapup.md`（唯一權威）；BAT 自動換新 `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）
+- **相關**：[塔台收尾清單 `*clear` 與 context 門檻提醒](/deep/features/tower-wrapup)、[`*sync`](#sync)、[`*config`](#config)
 
 ### `*pause [原因]` {#pause}
 
@@ -506,7 +521,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.5.2）、§ 14. 命令速查表（v6.5.2）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.6.0）、§ 14. 命令速查表（v6.6.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

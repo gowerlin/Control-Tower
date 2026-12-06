@@ -51,7 +51,7 @@ const ROUTES: Feature[] = [
   },
   {
     title: '進階：設計理念與功能深入',
-    body: '想知道規則是什麼、為什麼這樣定：7 篇設計理念、13 篇功能深入。',
+    body: '想知道規則是什麼、為什麼這樣定：7 篇設計理念、14 篇功能深入。',
     link: '/deep/'
   },
   {
@@ -72,7 +72,7 @@ const PRINCIPLES: Feature[] = [
   { title: '會學習的系統', body: '從觀察到 Playbook 再到 Skill，也讓系統公開質疑自己。', link: '/deep/principles/learning' }
 ]
 
-// /deep/ 總覽：功能深入 13 篇
+// /deep/ 總覽：功能深入 14 篇
 const FEATURES: Feature[] = [
   { title: '工單系統', body: '編號、粒度、模板欄位、overlap check 與回報處理。', link: '/deep/features/work-orders' },
   { title: '派工：auto-session 與 BAT', body: '四種派工模式、成功判讀、啟動確認與降級鏈。', link: '/deep/features/dispatch' },
@@ -83,6 +83,7 @@ const FEATURES: Feature[] = [
   { title: 'worktree 隔離與合併', body: '隔離派工時 Worker 的規則、直接合併判準與三種合併模式。', link: '/deep/features/worktree-merge' },
   { title: '落點檢查', body: 'Worker 動手前怎麼確認自己在對的 repo。', link: '/deep/features/landing-check' },
   { title: '中斷、Renew 與補救收尾', body: 'HOTFIX 插隊、Renew，以及 ct-done 和重派 ct-exec 的分界。', link: '/deep/features/recovery' },
+  { title: '塔台收尾清單 *clear 與 context 門檻提醒', body: '6.6.0 起換新對話或收工前照固定清單逐項查、補齊、commit，全過才說可以 clear；選用的門檻提醒與 BAT 自動換新。', link: '/deep/features/tower-wrapup' },
   { title: 'BUG／PLAN／EXP 與研究型工單', body: '多種單據的狀態機與跨類型關聯。', link: '/deep/features/record-types' },
   { title: '自我學習、Playbook 與 Workflow', body: '學習紀錄、Playbook 引擎，以及 Skill／Playbook／Workflow 的分工。', link: '/deep/features/learning-playbook-workflow' },
   { title: '跨塔台與跨專案協作', body: '五種協調類型、工單前綴與跨 session 選收件人。', link: '/deep/features/multi-tower' },

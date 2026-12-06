@@ -111,7 +111,7 @@ description: 檔案驅動的工單編排 skill 組：一個塔台指揮整隊 Ag
 <h2 class="home-title">它自己就是這樣長大的</h2>
 <p class="home-lead">CT 的每一版都由塔台開單、Worker 實作、塔台驗收。以下是目前發行版的數字。</p>
 <StatsCounter />
-<p class="home-stats-note">版本數依 CHANGELOG；塔台指令數是 15 個基本 <code>*</code> 指令，不含子旗標；世代數依演進史。</p>
+<p class="home-stats-note">版本數依 CHANGELOG；塔台指令數是 16 個基本 <code>*</code> 指令，不含子旗標；世代數依演進史。</p>
 <div class="home-more">
 
 [看全部指令](./reference/commands)

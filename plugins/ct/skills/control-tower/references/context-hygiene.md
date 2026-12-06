@@ -25,6 +25,20 @@
 確認後，回報工單編號即可。
 ```
 
+### 塔台 session 換新（v6.6.0+）
+
+上表是給 Worker sub-session 的建議。塔台自己的 session 覺得適合換新時（context 太長、主題告一段落），只說一句：
+
+```
+適合換新對話，說 *clear 我就收尾
+```
+
+🔴 不得說「可以 clear」：能不能換新只由收尾清單判定，規則只寫在 [session-wrapup.md](session-wrapup.md)；使用者說 `*clear`（或「收工」「準備 clear」）時才跑清單。
+
+只有 Claude Code 塔台：讀得到自己的 context 用量（使用者的 status line 寫的 `ctx-bridge/1` 檔）而且超過門檻 `clear_threshold_pct` 時，
+塔台在收單後或 `*sync` 結束時用同一句的加長版提醒一次（附用量與門檻），仍然只建議、不換新；讀不到就不提醒。規則只寫在
+[session-wrapup.md](session-wrapup.md) § context 門檻提醒。
+
 ## 進度追蹤
 
 ### 進度表格式

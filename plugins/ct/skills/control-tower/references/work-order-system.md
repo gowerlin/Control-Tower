@@ -367,6 +367,10 @@ T0106（即將派發）affects_files：
    下一步：準備派發 T0002-create-prd
 ```
 
+**收單之後的 context 門檻提醒**（v6.6.0+，只有 Claude Code 塔台）：確認區塊與下方 § 收單補記 session id、§ 收單快照、
+§ 收單後回收 Worker 分頁（有做的話）都做完後，照 [session-wrapup.md](session-wrapup.md) § context 門檻提醒 查一次 context 用量；
+只建議、不換新，讀不到就不提示，不影響收單結果。
+
 ### 回報 ID 對不上時（v6.0.0-beta.4+）
 
 > 🔴 本節是塔台端「回報 ID 缺前綴」容錯的**唯一權威**；Worker 端的規則見上方 § 回報與通知用的工單 ID。
@@ -664,3 +668,5 @@ bmad 時為 `sprint-status.yaml`（[adapters/bmad.yaml](adapters/bmad.yaml) `tra
    [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢，這裡只引用。
    本步不受上方「主方法論沒有 `tracker` → 本節不適用」影響：`*sync` 每次都跑。
 7. 顯示同步結果摘要
+8. **context 門檻提醒**（v6.6.0+，只有 Claude Code 塔台）：摘要之後照 [session-wrapup.md](session-wrapup.md) § context 門檻提醒 查一次；
+   只建議、不換新，讀不到就不提示。

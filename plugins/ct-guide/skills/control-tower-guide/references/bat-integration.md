@@ -190,6 +190,8 @@ BAT `>= 0.7.1-pre.1` 啟動 claude 分頁時用 `--name` 給的名稱（例 `BMa
 
 ### BAT 重開或升級之後，宣告還在嗎（v6.5.2）
 
+> 6.6.0 起另有「換新對話」：`*clear` 清單全過後，BAT `0.8.2-pre.5` 以上（在 BAT 設定打開）可以倒數自動 `/clear` 並重啟塔台，換新後新塔台照常宣告；見 [preview-tower-wrapup-clear.md](preview-tower-wrapup-clear.md) § BAT 自動換新的分工。BAT 回報的門檻設定也用在 context 門檻提醒（同章 § 為什麼門檻以 BAT 為準）。
+
 早期的 BAT 不保存宣告：BAT 一重開，分頁就忘了自己是塔台，所以 6.5.1 以前的 CT 文件寫「角色不持久化，要重新宣告」。
 新版 BAT 把宣告（模式、契約）存在自己那邊，接回**同一個塔台程序**時再送回畫面，於是這句話反過來了：
 
@@ -873,6 +875,9 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.5.0（正式版 MINOR，取代 6.4.0；6.5.0-pre.1～pre.2 預覽起） | Antigravity CLI（`agy`）當 Worker 與塔台：派工命令不變（BAT 組 `agy --settings … -i "/ct-exec T####"`，派工摘要寫明 BAT 只信任這次的工作目錄）；agy 塔台以 `--agent antigravity` 宣告、能力行 `agent-menu: ok` 才開 `ask_question`（多選題也開）、`A1: User Skipped` 視同 Esc；`hooks:` 與 `agentSessionId` 只在開工回合判讀；session id 先判定 runtime；塔台之間的回覆請使用者轉交；`bat_contract` 仍是 2；已在 BAT 0.8.1-pre.7、agy 1.5.20 上實機驗證，面板派工在 BAT 0.8.1-pre.8 重跑 | agy Worker 與 agy 塔台：BAT ≥ 0.8.1-pre.7；面板「▶ 執行」一鍵派 agy Worker、面板開的 Worker 分頁與塔台派工一致（綁定唯一塔台或受限 Worker）：BAT 0.8.1-pre.8；選單交接仍 BAT ≥ 0.8.1-pre.4；契約 v2 本身仍 BAT ≥ 0.8.0-pre.3 | 沒有 `agentSessionId` 鍵＝不支援 agy：塔台不派 agy Worker；不要在 yolo 下用 agy 當塔台（面板印警語）；舊 BAT（例 0.8.1-pre.6）搭 agy 塔台：印一行、改用文字範本（實機驗過）；Claude Code、Codex 不受影響；見上方 § Antigravity CLI（agy）當 Worker 與塔台（v6.5.0+） |
 | v6.5.1（正式版 PATCH，取代 6.5.0） | BAT 介面與契約 v2 欄位同 v6.5.0；`menu_open` 建議分兩步寫（先寫 `awaiting_user` 並自檢，再另寫 `menu_open`，下一個動作就開選單；寫完 `menu_open` 不再自檢；沒照做不算違規）；〈競態〉寫明選單開出來之前送出的回答 | 無新門檻（契約 v2 仍 BAT ≥ 0.8.0-pre.3、選單交接仍 ≥ 0.8.1-pre.4、agy 仍 ≥ 0.8.1-pre.7）；選單開出來之前的回答：BAT ≥ 0.8.2-pre.1（選用） | 舊 BAT 或條件不成立時，選單開出來之前送出的回答變成排隊訊息，塔台照常當成回答；見上方 § 選單開著時待辦分頁作答（v6.4.0+）〈為什麼 `menu_open` 分兩步寫〉 |
 | v6.5.2（正式版 PATCH，取代 6.5.1） | BAT 介面與契約 v2 欄位同 v6.5.1；寫入後自檢另擋 `bad-indent`、`plain-key-suspicious`；Codex 塔台照常建決策日誌；BAT 接回同一個塔台時不必重新宣告；面板 Worker 帶塔台的模式；沒有模式的 Worker 照 `ask` 預填完成訊息；合併後清 worktree 改直接手動 | 無新門檻（同 v6.5.1）；接回時還原宣告：Recovery「保留」BAT ≥ 0.8.1-pre.1、升級後自動接回 ≥ 0.8.2-pre.2；面板 Worker 帶模式、PowerShell 5.1 派 agy Worker：BAT `0.8.2-pre.3`（選用） | 舊 BAT：面板 Worker 沒有模式，完成訊息只預填、要按 Enter；PowerShell 5.1 分頁派不了 agy Worker（改 pwsh 7 或 Git Bash）；更舊的 BAT 接回後要再執行一次 `/control-tower`。見上方〈BAT 重開或升級之後，宣告還在嗎〉〈面板派出的 Worker 帶不帶模式〉 |
+| v6.6.0-pre.1（預覽，未發布；與穩定版 6.5.2 並行） | 塔台收尾清單 `*clear`（「收工」「收尾」也跑），不需要 BAT；BAT 自動換新：Claude Code 塔台、`--set-role` 成功且契約 v2、BAT 回報支援而且開關打開時，清單全過後交給 BAT 倒數換新（`auto-session.md` § 塔台換新對話（`--new-conversation`）） | 支援自動換新的 BAT（尚未發佈；以 `bat_whoami` 是否回報判斷） | 一律印手動兩行 `/clear`、`/control-tower`，清單照常；契約 v2 欄位與 `--set-role` 不變 |
+| v6.6.0-pre.2（預覽，未發布；與穩定版 6.5.2 並行） | 6.6.0-pre.1 的內容不變；選用的 context 門檻提醒（只有 Claude Code 塔台）：BAT 的 `bat_whoami` 回報自動換新設定時，讀其中的門檻百分比當門檻（不看自動換新的開關；`clear_threshold_pct: 0` 仍關閉），沒有才用 CT 的 `clear_threshold_pct`（`auto-session.md` § 塔台換新對話（`--new-conversation`）第 6 點） | 回報門檻設定的 BAT（尚未發佈） | 門檻用 CT 的 `clear_threshold_pct`（預設 25）；提醒本身只要使用者的 status line 寫用量檔，與 BAT 無關 |
+| v6.6.0（正式版 MINOR，取代 6.5.2；6.6.0-pre.1～pre.2 預覽起） | 塔台收尾清單 `*clear`（「收工」「收尾」也跑），不需要 BAT；BAT 自動換新：Claude Code 塔台、`--set-role` 成功且契約 v2、`bat_whoami` 回報 `towerAutoNewConversation` 而且開關打開時，清單全過後交給 BAT 倒數換新，BAT 送 `/clear` 前條件不符就取消這次換新；選用的 context 門檻提醒：BAT 回報門檻時以 BAT 為準（不看開關；`clear_threshold_pct: 0` 仍關閉）（`auto-session.md` § 塔台換新對話（`--new-conversation`）） | BAT `0.8.2-pre.5`（自動換新要在 BAT 設定打開；門檻值不看開關） | 一律印手動兩行 `/clear`、`/control-tower`，清單照常；門檻用 CT 的 `clear_threshold_pct`（預設 25）；契約 v2 欄位與 `--set-role` 不變 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

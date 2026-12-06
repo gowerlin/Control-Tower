@@ -1248,6 +1248,8 @@ BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預�
   - 接回後 `bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測；`claudeSessionId` 不變）；`null` 只表示 BAT 沒有這個值，
     照本節上方 `agentKind` / `agentSessionId` 的規則跳過，不代表分頁不是塔台。
   `scope: towers` 的唯一用途見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 第 2 步。
+- **自動換新的支援鍵**（v6.6.0+；BAT `0.8.2-pre.5` 起）：`bat_whoami` 在已宣告的塔台分頁可能多一個鍵，表示 BAT 支援自動換新對話；
+  鍵名、讀法與用途只寫在 § 塔台換新對話（`--new-conversation`）第 1 點（同一個鍵裡的門檻值：同節第 6 點）。
 - **錯誤**：tool 結果 `isError: true` + `structuredContent.code`（`NOT_OWNER` / `NOT_FOUND` / `AMBIGUOUS` / `INVALID_ARGS` /
   `UNSUPPORTED`（BAT 太舊）/ `CONNECT_FAILED` / `AUTH_FAILED` / `FORBIDDEN` / `TIMEOUT` …）。
 - **判斷依據**：只看 `isError`（MCP）或 exit code（helper CLI）。`content` 的摘要文字與 stdout 的格式不參與判斷。
@@ -1452,6 +1454,88 @@ stderr 的 `set-role: <CODE>` 只當診斷參考。
 `--bat-contract`（v6.1.0+）需要支援契約 v2 的 BAT（BAT ≥ 0.8.0-pre.3，同第 5 點降級提示）。
 更舊的 helper 印 `Unknown option '--bat-contract'`、exit `1`、不設定角色，CT 依第 5 點不帶這個參數重送一次，標題與模式照舊可用。
 
+### 塔台換新對話（`--new-conversation`，v6.6.0+）
+
+> 本小節是 BAT 自動換新對話（`bat-terminal.mjs --new-conversation`）的**唯一權威定義**：使用條件、偵測鍵、指令、exit code 與回覆。
+> 什麼時候可以換新（收尾清單、兩種出口、手動兩行）只寫在 [session-wrapup.md](session-wrapup.md)；`SKILL.md` 只放一句摘要並引用這裡。
+> 🔴 **偵測鍵與 exit code 以 Better Agent Terminal（BAT）的發佈版為準**：BAT `0.8.2-pre.5` 起支援；之後 BAT 若改介面，會先通知 CT，CT 跟著改本小節。
+
+**分工**：CT 判斷能不能換（[session-wrapup.md](session-wrapup.md) 的清單），BAT 負責怎麼換。BAT 收到請求後等這一回合結束、倒數
+（倒數期間使用者在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消）、送 `/clear`、等新 session 起來、再送 `/control-tower`。換新期間送給這個塔台分頁的 Worker 通知由 BAT 保留，
+新塔台照 `SKILL.md` § Startup Protocol 以 `--set-role tower` 宣告後才放出（CT 不用另外做事，只要新塔台照常開工宣告）。
+
+**1. 使用條件**（全部成立才呼叫；任一不成立 → 不呼叫，改印 [session-wrapup.md](session-wrapup.md) § 換新 的手動兩行）
+
+- `*clear` 的清單全部擋住項已通過，而且是 **clear 出口**（收工出口一律不呼叫）。
+- 塔台是 **Claude Code**（依手上的工具判定 runtime，同 [memory-protocol.md](memory-protocol.md) § 塔台 session id）；Codex、Antigravity CLI 塔台一律不呼叫。
+- 在 BAT 內，本 session 的 `--set-role` 已成功（狀態面板 `分頁標題` 是「已設定」），而且 `BAT 契約` 是 `v2`（上方 § 塔台分頁角色宣告 第 5 點）。
+- 這時呼叫 `bat_whoami` **一次**：回傳**有** `towerAutoNewConversation` 鍵，而且它的 `enabled` 是 `true`。
+  - 🔴 **鍵不存在 ＝ 舊 BAT 或尚未支援**（比照 `claudeSessionName`、`agentSessionId` 的慣例），不是錯誤。BAT 只在已宣告為塔台的分頁帶這個鍵；宣告失敗時沒有這個鍵，結果同樣是手動兩行。
+  - `enabled` 不是 `true`（`false`、缺少、不是布林）→ 不呼叫。
+  - BAT MCP 不可用（沒有 `bat_whoami`、呼叫出錯）→ 不呼叫。helper 沒有對應的查詢，所以不降級到 helper，直接走手動兩行。
+  - 換新與否只看 `enabled`。另讀同一個鍵裡的門檻百分比 `contextThresholdPct`，只給 context 門檻提醒用、與換新無關（下方第 6 點）；
+    閒置分鐘（`idleMinutes`）、倒數秒數（`countdownSeconds`）**不讀、不用**。
+
+**2. 指令**
+
+```bash
+"${BAT_HELPER_NODE:-node}" "<helper>\\bat-terminal.mjs" --new-conversation --now
+```
+
+PowerShell（參數完全相同）：
+
+```powershell
+$n = if ($env:BAT_HELPER_NODE) { $env:BAT_HELPER_NODE } else { 'node' }
+& $n "<helper>\bat-terminal.mjs" --new-conversation --now
+```
+
+- `<helper>` 與 Node 解析同上方 § 執行方式。
+- 只帶 `--now`：跳過 BAT 的閒置等待與冷卻，倒數照跑（使用者仍可取消）。**不帶** `--terminal-id`（BAT 取 `BAT_TERMINAL_ID`，即塔台自己）、**不帶** `--countdown`（倒數秒數照使用者在 BAT 的設定）。
+- 呼叫是**這則回覆的最後一個動作**：清單、判定段都寫完、塔台檔都 commit 之後才呼叫；呼叫之後只再寫下表那一行回覆（與待決重列行），不再呼叫任何工具。
+
+**3. exit code 與回覆**（只看 exit code；stdout／stderr 不參與判斷）
+
+| exit code | 意思 | 塔台回覆（接在「可以 clear」之後） |
+|---|---|---|
+| `0` | 已排程 | 一行：「已排程換新：倒數後自動 `/clear` 並重啟塔台；倒數期間在塔台分頁打任何字，或按倒數橫幅的『取消』，都會取消換新」。不印手動兩行 |
+| `13` | 這個分頁已經有一次排程或換新還沒結束（含倒數中，以及 `/clear` 之後還在等新塔台宣告） | 一行：「已在排程中」。**不重送** |
+| 其他（含 `11` 開關關閉；`12` 不符資格，原因 `not-contract-tower`、`not-claude`、`hooks-not-ok`、`cooldown`、`no-window`；`3` 分頁不在執行；`1` 舊 BAT／用法錯誤／連線失敗／Worker 分頁） | 沒有排程 | 印手動兩行（[session-wrapup.md](session-wrapup.md) § 換新）。**不重試、不改用其他方式** |
+
+- 取消的提示一律寫「倒數期間在塔台分頁打任何字，或按倒數橫幅的『取消』，都會取消換新」；`/clear` 送出之後打字不會取消（只會讓 BAT 晚一點送 `/control-tower`），所以不說換新開始後還能取消。
+- 使用者取消倒數後，塔台照常在原對話繼續；CT 不需要知道取消了，下次要換新時重新跑 `*clear`（BAT 不會回 `13`）。
+- BAT 送出 `/clear` 之後等不到新塔台宣告（120 秒）或失敗，發生在 exit 之後，CT 看不到、不用處理：BAT 繼續保留 Worker 通知並提示，使用者可按「立即送出」；BAT 不自動送出。
+
+**4. BAT 端的固定行為**（依 BAT 回覆；CT 依賴、不設定）
+
+- BAT 送出的啟動指令固定是 `/control-tower`，後面**不附加**任何文字。
+- 換新期間的 Worker 通知由 BAT 保留，以**同一個分頁**新塔台的 `--set-role tower` 解除（只收到新 session 開始不解除）；新塔台還在讀檔或停在權限詢問時，通知照 BAT 既有的保護規則繼續保留。
+- BAT 在送出 `/clear` 前會再檢查一次：塔台在等使用者回答或審批、選單開著、輸入框有草稿、回合進行中、輸出還沒安靜 5 秒、沒有視窗可以送 Enter，
+  任一不符就**取消**這次換新、不清對話，CT 不會收到通知；使用者之後再說一次 `*clear` 即可。這只讓換新更保守，CT 不用改。
+- `bat_contract` 不升（仍是 `2`）、`inbox_features` 不加值、`--set-role` 不加能力行：支援與否只看第 1 點的鍵。
+
+**5. Known unverified**
+
+- BAT `0.8.2-pre.5` 起支援這個功能；BAT 端（換新流程、Worker 通知保留、打字或按「取消」可取消、門檻欄位）已以自動化測試驗證。CT 端（塔台在 `*clear` 全過後呼叫、
+  依 exit code 回覆、讀 BAT 門檻）**沒有在塔台實機跑過**。較舊的 BAT 沒有 `towerAutoNewConversation` 鍵、BAT 設定沒開時 `enabled` 不是 `true`，
+  CT 都走手動兩行，結果正確。
+- BAT 之後若改了鍵名、`enabled` 的位置、旗標或 exit code，會先通知 CT；以 BAT 的通知為準修正本小節（CT 下一版）。
+- `contextThresholdPct`（第 6 點）BAT 隨同一版發佈；CT 端同樣沒有實機讀過。
+
+**6. BAT 的 context 門檻值（`contextThresholdPct`，v6.6.0+）**
+
+本點是 CT 讀 BAT 門檻值的**唯一權威**。門檻提醒本身（何時查、條件、頻率、訊息）只寫在 [session-wrapup.md](session-wrapup.md) § context 門檻提醒；
+CT 自己的設定鍵 `clear_threshold_pct` 只寫在 [tower-config.md](tower-config.md) § 可用選項。
+
+- **讀法**：`bat_whoami` 回傳**有** `towerAutoNewConversation` 鍵時，讀它的 `contextThresholdPct`。**不看 `enabled`**：自動換新的開關關著，門檻值照樣有效
+  （BAT 只存這個值、不判斷，設定只放一處）。本 session 已經呼叫過 `bat_whoami`、結果還在對話裡就用那次的結果，不為此重查。
+- **語意**：以生效的自動壓縮（auto-compact）視窗為 100% 的已用百分比，與 status line 的 `used_percentage` 同一個基準（BAT 已確認），
+  所以可以直接和 [session-wrapup.md](session-wrapup.md) § context 用量來源（`ctx-bridge/1`）讀到的用量比較。
+- **有效值**：5～95 的整數。不是整數（含布林、字串、小數）、超出 5～95、缺少這個欄位 → 當作 BAT 沒有門檻值，改用 CT 的值。
+- **優先順序**：`clear_threshold_pct` 是 `0`（使用者明確關閉）→ 不提醒，BAT 的值也不用；否則 BAT 有有效值 → 用 BAT 的（訊息與 `*config` 寫「BAT 設定」）；
+  否則用 `clear_threshold_pct` 的生效值（寫「CT 設定」）。
+- 鍵不存在（舊 BAT、尚未支援、分頁沒宣告為塔台）、不在 BAT 內、BAT MCP 不可用 → 用 CT 的值；都不是錯誤，不提示。
+- **Known unverified**：BAT 端已以自動化測試驗證這個欄位（改值後讀得到新值）；CT 端沒有實機讀過（見上方第 5 點）。
+
 ### 對使用者描述分頁（v5.2.5+）
 
 > 本小節是「塔台對使用者提到某個分頁時用什麼名稱」的**唯一權威定義**。[memory-protocol.md](memory-protocol.md)
@@ -1542,6 +1626,7 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 | `bat-notify.mjs --ask` / `--wait-answer` / `--cancel-question`、`bat-terminal.mjs --answer`、MCP `bat_wait_question` / `bat_list_questions`、`blockedReason: tower` / `pendingQuestions` | v5.7.0+ yolo Worker 問塔台的 BAT 通道；需 BAT **`>= 0.7.0-pre.7`**（CT-T019／T0607／T0608／T0611）。更舊的 BAT 降級回工單檔往返。參數、exit code、欄位與版本判定見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › BAT 通道 |
 | ListAgents 上的 claude 分頁名稱（`--name`）、MCP `claudeSessionName` / `claudeSessionId`、`bat_list_terminals` `scope: towers`、「以塔台開啟 Claude」 | v5.9.0+ 跨 session 選收件人與面板提示；需 BAT **`>= 0.7.1-pre.1`**（CT-T021／PLAN-050／T0641–T0644）。舊 BAT（≤ `0.7.0-pre.9`）沒有名稱、沒有這兩個鍵、`scope: towers` 回 `INVALID_ARGS`，行為同 v5.8.1。見 § BAT MCP 唯讀 tool 與 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 |
 | BAT 對 Codex 依安裝方式組呼叫字串（`--skill` 派工與面板一鍵派工） | v6.0.0-beta.6+ Codex 用 plugin 安裝也能接受 BAT 派工；需 BAT **`>= 0.7.2-pre.1`**。更舊的 BAT 對 Codex 一律送 `$ct-exec`，Codex 端只能用 zip 手動安裝；派工命令不變。見 § 依安裝方式的 skill 呼叫字串 |
+| `bat-terminal.mjs --new-conversation`、`bat_whoami` 的 `towerAutoNewConversation`（含 `contextThresholdPct`） | v6.6.0+ 塔台自動換新對話與 BAT 的 context 門檻；需 BAT **`>= 0.8.2-pre.5`**，並在 BAT 設定開啟自動換新（門檻值不看開關）。更舊的 BAT 沒有這個鍵：`*clear` 全過後印手動兩行、門檻用 CT 的 `clear_threshold_pct`。見 § 塔台換新對話（`--new-conversation`） |
 | RemoteServer | BAT 啟動後自動運行的 WebSocket server |
 | `terminal:created-externally` | 外部建立的終端 → UI 同步（縮圖 + xterm） |
 | `terminal:notify` | 通知事件 → Toast + Badge 冒泡 |
@@ -1760,6 +1845,7 @@ BAT 內部終端（BAT_SESSION=1）
 | 塔台直接合併（模式 ①） | [merge-workorder.md](merge-workorder.md) § 直接合併的做法 列出的 git 指令（整合 worktree `--no-ff`、`main` 只 `--ff-only`） | git（v5.3.0+，僅直接合併五條判準全部成立時；其他 git 寫入操作不在此列） |
 | 答覆 Worker 的 BAT 題目 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --answer <questionId> --notify-id "$BAT_TERMINAL_ID" [--choice <n>]`，答覆文字只從 stdin 傳入 | BAT（v5.7.0+，BAT `>= 0.7.0-pre.7`，僅 yolo 塔台收到 `T#### 提問` 時；用法與 exit code 見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端 第 3 點；helper 路徑 fallback 同上） |
 | 宣告塔台分頁角色 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --set-role tower --bat-contract 2 --mode <yolo\|ask\|off\|on> --agent <claude\|codex\|antigravity>` | BAT（v5.2.0+，僅 Tower session；啟動時與 auto-session 生效值改變時；`--bat-contract 2` v6.1.0+，舊 BAT 不帶重送一次；條件、PowerShell 寫法、exit code 與輸出解析見 § 塔台分頁角色宣告；helper 路徑 fallback 同上） |
+| 塔台換新對話 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --new-conversation --now` | BAT（v6.6.0+，僅 Claude Code 塔台的 `*clear` 清單全過、而且 BAT 回報支援時；條件、PowerShell 寫法與 exit code 見 § 塔台換新對話（`--new-conversation`）；helper 路徑 fallback 同上） |
 
 ### 安全規則
 
@@ -1782,6 +1868,8 @@ BAT 內部終端（BAT_SESSION=1）
   `--choice` 只收 `1` 起算、不超過該題選項數的整數；🔴 答覆文字只走 stdin，不得放進命令列參數；不得與建立分頁的參數、`--close-worker`、`--set-role`、`--worktree-status` 同時使用（BAT T0608 介面契約）。
   Worker 端的 `bat-notify.mjs --ask` / `--wait-answer` / `--cancel-question` 屬 `ct-exec`，**不在**塔台白名單內，塔台不得執行
   （用法見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › Worker 端 第 3 點）
+- `--new-conversation`（v6.6.0+）：只帶 `--now`，不帶 `--terminal-id`、`--countdown` 或任何其他參數；不得與建立分頁的參數、`--close-worker`、`--set-role`、`--worktree-status`、`--answer` 同時使用；
+  每次 `*clear` 最多呼叫一次，exit 非 `0` 不重試（§ 塔台換新對話（`--new-conversation`））
 - **白名單以外的 Bash 操作仍然嚴格禁止**
 
 ## 回報快捷

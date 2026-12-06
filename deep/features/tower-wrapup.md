@@ -1,0 +1,269 @@
+---
+title: 塔台收尾清單 *clear 與 context 門檻提醒
+description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐項查、補齊、commit，每項附證據，擋住項全過才說「可以 clear」或「可以收工」；選用的 context 門檻提醒讀 status line 寫的用量檔，超過門檻只建議換新；BAT 0.8.2-pre.5 起，Claude Code 塔台可以把換新交給 BAT 倒數執行。附 status line 範例、需要的 BAT 版本、已驗證與已知未驗。
+---
+
+# 塔台收尾清單 `*clear` 與 context 門檻提醒
+
+<p class="ct-lead">一句話：6.6.0 起，「可以 clear」不再是一句隨口的建議。你說 <code>*clear</code>（或「準備 clear」「收工」），塔台照一份固定清單逐項查、補齊、commit，每一項附可以查的證據，擋住的項目全過才說「可以 clear」或「可以收工」。另外兩件事都是選用的：status line 把 context 用量寫成小檔案時，塔台超過門檻會建議一次換新；在 Better Agent Terminal（BAT）<code>0.8.2-pre.5</code> 以上並在設定開啟時，清單全過後由 BAT 倒數換新對話。</p>
+
+6.6.0 是 v6 的第六個 MINOR，由兩個預覽版定稿：6.6.0-pre.1 加入收尾清單，6.6.0-pre.2 加入 context 門檻提醒；正式版再依 BAT 發佈的版本改寫換新對話的說明，CT 的判斷規則不變。預覽版只打包、沒有發布，所以本站沒有預覽專章，內容直接寫在這一頁。
+
+**契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`--set-role` 不變。新增的只有命令 `*clear` 與設定鍵 `clear_threshold_pct`；Worker 端行為完全沒有改。
+
+## 為什麼要有清單 {#why}
+
+塔台 session 用久了要換新對話（Claude Code 的 `/clear`）。換新之後，新塔台**只看得到檔案**；只存在對話裡的東西會不見：
+
+- 剛做的決定還沒寫進決策日誌；
+- 你口頭交代的偏好（「Portal 下週再推」「這類單先別派 Codex」）；
+- 背景子代理還沒回來的結果：子代理回報給的是開它的那個對話，換新後就沒人收。
+
+另一個問題是**交接會過時**。起手式、frontmatter 的 `todo`、§ ⏳ 待處理事項 都是從正本（決策日誌、`awaiting_user`、工單狀態）衍生的文字；照抄上一份交接，就會把早已定案的事繼續寫成「等使用者」。
+
+有使用者回報：他們的長期專案在補上自己的清前檢查之前，同類失誤發生過 4 次，正好對應清單的幾項：
+
+| 發生了什麼 | 現在由哪一項擋住 |
+|---|---|
+| 背景子代理還沒回報就換新，調查結果收不到，那次白做 | C1 子代理都已回報、結論已落檔 |
+| 你說「等某張工單回報後再 clear」，塔台在那張單還在跑時就回「可以 clear」 | C0 你的前置條件（沒滿足只回一行，不往下跑） |
+| 只確認沒有子代理、沒有未答提問就說可以 clear，沒寫交接；新塔台照舊交接去啟用一個已停用的排程 | C3 交接回查正本、C4 口頭交代落檔（C5、C6 把它寫進狀態檔並 commit） |
+| 交接照抄上一份，把 8 天前已定案的事寫成「等使用者」，新塔台據此給了錯的建議 | C3 交接回查正本 |
+
+共同的原因是「可以 clear」沒有綁在逐項證據上。所以清單的每一項都寫一行「✅／❌＋證據」，證據是可以查的東西：檔名、`U-n`、決策編號、commit、工單狀態、子代理名稱，不寫「應該沒問題」。
+
+## 兩種出口：換新對話與收工 {#exits}
+
+換新對話和收工要做的檢查是同一份，差別只在最後：
+
+| 你說 | 出口 | 全過之後 |
+|---|---|---|
+| `*clear`、「準備 clear」「要 clear 了」「換新對話」 | clear 出口 | 「可以 clear」，下面接換新的寫法（或交給 BAT 自動換新，見[換新](#renew)） |
+| 「收工」「收尾」 | 收工出口 | 「可以收工」；不印 `/clear` 兩行、不呼叫 BAT；同一句有「push」（例「收工 push」）才在 commit 之後 push（見[收工出口的 push](#push)） |
+
+同一句兩種說法都有（例「收工，準備 clear」）時當成 clear 出口；同一句有「push」時先照收工出口的規則 push，再走 clear 出口。
+
+「收工」原本就是很多人的習慣說法：寫一則收工條目、更新狀態、commit 塔台檔，說 push 才 push。那等於清單的「更新狀態檔」「commit」兩步，少了回查正本與判定；6.6.0 把兩者合成同一份清單，只留兩種出口。
+
+## 檢查項：擋住與只提示 {#checks}
+
+清單依順序檢查：C1～C4 會補檔案，C5 把補好的狀態寫進 `_tower-state.md`，C6 把它們一起 commit。**擋住**＝這一項沒過就不能說「可以 clear」或「可以收工」。
+
+| # | 檢查 | 擋住？ |
+|---|---|---|
+| C0 | 你的前置條件：話裡有「等 T#### 回報」「…完再」「收件後」這類條件 | 擋住，**而且不往下跑**（見 [C0](#c0)） |
+| C1 | 本 session 開的背景子代理、Workflow 都已回報，結論已寫進工單或 `_tower-state.md` | 擋住；runtime 沒有子代理與 Workflow 時寫「不適用」 |
+| C2 | 本 session 的決策都已寫進 `_decision-log.md`；要你決定或執行的事都已進 `awaiting_user`／`user_actions` | 擋住 |
+| C3 | **交接回查正本**：起手式、`todo`、§ ⏳ 待處理事項 裡寫「等使用者」或引用 `U-n`／`A-n`／工單狀態的句子，逐項對照正本，已結的改寫或移除；**不照抄上一份交接** | 擋住；回報「回查 N 項、改 M 項」 |
+| C4 | 討論到一半的方向、你口頭交代的偏好，寫進 `_tower-state.md`；要寫成本地規則須你同意，還沒同意先記在狀態檔 | 擋住 |
+| C5 | `_tower-state.md` 照〈Session 結束前〉更新，並跑寫入後自檢（`check-frontmatter.py` exit `0`） | 擋住 |
+| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔，不 `git add -A`）；`auto_commit: off` 時改成列出待 commit 的檔案請你決定，這時本項不通過 | 擋住 |
+| W1 | 進行中的工單（`IN_PROGRESS`、已派工未回報） | 只提示 |
+| W2 | 還沒回答的 Worker 提問、`awaiting_user` 裡未答的項目 | 只提示 |
+| W3 | 本機領先 origin 的 commit 數 | 只提示 |
+| W4 | context 用量：讀得到寫「已用 N%（生效視窗 W）」，讀不到寫「沒有用量來源」 | 只提示，不影響判定 |
+
+- **塔台能補的先補**：C2～C6 通常塔台當場就能補齊（寫決策日誌、改交接句子、更新狀態檔、commit），補完後整份重跑一次再下判定。C0、C1 塔台補不了，只能列出來等。
+- **為什麼進行中的 Worker 不擋**：CT 是檔案驅動的。Worker 的回報寫在工單裡，完成通知送到同一個塔台分頁，換新後的塔台讀檔就能照常收單；長時間跑的工單如果都擋住換新，塔台就一直不能換新。真的想等某張單回來，在 `*clear` 那句話裡說「等 T#### 回報」，由 C0 擋。
+- 收尾檢查是塔台的動作：只寫塔台的狀態檔與工單，不改產品檔。
+
+### C0：你說了要等什麼 {#c0}
+
+你的話裡有條件、而且還沒滿足時，塔台整則回覆只回一行「等 `<條件>` 滿足後再做收尾檢查」，後面一項都不跑：你給了前置條件，表示現在不要收尾，這時跑完清單、列一堆 ✅，很容易被讀成「可以了」。同一句裡條件以外的交代（例「暫停派單」）照做，這個等待也記一句在 § ⏳ 待處理事項，避免 context 被壓縮後忘記。
+
+條件滿足時（那張工單已回報**而且已收單**；只收到「完成」通知還沒收單不算），塔台在處理完那個事件的同一則回覆接著跑清單，出口照你當初的說法，你不必再說一次。
+
+## 判定與輸出 {#verdict}
+
+- 擋住項全過：clear 出口最後一段是「可以 clear」，接[換新](#renew)的寫法；收工出口最後一段是「可以收工」。
+- 任一擋住項沒過：**不會**出現「可以 clear」「可以收工」，也不寫「大致可以」；列出卡住的項目、原因與下一步。
+- 有待決時，回覆結尾的待決重列行照常印在判定段之後（見[待辦分頁 › 回覆結尾重列](./bat-todo#reply-end)）。
+
+clear 出口、全過、手動換新時大致長這樣（編號是示意）：
+
+```
+收尾檢查（*clear）
+C0 ✅ 沒有前置條件
+C1 ✅ 本 session 沒有開背景子代理
+C2 ✅ 決策日誌最新 3 筆已記；U-61 已進 awaiting_user
+C3 ✅ 回查 5 項、改 2 項（U-58 已定案，移除「等使用者」；T0042 已 DONE，起手式改寫）
+C4 ✅ 你交代「Portal 下週再推」→ § ⏳ 待處理事項
+C5 ✅ _tower-state.md 已更新；check-frontmatter.py exit 0
+C6 ✅ commit <hash>
+W1 ⚠️ T0005 IN_PROGRESS：Worker 照常回報到這個分頁，新塔台收單
+W2 ✅ 沒有未答的 Worker 提問；awaiting_user：U-61
+W3 ⚠️ 本機領先 origin 3 個 commit
+W4 ℹ️ context 已用 31%（生效視窗 400K）
+
+可以 clear
+/clear
+/control-tower
+⏸ 待你決定：U-61（—）——回覆「U-n：選項」
+```
+
+**塔台自己覺得該換新時**（context 很長、一個主題告一段落），只說「適合換新對話，說 *clear 我就收尾」，**不說**「可以 clear」：能不能換新只由清單判定，沒跑清單就說可以，正是上面的第 3 個失誤。
+
+## 換新：手動兩行或 BAT 自動換新 {#renew}
+
+清單全過、走 clear 出口時，「可以 clear」下面接的寫法依塔台的 runtime 而定：
+
+| 塔台 | 「可以 clear」下面接 |
+|---|---|
+| Claude Code | 兩行：`/clear`、`/control-tower`；符合下一節的條件時改由 BAT 自動換新 |
+| Codex | 一行：開新對話後輸入 `$control-tower`（只裝 CT plugin 時 `$ct:control-tower`） |
+| Antigravity CLI（agy） | 一行：開新對話後輸入 `/control-tower` |
+
+Codex、Antigravity CLI 在對話中換新的指令，CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以不寫具體指令（不猜），只寫「開新對話後輸入」。換新之後新塔台照常開工：讀 `_tower-state.md`、宣告分頁；清單已經把需要的都寫進檔案，新塔台不需要舊對話。
+
+### BAT 自動換新（BAT 0.8.2-pre.5 起） {#bat-auto}
+
+**CT 判斷能不能換，BAT 負責怎麼換。** BAT `0.8.2-pre.5` 起提供「倒數後自動 `/clear` 並重啟塔台」，要在 BAT 設定裡打開（預設關）。
+
+CT 只在下面全部成立時把換新交給 BAT，當作那則回覆的最後一個動作（`--new-conversation --now`；只跳過 BAT 的閒置等待，倒數照跑）：
+
+- clear 出口、清單全過（收工出口一律不呼叫）；
+- 塔台是 Claude Code；Codex、Antigravity CLI 塔台一律手動；
+- 在 BAT 內、本 session 的開工宣告成功而且 `BAT 契約` 是 `v2`（見[待辦分頁 › 開工宣告](./bat-todo#declare)）；
+- BAT 回報它支援自動換新（`bat_whoami` 有 `towerAutoNewConversation`）而且開關是開的。
+
+其他情況（BAT 較舊、開關沒開、BAT 以外的終端）一律印手動兩行。結果 CT 只分三類，其他一律手動兩行、不重試、不改用其他方式：
+
+| BAT 的結果 | 塔台說 |
+|---|---|
+| 已排程 | 「已排程換新：倒數後自動 `/clear` 並重啟塔台；倒數期間在塔台分頁打任何字，或按倒數橫幅的『取消』，都會取消換新」，不印手動兩行 |
+| 已在排程中（含倒數中，以及 `/clear` 之後還在等新塔台宣告） | 「已在排程中」，不重送 |
+| 其他（開關關閉、不符資格、分頁不在執行、舊 BAT、連線失敗等） | 手動兩行 |
+
+BAT 那一端怎麼換：
+
+- 等這一回合結束、倒數、送 `/clear`、等新 session 起來，再送 `/control-tower`（後面不附加文字）。
+- **怎麼取消**：倒數期間在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消換新。`/clear` 送出之後就來不及了：那時再打字不會取消，只會讓 BAT 晚一點送 `/control-tower`。取消之後塔台照常在原對話繼續，下次要換新時再說一次 `*clear`。
+- **送 `/clear` 前 BAT 會再看一次**：塔台在等你回答或審批、選單開著、輸入框有草稿、這一回合還沒結束、輸出還沒安靜 5 秒、沒有視窗可以送 Enter，任一成立就**取消**這次換新、不清對話。寧可不換也不要清掉你正在打的字；CT 不會收到通知，你之後再說一次 `*clear` 就好。
+- **Worker 通知不會掉**：換新期間送給這個塔台分頁的 Worker 通知由 BAT 先保留，等新塔台開工宣告後才送出。萬一等不到新塔台宣告（120 秒）或失敗，BAT 繼續保留並提示，你可以按「立即送出」；BAT 不會自己送。
+
+## 收工出口的 push {#push}
+
+- 只有你**同一句**說了「push」才 push：在 C6 commit 之後 `git push` 到目前分支的上游。
+- 不 force push、不改用其他分支、失敗不重試。push 失敗時照實回報錯誤訊息，本機的 commit 仍在，新塔台照樣讀得到；push 不是擋住項，最後一段寫「可以收工（push 失敗：`<原因>`；本機領先 origin N 個 commit）」。
+- 沒說 push 就不 push，W3 照常提示。
+
+## 專案自己的檢查 {#local-rules}
+
+有些專案已經在本地規則寫了自己的「清前檢查」。6.6.0 起可以改寫成 `_ct-workorders/_local-rules.md` 的「收尾檢查」條目，只寫專案特有的項目，內建的 C0～C6 不必重抄：
+
+```markdown
+## LR-0xx：收尾檢查
+
+- 檢查（擋住）：<要確認的事>；怎麼查：<檔案、指令或欄位>
+- 檢查（只提示）：<要提醒的事>；怎麼查：<…>
+- 待決清單：`<相對於 repo 根目錄的路徑>`
+```
+
+- 擋住的額外項目排在 C4 之後、C5 之前（`L1`、`L2`…），它們補的檔案一起在 C5／C6 寫入與 commit；只提示的排在 W4 之後。
+- `待決清單` 在 C2 一起查；路徑不存在只提示一行，不擋。
+- 本地規則**只能加項目，不能取消或放寬 C0～C6**，也不能把擋住項改成只提示。
+
+## context 門檻提醒（選用） {#threshold}
+
+塔台讀得到自己的 context 用量、而且已用超過門檻時，在告一段落的時候說一行：
+
+```
+context 已用 31%（生效視窗 400K；來源 status line），超過門檻 25%（CT 設定）：適合換新對話，說 *clear 我就收尾
+```
+
+| 項目 | 怎麼運作 |
+|---|---|
+| 何時查 | 收單確認之後、`*sync` 結束時、你問 context 用量或「該不該換新」時；不在每則回覆查 |
+| 條件 | 讀得到用量、已用 ≥ 門檻，而且手上告一段落（沒有還在跑的背景子代理或 Workflow、沒有開著的選單、不是處理到一半的收單或派工） |
+| 頻率 | 同一個 session 第一次超過提醒一次，之後每再多 20 個百分點最多再一次（門檻 25 → 25、45、65、85） |
+| 只建議 | 不跑收尾清單、不說「可以 clear」、不呼叫 BAT 換新；換新仍由你說 `*clear` 開始 |
+| 門檻 | `clear_threshold_pct`（`0` 或 5～95，預設 25；`0` 關閉）。BAT 回報了自己的門檻設定時以 BAT 為準，不論自動換新的開關；`clear_threshold_pct: 0` 仍是關閉，優先於 BAT |
+| 讀不到 | 沒有檔、檔案超過 30 分鐘沒更新、不是自己的 session、格式不對：什麼都不說、不報錯 |
+| runtime | 只有 Claude Code 塔台；Codex、Antigravity CLI 塔台沒有用量來源（W4 寫「沒有用量來源」） |
+
+不想要提醒：`*config clear_threshold_pct 0 --save global`（或 `--save project`，見[指令參考 › `*config`](/reference/commands#config)）。
+
+**為什麼只建議、不換新**：能不能換新只由收尾清單判定；清單的 C0 只有你在場時才確認得了，塔台不知道你是不是正打算等某張單回來。所以提醒只挑告一段落的時候說，不打斷手上的事，也不會自己換新。
+
+**為什麼門檻以 BAT 為準**：BAT 的自動換新有自己的門檻設定（同一個百分比、同一個基準）。CT 與 BAT 各存一個門檻，改了一邊、另一邊沒改，就會出現「BAT 說還早、塔台說該換了」。所以 BAT 回報了門檻就用 BAT 的，沒有才用 CT 的；CT 的預設 25 和 BAT 的預設相同，BAT 升級前後沒改過設定的人看到的門檻不會跳動。
+
+### 讓 status line 寫用量檔 {#statusline}
+
+塔台自己拿不到 context 用量：Claude Code 只把這份資料交給 status line。所以要由 status line 順手寫成一個小檔案，格式叫 `ctx-bridge/1`：作業系統暫存目錄（Windows `%TEMP%`；其他系統 `$TMPDIR`，沒有就 `/tmp`）下的 `claude-ctx-<session_id>.json`。塔台知道自己的 session id，只讀自己那一份。
+
+最小範例（Node.js，十行）。在 Claude Code 設定裡把 status line 指向這支程式；已經有自己的 status line，就只取中間寫檔那幾行：
+
+```js
+#!/usr/bin/env node
+// 最小範例：讀 Claude Code 給 status line 的 JSON，寫 ctx-bridge/1 檔，再印一行狀態
+const fs = require('fs'), os = require('os'), path = require('path');
+const d = JSON.parse(fs.readFileSync(0, 'utf8')), cw = d.context_window || {};
+const used = cw.used_percentage ?? (cw.remaining_percentage != null ? 100 - cw.remaining_percentage : null);
+if (d.session_id && used != null) try {
+  fs.writeFileSync(path.join(os.tmpdir(), `claude-ctx-${d.session_id}.json`), JSON.stringify({ schema: 'ctx-bridge/1',
+    session_id: d.session_id, timestamp: Math.floor(Date.now() / 1000), used_percentage: used }));
+} catch {}
+console.log(`ctx ${used ?? '?'}%`);
+```
+
+- 寫 `used_percentage`（或 `remaining_percentage`），不要寫自己另外扣緩衝算出來的百分比：塔台只認這兩個欄位。
+- 想在提醒裡看到生效視窗大小，可以另寫 `effective_window`（token 數）；不寫就顯示「未知」。它只用來顯示，不參與判斷。
+- 確認有沒有寫成：問塔台「context 用了多少」，讀得到會回數字，讀不到會說沒有用量來源。
+- CT 不提供、也不安裝 status line；任何 status line 都可以寫這個格式。沒有這個檔就沒有提醒，其他一切照舊。
+
+**為什麼看這個百分比**：Claude Code 給 status line 的 `used_percentage` 是以**生效中的自動壓縮視窗**為 100% 計算的，到 100% 就會被自動壓縮，正好是門檻要比的「離被壓縮還有多遠」。很多 status line 在百分比旁邊的括號寫的視窗大小（例 `31% (1M)`）是模型上限，不是生效視窗：同樣 120K tokens，以 1M 算是 12%，以 400K 算是 30%。所以塔台只看這個百分比，不拿 token 數自己換算。
+
+## 三種 runtime {#runtimes}
+
+| | Claude Code | Codex | Antigravity CLI |
+|---|---|---|---|
+| 收尾清單與兩種出口 | 有 | 有 | 有 |
+| C1 子代理、Workflow | 依本 session 紀錄 | 有子代理時依紀錄，沒有寫「不適用」 | 同左；不用 Workflow |
+| 換新 | BAT 自動換新（條件成立時）或手動兩行 | 手動一行 | 手動一行 |
+| W4 與 context 門檻提醒 | 讀 `ctx-bridge/1` 檔 | 不適用（W4 寫「沒有用量來源」） | 不適用（同左） |
+
+## 需要的 BAT 版本 {#versions}
+
+| CT | BAT | 換新 | 門檻提醒的門檻 |
+|---|---|---|---|
+| 6.6.0 | `0.8.2-pre.5` 以上、設定開啟自動換新 | `*clear` 全過後由 BAT 倒數換新 | BAT 的值（不論開關）；`clear_threshold_pct: 0` 仍關閉 |
+| 6.6.0 | `0.8.2-pre.5` 以上、自動換新沒開 | `*clear` 全過後印手動兩行 | BAT 的值（同上） |
+| 6.6.0 | 較舊的 BAT、BAT 以外的終端 | `*clear` 全過後印手動兩行 | `clear_threshold_pct`（預設 25） |
+| 6.5.x 以前 | 任何版本 | 沒有 `*clear`；不會呼叫 BAT 的自動換新 | 沒有門檻提醒 |
+
+收尾清單與門檻提醒不需要 BAT；不升級 BAT 也能用 6.6.0，只是換新時自己打那兩行。其他功能的 BAT 需求不變（契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`），見[相容版本對照](/versions/compatibility)。升級步驟見[安裝 › 從 6.5.2 升級到 6.6.0](/install#upgrade-660)。
+
+## 常見誤解 {#misconceptions}
+
+- **「W1 提示有進行中的工單，所以不能 clear」**：不對。W1 只提示；要等某張單，請在 `*clear` 那句話裡說。
+- **「說收工就會換新對話」**：不會。收工出口只做清單與 commit（說 push 才 push），不印 `/clear`、不呼叫 BAT。
+- **「用 BAT 就一定會自動換新」**：不一定。要 BAT `0.8.2-pre.5` 以上、在 BAT 設定打開，而且只有 Claude Code 塔台；BAT 換新前發現你正在打字或選單開著，也會取消這一次。
+- **「塔台說『適合換新對話』就等於可以 clear」**：不等於。那句話只是建議，要說 `*clear` 跑完清單才算數；門檻提醒那一行也一樣。
+- **「status line 顯示 31% (1M)，所以還剩很多」**：括號的 1M 是模型上限；31% 已經是以生效視窗算的。
+- **「沒有提醒就代表還早」**：不一定。沒有 status line 寫用量檔、檔案過時，或是 Codex、agy 塔台時，塔台讀不到用量，什麼都不會說；問它「context 用了多少」就知道讀不讀得到。
+
+## 已經驗過的 {#verified}
+
+BAT `0.8.2-pre.5` 以自動化測試把 BAT 那一端跑過（模擬 API、內嵌 Claude Code，連跑兩次全過）：倒數期間在塔台分頁打字或按倒數橫幅的「取消」會取消換新（`/clear` 送出之後打字不會取消，只會讓 BAT 晚一點送 `/control-tower`）；換新流程完成後新塔台照常開工；換新期間 Worker 通知保留到新塔台宣告才送，等不到宣告時可以按「立即送出」；從 Worker 分頁呼叫換新會被拒；BAT 門檻值改了之後讀得到新值。
+
+## 已知未驗 {#unverified}
+
+與 CT `CHANGELOG.md` `[6.6.0]` 的 Known unverified 相同：
+
+1. 收尾清單 `*clear` 與 context 門檻提醒只有規則推演與單元測試（讀用量的腳本 25 個案例），沒有在塔台實機跑過。
+2. 自動換新與 BAT 門檻：BAT 端已以自動化測試驗證；CT 端（塔台在清單全過後呼叫、依結束碼回覆、讀 BAT 門檻）沒有在塔台實機跑過。
+3. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
+4. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
+
+## 延伸閱讀 {#further-reading}
+
+- `control-tower/references/session-wrapup.md`（收尾清單、兩種出口、手動兩行、專案擴充、runtime 差異、§ context 門檻提醒、§ context 用量來源（`ctx-bridge/1`）的唯一權威）；讀用量的腳本 `control-tower/scripts/context-usage.py`
+- `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）（BAT 自動換新與 BAT 門檻值的唯一權威）
+- `control-tower/references/tower-config.md` § 可用選項（`clear_threshold_pct`）；`control-tower/references/context-hygiene.md` § 塔台 session 換新；`control-tower/references/memory-protocol.md` § 塔台行為〈Session 結束前〉
+- `control-tower-guide/references/preview-tower-wrapup-clear.md`（6.6.0 正式版的教材；檔名保留預覽時的 `preview-` 字首）
+- CT `CHANGELOG.md` `[6.6.0]`（預覽時的逐項改動在 `[6.6.0-pre.1]`、`[6.6.0-pre.2]`）；CT 安裝與使用指南 § 2.77（含〈context 門檻提醒（選用）〉）、§ 13、§ 14
+- [指令參考 › `*clear`](/reference/commands#clear)、[`*config`](/reference/commands#config)
+
+::: warning 摘要不具權威
+Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。
+:::

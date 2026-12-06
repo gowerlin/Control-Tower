@@ -198,6 +198,7 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: 'worktree 隔離與合併', link: '/deep/features/worktree-merge' },
       { text: '落點檢查', link: '/deep/features/landing-check' },
       { text: '中斷、Renew 與補救收尾', link: '/deep/features/recovery' },
+      { text: '塔台收尾清單與門檻提醒', link: '/deep/features/tower-wrapup' },
       { text: 'BUG／PLAN／EXP 與研究型工單', link: '/deep/features/record-types' },
       { text: '自我學習、Playbook 與 Workflow', link: '/deep/features/learning-playbook-workflow' },
       { text: '跨塔台與跨專案協作', link: '/deep/features/multi-tower' },

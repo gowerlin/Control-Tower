@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.5.2 -->
+<!-- ct-help-version: 6.6.0 -->
 
 # ct-help
 
@@ -68,6 +68,12 @@ or open an Antigravity CLI tab by hand and type `/control-tower`.
 - `*archive`: move final records to cold storage.
 - `*evolve`, `*insights`, `*fieldguide`: Tower-local lightweight operations (`*insights sessions`: see Session Usage And Evidence).
 - `*import`, `*onboard`, `*rescan`: setup and maintenance.
+- `*clear` (CT 6.6.0+): the wrap-up checklist before starting a new conversation; saying 「收工」 or 「收尾」 runs the same checklist
+  and ends with 「可以收工」 instead of the `/clear` lines. The Tower says 「可以 clear」 only when every blocking check passed
+  (`../control-tower/references/session-wrapup.md`).
+  Claude Code Towers only: when your status line writes the `ctx-bridge/1` file, the Tower also suggests a new conversation
+  once usage passes `clear_threshold_pct` (default 25; BAT's threshold wins when BAT reports one; `0` turns it off). It only suggests;
+  you still say `*clear` (same file, § context 門檻提醒).
 
 Explain that `*` commands only make sense inside an active Tower session.
 
@@ -198,6 +204,10 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
     Tower prints one line when that plugin is missing or outdated, or when the BAT is too old to report agy hooks at all.
   - CT's own hooks are a separate matter and not part of contract v2.
   - CT never installs a plugin for you and never changes your claude settings.
+- **New conversation for the Tower** (CT 6.6.0+, BAT 0.8.2-pre.5 or later with the feature turned on in BAT settings): when BAT supports automatic new conversations, `*clear` hands the switch to BAT
+  once every check passes: BAT counts down and then starts the new conversation; typing anything in the Tower tab or pressing the cancel button on the
+  countdown banner cancels it (typing after `/clear` has been sent does not).
+  Otherwise the Tower prints the lines to type yourself (`/clear`, then `/control-tower`).
 - **Messages between Towers**: only a Claude Code Tower can message another project's Tower across sessions. Codex and Antigravity CLI
   Towers write the reply file (`_reply-*.md`) in their own repo for you to forward, and a Claude Code Tower cannot find an agy Tower by
   name either (agy tabs have no session name), so it does the same. CT never asks you to `/rename` an agy session.
@@ -213,6 +223,9 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   Tower tab); and an agy Worker can be dispatched from a Windows PowerShell 5.1 tab (older BAT: agy exits at once with
   `--settings must be a JSON object…`, so use pwsh 7 or Git Bash for that tab). After a BAT restart or upgrade that reattaches the same
   Tower (BAT 0.8.1-pre.1 or later; upgrade reattach 0.8.2-pre.2 or later), you do not need to run `/control-tower` again.
+  BAT 0.8.2-pre.5 or later with CT 6.6.0 or later: after `*clear` passes, BAT can start the new conversation for a Claude Code Tower
+  (turn it on in BAT settings), and BAT's context threshold setting replaces CT's `clear_threshold_pct` (except `0`). Older BAT: you type
+  `/clear` and `/control-tower` yourself, and CT's own threshold is used.
 
 ## Claude Code Workflow (v5.11.0+)
 

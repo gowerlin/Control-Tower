@@ -135,6 +135,8 @@ v5.12.0 起還有另一種回收：要對**同一張工單**重派 Worker 之前
 
 兩種回收的失敗都**不影響收單結果、不改變重派決定**，在 yolo 下也不計入斷點。
 
+**塔台自己換新對話（6.6.0 起）**：helper 另有 `--new-conversation`，它不派工、也不回收 Worker，而是請 BAT 倒數後對**塔台自己的分頁**送 `/clear` 與 `/control-tower`。只在塔台 `*clear` 全過、Claude Code 塔台、BAT `0.8.2-pre.5` 以上並在 BAT 設定開啟自動換新時呼叫；從 Worker 分頁呼叫會被拒。換新期間送來的 Worker 完成通知由 BAT 保留到新塔台宣告後才送，所以不會掉（見[塔台收尾清單 › BAT 自動換新](./tower-wrapup#bat-auto)）。
+
 ::: tip 命令範例
 本頁的命令都是摘要，參數合法值、防注入規則與 exit code 全表以 reference 為準。
 :::
@@ -146,7 +148,7 @@ v5.12.0 起還有另一種回收：要對**同一張工單**重派 Worker 之前
 - `control-tower/references/yolo-mode.md` § 收單後回收 Worker 分頁（v5.1.0+）
 - `control-tower-guide/references/runtime-dispatch.md`（全篇）
 - `control-tower-guide/references/bat-integration.md` § 一張分頁的生命週期、§ 兩組環境變數，兩個角色、§ BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）
-- `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（v6.1.0 起含 `--bat-contract 2`）
+- `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（v6.1.0 起含 `--bat-contract 2`）；§ 塔台換新對話（`--new-conversation`，v6.6.0+）
 - BAT 站：<BatLink path="control-tower#division">分工：塔台、跑道與雷達</BatLink>
 
 ::: warning 摘要不具權威

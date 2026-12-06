@@ -1,21 +1,118 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.2），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.6.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.5.2**（2026-11-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 72 版（v2.1.1 ～ v6.0.0）請看[演進史](./evolution)。
+目前版本 **v6.6.0**（2026-12-07）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 73 版（v2.1.1 ～ v6.0.1）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.6.0 <small>2026-12-07</small> {#v6-6-0}
+
+
+> **正式版：塔台收尾清單 `*clear`，以及選用的 context 門檻提醒。** 塔台 session 用久了要換新對話（Claude Code `/clear`），換新後新塔台只看得到檔案：
+> 剛做的決定、你口頭交代的偏好、背景子代理還沒回來的結果都會不見；交接文字又是從正本衍生的，照抄上一份就會過時。現在說 `*clear`（或「準備 clear」），
+> 塔台照一份固定清單逐項查、補齊、commit，每一項附可以查的證據；擋住項全部通過才說「可以 clear」。說「收工」「收尾」跑同一份清單，最後是「可以收工」。
+> **context 門檻提醒（選用）**：你的 status line 把 context 用量寫成一個小檔案（格式 `ctx-bridge/1`）時，Claude Code 塔台在收單後或 `*sync` 結束時，
+> 用量超過門檻（預設 25%）就建議一次換新。**只建議、不換新**：換新仍由你說 `*clear` 開始。
+> **BAT 自動換新**：Better Agent Terminal（BAT）`0.8.2-pre.5` 起，Claude Code 塔台在 BAT 設定開啟自動換新時，清單全過後請 BAT 倒數換新對話（倒數期間在塔台分頁打任何字或按倒數橫幅的「取消」都會取消）；
+> BAT 較舊或沒開時照舊印手動兩行 `/clear`、`/control-tower`。
+> 本版由 `6.6.0-pre.1`、`6.6.0-pre.2` 兩個預覽版定稿，並依 BAT 發佈的版本改寫換新對話的說明（CT 的判斷規則不變）。兩個預覽版都沒有在塔台實機跑過；BAT 端的換新已由 BAT 以自動化測試驗證，見〈實機驗證〉與〈Known unverified〉。
+> **需要的 BAT**：收尾清單與門檻提醒不需要 BAT；自動換新與 BAT 的門檻設定要 BAT ≥ `0.8.2-pre.5`。其他功能的 BAT 需求不變：契約 v2 的最低 BAT 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變。
+> **plugin**：正式版 6.6.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.6.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.6.0`（Latest）；6.5.2 成為上一個穩定版，Release `ct-v6.5.2` 仍可下載。
+> 方法論契約仍 `ct-methodology-adapter/v1`；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6 都只改版號。
+
+### 升級說明
+
+**從 `6.5.2` 升級**：只換 skill 檔案，不需要遷移，不需要改設定（`clear_threshold_pct` 不寫就是預設 25）。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（新檔 `references/session-wrapup.md`、新腳本 `scripts/context-usage.py`，
+  以及 `SKILL.md`、`auto-session.md`、`memory-protocol.md`、`context-hygiene.md`、`tower-config.md`、`work-order-system.md`）與 `ct-help`；其餘 6 個只改版號，Worker 端行為不變。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.6.0。
+- **要用門檻提醒**：你的 status line 要把用量寫成 `ctx-bridge/1` 檔（作業系統暫存目錄下的 `claude-ctx-<session_id>.json`）。
+  最小範例（Node.js，十行以內）在安裝指南 § 2.77〈context 門檻提醒〉與 control-tower-guide 的收尾清單專章；已經有自己的 status line 的，照範例在讀完輸入之後加幾行寫檔即可。
+  CT 不提供、不安裝 status line。不想要提醒：`*config clear_threshold_pct 0 --save global`（或 `--save project`）。只有 Claude Code 塔台會提醒。
+- **要用自動換新**：BAT 升到 `0.8.2-pre.5` 以上，並在 BAT 設定開啟塔台自動換新（預設關）；只有 Claude Code 塔台。BAT 較舊或沒開時，`*clear` 全過後照舊印手動兩行。
+  BAT 有門檻設定時以 BAT 為準（`clear_threshold_pct: 0` 仍是關閉）。
+- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
+
+**從 `6.6.0-pre.1` 或 `6.6.0-pre.2` 升級**：換 skill 檔案即可。規則行為與 6.6.0-pre.2 相同；從 pre.1 升級時多了門檻提醒（見下方〈Added〉）。
+
+### Added
+
+- **`*clear` 收尾清單**（新檔 `references/session-wrapup.md`，**唯一權威**）：
+  - 觸發：`*clear`、「準備 clear」「換新對話」→ **clear 出口**；「收工」「收尾」→ **收工出口**（最後是「可以收工」，不印 `/clear` 兩行、不呼叫 BAT；
+    同一句有「push」才在 commit 之後 `git push`，不 force、失敗照實回報）
+  - 擋住項：C0 使用者前置條件（「等某張工單回報後再 clear」這類條件還沒滿足時只回一行、不往下跑）、C1 背景子代理與 Workflow 都已回報、C2 決策與待決
+    都已落檔、C3 交接回查正本（不照抄上一份交接）、C4 討論到一半的方向與口頭偏好落檔、C5 `_tower-state.md` 更新並自檢、C6 塔台檔 commit
+  - 只提示項：W1 進行中的工單（Worker 照常回報，新塔台照常收單，所以不擋）、W2 未答的 Worker 提問與待決、W3 本機領先 origin 的 commit 數、W4 context 用量
+  - 每一項一行「✅／❌＋證據」；擋住項沒過時不得出現「可以 clear」「可以收工」，列出卡住的項目與下一步，塔台能補的先補再重跑
+  - 專案擴充：`_local-rules.md` 可加「收尾檢查」規則（額外的檢查項、專案自訂待決清單的路徑），只能加項目、不能取消 C0～C6
+  - runtime 差異：清單三個 runtime 相同；Codex、Antigravity CLI 塔台印「開新對話後輸入」啟動指令
+- **context 門檻提醒**（`session-wrapup.md`〈context 門檻提醒〉，**唯一權威**；只有 Claude Code 塔台）：
+  - 何時查：收單確認之後、`*sync` 結束時、你問 context 用量或「該不該換新」時；不在每則回覆查
+  - 條件：讀得到用量而且已用 ≥ 門檻，而且手上告一段落（沒有還在跑的背景子代理或 Workflow、沒有開著的選單、不是處理到一半的收單或派工）
+  - 頻率：同一個 session 第一次超過門檻提醒一次，之後每再多 20 個百分點最多再一次（門檻 25 → 25、45、65、85）
+  - 訊息一行：「context 已用 N%（生效視窗 W；來源 status line），超過門檻 M%（BAT 設定／CT 設定）：適合換新對話，說 *clear 我就收尾」；
+    不說「可以 clear」、不跑清單、不呼叫 BAT 換新
+- **用量來源 `ctx-bridge/1`**（`session-wrapup.md`〈context 用量來源（`ctx-bridge/1`）〉，**唯一權威**）：檔案位置、必填欄位（`session_id`、`timestamp`、
+  `used_percentage` 或 `remaining_percentage`）、選填欄位（只用來顯示）、用量怎麼算、超過 30 分鐘算過時、讀不到一律不提示不報錯。任何 status line 都可以寫這個格式
+- **設定鍵 `clear_threshold_pct`**（`tower-config.md` § 可用選項）：`0` 或 5～95，預設 25；`0` 關閉提醒，而且優先於 BAT 的值；`*config` 顯示生效值與來源
+- **唯讀腳本 `scripts/context-usage.py`**：讀自己的 `ctx-bridge/1` 檔，印一行 JSON（`available`、`used_percentage`、`effective_window`、`context_window_size`、`age_s`、`over`、`reason`），
+  exit 一律 0；不寫檔、不讀別的 session 的檔；只用標準函式庫。`scripts/tests/run_tests.py` 加 25 個案例（`--only context` 可單獨跑）
+- **BAT 自動換新**（`auto-session.md`〈塔台換新對話（`--new-conversation`）〉，**唯一權威**；BAT `0.8.2-pre.5` 起）：Claude Code 塔台、本 session 的 `--set-role` 成功且
+  BAT 契約 `v2`、`bat_whoami` 回報 `towerAutoNewConversation` 而且開關打開時，清單全過後以 `bat-terminal.mjs --new-conversation --now` 交給 BAT 排程（這則回覆的最後一個動作）；
+  已排程 → 「已排程換新：倒數後自動 `/clear` 並重啟塔台；倒數期間在塔台分頁打任何字，或按倒數橫幅的『取消』，都會取消換新」，已在排程中 → 不重送，其他結果 → 手動兩行，不重試。
+  換新期間的 Worker 通知由 BAT 保留，到新塔台開工宣告後才送出。BAT 在送出 `/clear` 前若發現塔台在等你回答、選單開著、輸入框有草稿等情況，會取消這次換新、不清對話，
+  你之後再說一次 `*clear` 即可
+- **BAT 的門檻值**（同一節第 6 點）：BAT 回報門檻設定時以 BAT 為準，**不看自動換新的開關**；5～95 的整數才有效，否則用 CT 的值
+- `ct-help`：`*` 命令加 `*clear` 與門檻提醒；〈與 BAT 協作〉加自動換新、取消方式與 BAT 版號
+
+### Changed
+
+- **Session 結束前**（`memory-protocol.md` § 塔台行為、§ 自動更新時機、§ 機器可讀摘要 › 維護時機）：改成引用收尾清單；意思不變，收尾那次寫入照常同步摘要
+- **塔台不得未跑清單就說「可以 clear」**：自己覺得適合換新時只說「適合換新對話，說 *clear 我就收尾」（`context-hygiene.md`〈塔台 session 換新〉）
+- `SKILL.md`：§ Built-In Commands 加 `*clear` 列、§ Reference Routing 加 `session-wrapup.md`、§ BAT And Auto-Session 加一行摘要；`tower-config.md` 命令總覽與 `*help` 速查加 `*clear`
+- `work-order-system.md`：收單流程與 `*sync` 各加一句門檻提醒的引用
+- `auto-session.md`：BAT 白名單與安全規則加 `--new-conversation`；§ 依賴的 BAT 基礎設施 加一列（自動換新與 BAT 門檻要 BAT ≥ `0.8.2-pre.5`）
+- 相對兩個預覽版：換新對話一節改成以 BAT 發佈版為準（原本寫 BAT 的提案）；結束碼表補上「分頁不在執行」與「不符資格」的各種原因；
+  送 `/clear` 前條件不符由「延後」改成「取消」；等不到新塔台宣告時 BAT 保留通知、讓你按「立即送出」；取消提示改成倒數期間打字或按「取消」都會取消（BAT 以自動化測試確認）。CT 的判斷規則不變
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.6.0 列）、`methodology-adapters.md` 版本歷史、
+  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.6.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）；
+  「6.6.0-pre.N+」等引入標記改寫成 6.6.0
+- 安裝指南：§ 2.77 改寫成正式版；§ 1 加一列；§ 1、§ 4.1、§ 4.3 版號；§ 12 快速參考卡有 `*clear`；§ 13 有 `clear_threshold_pct`；§ 14 有 `*clear`
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；`menu_open` 的形狀與語意不變；狀態檔其他欄位、回答格式、待決重列行都不變
+- `--set-role` 的呼叫、輸出解析與降級提示不變；派工命令不變；契約 v2 的最低 BAT（`0.8.0-pre.3`）與選單交接的 BAT（`0.8.1-pre.4`）不變
+- Worker 端 skill（`ct-exec`、`ct-done`、`ct-status` 等）行為不變，只改版號
+- 相對 6.6.0-pre.2：設定鍵（含 `clear_threshold_pct`，預設 25、`0` = 關閉）、命令（含 `*clear`）、`ctx-bridge/1` 格式、`context-usage.py` 的行為與輸出都不變；
+  CT 判斷自動換新的規則（只分已排程、已在排程、其他；看 `towerAutoNewConversation` 鍵與 `enabled`；門檻不看 `enabled`）不變
+- 方法論契約版本 `ct-methodology-adapter/v1`；`check-frontmatter.py`、`validate-adapter.py` 不變
+
+### 實機驗證（已驗證）
+
+- BAT `0.8.2-pre.5` 以自動化測試驗證（模擬 API、內嵌 Claude Code，連跑兩次全過）：倒數期間在塔台分頁打字或按倒數橫幅的「取消」會取消換新（`/clear` 送出之後打字不會取消，只會讓 BAT 晚一點送 `/control-tower`）；換新流程完成後新塔台照常開工；換新期間 Worker 通知保留到新塔台宣告才送，等不到宣告時可以按「立即送出」；從 Worker 分頁呼叫換新會被拒；BAT 門檻值改了之後讀得到新值。
+
+### Known unverified
+
+1. 收尾清單 `*clear` 與 context 門檻提醒只有規則推演與單元測試（`context-usage.py` 25 個案例），沒有在塔台實機跑過。
+2. 自動換新與 BAT 門檻：BAT 端已以自動化測試驗證；CT 端（塔台在清單全過後呼叫、依結束碼回覆、讀 BAT 門檻）沒有在塔台實機跑過。
+3. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
+4. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
 
 ## 6.5.2 <small>2026-11-30</small> {#v6-5-2}
 
@@ -900,64 +997,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.5.2），�
 - 塔台與 Worker 換上 6.0.2 後，是否真的改用 Write 寫檔、不再用 heredoc 附加回報（含 Codex Worker），尚未實機觀察
 - `*sync` 第 6 步在實際塔台 session 的輸出格式與耗時，尚未實機觀察（腳本本身已有樣本測試）
 
-## 6.0.1 <small>2026-11-25</small> {#v6-0-1}
-
-
-> **修正：CT 寫的 YAML frontmatter 可能讓外部讀者整份讀不到。** 塔台把含 Windows 路徑的文字（例 `"…\Users\…"`）寫進 `_tower-state.md` 摘要的雙引號字串時，
-> YAML 會把 `\U`、`\b`、`\m` 這類組合當成跳脫序列，不合法的跳脫是語法錯誤，**整份 frontmatter 解析失敗**；BAT 塔台面板因此讀不到該工作區的摘要（待辦、下一個編號）。
-> 6.0.0 的規則只寫「字串一律加雙引號」，沒有提到反斜線，寫的人也沒有自檢。
-> 本版補上字串寫法與寫入後自檢，並附一支只用 Python 標準函式庫的檢查腳本。**BAT 塔台面板契約 v1 不變**（`summary_version: 1`、欄位與型別都不動）；沒有新設定鍵或新命令。
-> BAT 最低版本不變（`>= 0.7.0-pre.7`）。方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.0.0` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單、舊快照與 `_tower-state.md` 照常。
-
-- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（新權威節、新腳本、引用處）、`ct-exec`、`ct-done`；其餘 5 個只改版號註解。
-- 已經能正確解析的舊 frontmatter **不必改**（例：雙引號內正確寫成 `\\` 的舊值）。只有解析失敗的才要修，修的時機是下一次寫入該檔時；要一次盤點可對 `_ct-workorders/` 跑檢查腳本（見下方 Added），找到的舊檔交給塔台決定何時修。
-- Worker 端只裝 `ct-exec`、沒有 `control-tower` 時，自檢退回環境裡的 YAML 解析器，再退回 grep（見權威節）；建議塔台與 Worker 同批換，Worker 才找得到檢查腳本。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.0.1（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-### Added
-
-- `control-tower/references/memory-protocol.md` 新增 § YAML frontmatter 字串寫法與寫入後自檢（**唯一權威**）：
-  - **適用檔案**：`_tower-state.md`、工單 `T*.md`、`BUG-*.md`／`PLAN-*.md`／`EXP-*.md`、`_handover-*.md`／`_reply-*.md`，以及其他由 CT 寫出的 frontmatter
-  - **字串寫法**：含反斜線的值用單引號（`'%USERPROFILE%\Documents'`，單引號內只有 `'` 要寫成 `''`），或把路徑改成正斜線；**雙引號字串內不寫反斜線**。自由文字（含 `: `、` #` 或以 YAML 指示字元開頭）一律加引號；時間戳照舊用雙引號。附 6 組正反例（Windows 路徑、含單引號、含雙引號、含 `: `、以反引號開頭）
-  - **寫入後自檢**：塔台與 Worker 每次寫入或修改上述檔案的 frontmatter 後、commit 前檢查一次；方法依序是檢查腳本 → 環境裡現成的 YAML 解析器（PyYAML、node `yaml`／`js-yaml`）→ 至少 grep 雙引號內的反斜線並人工確認。失敗就當場修正再檢查，**不得 commit 解析失敗的檔**；自檢不阻擋塔台啟動；檢查失敗的訊息只寫檔名、行號、問題類型，不印檔案原文
-  - **舊檔不追改**：仍能正確解析的舊 frontmatter 不改寫
-- `control-tower/scripts/check-frontmatter.py`：frontmatter 檢查腳本，**只用 Python 標準函式庫**（環境有 PyYAML 時另做一次完整解析）。抓開頭／結尾 `---` 缺失、雙引號內不合法的跳脫（YAML 1.2 合法跳脫以外的 `\X`，含 `\x`／`\u`／`\U` 後面的十六進位位數）、引號未閉合、單引號內單獨的 `'`、雙引號字串後多出的文字、tab 縮排、沒加引號的值以 YAML 指示字元開頭或含 `: `、`[ ]`／`{ }` 未閉合、BOM、非 UTF-8。可一次檢查多個檔或一個目錄（`-r` 含子目錄）；exit `0` = 全部通過、`1` = 有問題、`2` = 用法錯誤或路徑不存在；輸出只有檔名、行號、欄號與問題類型
-- `control-tower/scripts/tests/run_tests.py` 加入 `check-frontmatter.py` 的樣本測試（好／壞樣本、含反斜線的測試資料先以 bytes 確認寫對、輸出不含原文、exit code；每個案例都以 `--no-yaml` 跑，有 PyYAML 時再跑一次）；`--only frontmatter` 只跑這部分、不需要 PyYAML。測試目錄照舊不進發行 zip
-
-### Changed
-
-- `memory-protocol.md` § 機器可讀摘要 › YAML 寫法：「字串值一律加雙引號」改成「一律加引號，不含反斜線用雙引號、含反斜線用單引號或正斜線」，並指向新的權威節（附棄用條款）；§ BAT 塔台面板讀取契約 › 共通規則 加一行指向新節
-- 改成引用新權威節（不另寫規則）：`work-order-template.md`（frontmatter 段頭、`title`）、`bug-plan-system.md`（YAML frontmatter 共通規則）、`cross-project-coordination.md`（frontmatter 欄位）、`work-order-system.md`（收單補記 `session_ids`、PARTIAL 收尾改狀態）、`control-tower/SKILL.md`（Startup 第 8 步、Request Routing 第 4 步）
-- `ct-exec/SKILL.md` § Frontmatter Rules：加字串寫法與寫入後自檢（腳本、找不到 `control-tower` 時的兩段退路、不得 commit 解析失敗的檔）；§ Phase 4 第 4 步的自檢加 (e) frontmatter 通過檢查
-- `ct-done/SKILL.md`：收尾寫 frontmatter 時照 `ct-exec` § Frontmatter Rules 自檢
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.0.1 列）、`methodology-adapters.md` 版本歷史（加 6.0.1 列，契約不變）、`bmad.yaml` 與 `ct-adapter-pstack` 的版號註解
-- 安裝指南：新增 § 2.66 本版變更；§ 1、§ 4.1、§ 4.3 版號
-
-### Unchanged
-
-- BAT 塔台面板讀取契約 v1：`_tower-state.md` 摘要的欄位、型別與 `summary_version: 1` 都不變（單引號字串在 YAML 裡一樣是字串）；BAT 端不必改
-- 設定鍵與預設值、狀態值、frontmatter 欄位、命令、派工命令（`--skill` + `--workorder`）、exit code、BAT 最低版本（`>= 0.7.0-pre.7`）
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔、`validate-adapter.py`；`ct-session-stats.py`（0.2.0）與單元測試
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；plugin 規則（正式版上架、預發行版不提供）
-- 歷史段落（本檔 `[6.0.0]` 以前的段落、版號表舊列、安裝指南 § 2.65 以前的章節）與「v6.0.0+」等引入標記不改
-
-### Known unverified（已知未驗）
-
-`[6.0.0]` 的 41 項不變（編號同 `[6.0.0]`）。本版另有：
-
-- 寫入後自檢在實際塔台與 Worker session 中是否每次寫完 frontmatter 都執行（含 Codex Worker），尚未實機觀察；腳本本身以樣本測試與本專案 500 多份既有 frontmatter 對照 PyYAML 驗過
-- 出事工作區的 `_tower-state.md` 在塔台換上 6.0.1、下次寫入並自檢後，BAT 塔台面板能否恢復讀取：要等該工作區實際換版後才能確認
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 82 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 83 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 72 版與九個世代
+- [演進史](./evolution)：更早的 73 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

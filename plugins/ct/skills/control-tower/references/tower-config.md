@@ -12,6 +12,7 @@
 > | `*pause` | `*pause [原因]` | 暫停當前工單，處理緊急任務 |
 > | `*resume` | `*resume [工單編號]` | 恢復被暫停的工單 |
 > | `*evolve` | `*evolve [topic]` | 學習萃取（精簡版） |
+> | `*clear` | `*clear`（「收工」「收尾」「準備 clear」也觸發） | 換新對話或收工前的收尾清單（v6.6.0+；規則只在 [session-wrapup.md](session-wrapup.md)；清單本身沒有設定鍵，v6.6.0+ 的 context 門檻提醒用下方 `clear_threshold_pct`） |
 
 ## `*config` 命令
 
@@ -58,6 +59,7 @@
 | `worker_close_delay` | `0` - `300`（秒） | `10` | 回收前的延遲，以 `--delay-ms` 傳給 BAT。延遲期間 Worker 分頁的輸出**不**取消回收；只有排程後使用者在該 Worker 分頁的輸入會取消（終端自動回應，例如切換分頁時送出的 focus report，不算輸入）。延遲到期後 BAT 等分頁連續安靜 5 s 才關，從到期起最多再等 60 s，屆時仍在輸出就放棄、分頁保留（helper 已 exit `0`，塔台不會得知）。以上依 BAT T0545／D145（BAT `CLAUDE.md`「Worker 分頁回收」節、`docs/agent-guide/worker-tab-recycle.md`）。僅在 `worker_auto_close: done` 時有作用。詳見 [work-order-system.md](work-order-system.md) § 回報處理流程 |
 | `user_inbox` | `on` / `off` | `on` | v6.1.0+（BAT ↔ CT 契約 v2）。`on` = 塔台把要你決定的事（`awaiting_user`）與要你執行的事（`user_actions`）寫進 `_tower-state.md` frontmatter，Better Agent Terminal 的「待辦」分頁可以顯示；`off` = 不寫這兩個清單，退回 6.0.x 寫法（待決只在終端輸出、待執行的項目照舊放 `todo`）。`bat_contract`、`ct_version`、`reminders` 與每次回覆結尾的待決重列照舊。專案不能把這類內容寫進檔案時才關。規則見 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位 |
 | `pending_reminder` | `every` / `on-change` | `every` | v6.2.0+。回覆結尾 `⏸ 待你決定／🙋 待你執行` 重列行的頻率。`every` = 有待決時每則回覆都印（與 6.1.x 相同）；`on-change` = 只在 session 第一則回覆、清單新增項目、使用者問待決或下 `*sync` 時印，以及暫停選單被 Esc 關掉後的下一則回覆。只影響終端的重列行；frontmatter 清單、BAT 待辦分頁、暫停訊息照舊。規則見 `control-tower/SKILL.md` § Output Style |
+| `clear_threshold_pct` | `0`，或 `5` - `95`（整數，%） | `25` | v6.6.0+。context 門檻提醒的門檻：塔台讀得到自己的 context 用量（以生效的自動壓縮視窗為 100%）而且已用 ≥ 門檻時，在告一段落時建議一次換新（只建議，不換新）。`0` = 關閉提醒，**而且優先於 BAT 的值**（使用者明確關掉）；不是 `0` 時，BAT 回報了門檻值就以 BAT 為準（讀法見 [auto-session.md](auto-session.md) § 塔台換新對話（`--new-conversation`）第 6 點），沒有才用本鍵。`*config` 顯示生效值與來源層；BAT 的值生效時，來源欄寫「BAT 設定（<值>）」。何時查、條件、頻率、訊息與用量來源只寫在 [session-wrapup.md](session-wrapup.md) § context 門檻提醒、§ context 用量來源（`ctx-bridge/1`）。只有 Claude Code 塔台；Codex、Antigravity CLI 塔台不適用 |
 | `workflow_integration` | `off` / `ask` / `on` | `on` | v5.11.0+。Claude Code Workflow 工具的整合強度（token 焦慮時可臨時關閉）。`off` = 塔台不建議、不授權 Worker 用 Workflow，不跑工具型 workflow；`ask` = 每次要授權 Worker 用 Workflow 都先問使用者，⭐ 也一樣；`on` = 知識卡到 ⭐ 之前先問使用者，⭐ 之後塔台在 yolo 下可自決。三個值下，規則分析、預篩腳本與 `--workflow` brief 都照常（不花 workflow token）。只約束塔台；Worker 不讀此值，依工單裡的授權段落行事。行為細節見 [workflow-engine.md](workflow-engine.md) § `workflow_integration` 的行為。v6.5.0+：Antigravity CLI 塔台不適用（Workflow 只有 Claude Code；agy 塔台不跑工具型 workflow，授權 Worker 用 Workflow 時照常只派 `--agent claude-cli`） |
 | `methodology` | `auto` / `none` / `<adapter id>` | `auto` | v6.0.0+。主方法論（沒有個別指定的層都跟它）。語意見 [methodology-adapters.md](methodology-adapters.md) § 抽換 |
 | `methodology_planning` | `inherit` / `none` / `<adapter id>` | `inherit` | v6.0.0+。規劃層的負責 adapter。語意見 [methodology-adapters.md](methodology-adapters.md) § 抽換、§ 層次 |
@@ -290,6 +292,8 @@ control-tower:
   user_inbox: on
   # v6.2.0+ 回覆結尾待決重列行的頻率（every / on-change）
   pending_reminder: every
+  # v6.6.0+ context 門檻提醒（0 = 關閉；5～95；BAT 有門檻值時以 BAT 為準，0 除外）
+  clear_threshold_pct: 25
   # v5.11+ Claude Code Workflow 整合強度（off / ask / on）
   workflow_integration: on
   # v6.0.0+：方法論轉接（語意見 methodology-adapters.md § 抽換）
@@ -379,6 +383,7 @@ option_name:
    /ct-status        查看所有工單狀態
    /ct-evolve        萃取學習模式
    *config           查看/修改塔台設定
+   *clear            換新對話前的收尾清單（說「收工」也會跑）
    *help <topic>     查看特定主題說明
 
    可用主題：commands · workflow · config · workorder · status · tips · methodology

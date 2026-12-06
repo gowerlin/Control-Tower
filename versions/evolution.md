@@ -1,20 +1,20 @@
 ---
 title: 演進史
-description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGELOG 記錄的 82 個正式版本，每一代改了哪個機制、是哪件事逼它改的。
+description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGELOG 記錄的 83 個正式版本，每一代改了哪個機制、是哪件事逼它改的。
 ---
 
 # 演進史
 
-<p class="ct-lead">CT 一開始是一個斜線指令，塔台寫出來的工作指引要靠人手複製到別的 session。八個月後，它是 8 個 skill：能在 BAT 裡自己開 Worker 分頁、收回報、關分頁，讓 Worker 在隔離的 worktree 裡改檔，看得出 Worker 是否已啟動、是否在等人，也能回答 Worker 的提問；6.0.0 起，BMad 等開發方法論也成了可以抽換、分層疊加的 adapter；6.1.0 起，塔台要你決定或執行的事寫進檔案，BAT 的待辦分頁讀得到；6.2.0 起，清單看得出塔台推薦哪個選項，也可以放棄；6.3.0 起，可以一次選好幾個選項，放棄附的文字只當原因；6.4.0 起，塔台開著選單時也能在待辦分頁作答；6.5.0 起，Antigravity CLI（agy）也能當 Worker 與塔台。</p>
+<p class="ct-lead">CT 一開始是一個斜線指令，塔台寫出來的工作指引要靠人手複製到別的 session。八個月後，它是 8 個 skill：能在 BAT 裡自己開 Worker 分頁、收回報、關分頁，讓 Worker 在隔離的 worktree 裡改檔，看得出 Worker 是否已啟動、是否在等人，也能回答 Worker 的提問；6.0.0 起，BMad 等開發方法論也成了可以抽換、分層疊加的 adapter；6.1.0 起，塔台要你決定或執行的事寫進檔案，BAT 的待辦分頁讀得到；6.2.0 起，清單看得出塔台推薦哪個選項，也可以放棄；6.3.0 起，可以一次選好幾個選項，放棄附的文字只當原因；6.4.0 起，塔台開著選單時也能在待辦分頁作答；6.5.0 起，Antigravity CLI（agy）也能當 Worker 與塔台；6.6.0 起，塔台換新對話或收工前照一份固定清單逐項收尾。</p>
 
 | 數字 | 意思 |
 |---|---|
-| **82** | CHANGELOG 記錄的正式版本（v2.1.1 到 v6.5.2；v1 沒有編號，v6 的 24 個預發行版也不計入） |
-| **248 天** | 從 2026-03-27 第一次啟動，到 2026-11-30 發布 v6.5.2 |
+| **83** | CHANGELOG 記錄的正式版本（v2.1.1 到 v6.6.0；v1 沒有編號，v6 的 26 個預發行版也不計入） |
+| **255 天** | 從 2026-03-27 第一次啟動，到 2026-12-07 發布 v6.6.0 |
 | **8** | 目前的 skill 數；v1 時只有 1 個斜線指令 |
 | **4,938 → 865** | v5.0.3 把 8 個 `SKILL.md` 改成路由器時，總行數的變化 |
 
-這一頁照九個世代整理。每一版的完整紀錄見[更版紀錄](./releases)（近 10 版）與頁尾的[82 個版本一覽](#all-versions)。
+這一頁照九個世代整理。每一版的完整紀錄見[更版紀錄](./releases)（近 10 版）與頁尾的[83 個版本一覽](#all-versions)。
 
 ## 九個世代 {#eras}
 
@@ -22,7 +22,7 @@ description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGEL
 
 <EraTimeline />
 
-九個世代裡有編號的八代，版數合計 1 + 8 + 11 + 10 + 5 + 17 + 19 + 11 = **82**，等於 CHANGELOG 的正式版條目數；v1 沒有編號，v6 的 24 個預發行版（6.0.0-pre.1～6.0.0-rc.1、6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2、6.3.0-pre.1～6.3.0-pre.3 、6.4.0-pre.1、6.4.0-pre.2 與 6.5.0-pre.1、6.5.0-pre.2）也不在其中。
+九個世代裡有編號的八代，版數合計 1 + 8 + 11 + 10 + 5 + 17 + 19 + 12 = **83**，等於 CHANGELOG 的正式版條目數；v1 沒有編號，v6 的 26 個預發行版（6.0.0-pre.1～6.0.0-rc.1、6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2、6.3.0-pre.1～6.3.0-pre.3 、6.4.0-pre.1、6.4.0-pre.2、6.5.0-pre.1、6.5.0-pre.2 與 6.6.0-pre.1、6.6.0-pre.2）也不在其中。
 
 ## v1 → v2：把人從傳輸線上拿掉
 
@@ -98,7 +98,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 5.2.4 之後的新機制則是一出生就先指定權威小節，其他檔案只放摘要：範圍權杖、worktree 隔離派工、Worker 啟動確認在 `auto-session.md`，合併流程在 `merge-workorder.md`，Worker 向塔台提問、斷點 D、BAT 提問通道在 `yolo-mode.md`，Worker 在 worktree 裡的行為在 `ct-exec/SKILL.md`，跨 session 選收件人在 `cross-project-coordination.md`。v5.10 之後照舊：Workflow 的定位與設計規則在 `workflow-engine.md`，重派前回收舊分頁在 `work-order-system.md`。這套做法的理由見[治理：單一權威與「摘要不具權威」](/deep/principles/governance)。
 
-## 6.0.0：方法論轉接，6.1.0～6.4.0：待辦分頁，6.5.0：Antigravity CLI，6.5.1：選單交接的空窗，6.5.2：聯合驗收後的修正
+## 6.0.0：方法論轉接，6.1.0～6.4.0：待辦分頁，6.5.0：Antigravity CLI，6.5.1：選單交接的空窗，6.5.2：聯合驗收後的修正，6.6.0：塔台收尾清單
 
 5.x 的塔台只認得 BMad-Method：偵測到另外安裝的 bmad-guide，就依專案階段查出該走哪一套 BMad 流程。6.0.0 把這一層換成方法論中立的「方法論轉接」：CT 管編排，方法論管一張工單裡怎麼做，兩者用 adapter 描述檔接起來；BMad 成為內建、預設的 adapter，工單的規劃、執行、審查、驗證、交付各層可以交給不同的方法論。什麼都不設時行為與 5.x 相同，但 BUG／PLAN／EXP 預設改開啟、工單模板的方法論段落改名，所以升主版號。
 
@@ -124,9 +124,11 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 當晚的 6.5.2 也是 PATCH，來自 6.5.1 與 BAT 0.8.2-pre.2 的聯合驗收：在隔離的執行環境裡跑 Claude Code、Codex、agy 的塔台與 Worker，以前列為未驗的 13 項這次實機驗過，同時找到兩個行為錯誤。一個是寫入後自檢只用 Python 標準函式庫時，放過一種會讓 BAT 整份讀不到的壞 YAML（清單項目前面黏了別的字），6.5.2 新增 `bad-indent`、`plain-key-suspicious`，有沒有 PyYAML 都擋；另一個是 Codex 塔台處理回答時沒有建立決策日誌，條文只寫在參考文件裡，6.5.2 把它寫進 `SKILL.md` 的待決摘要。另外依實測改寫幾處說明：BAT 升級或「保留」接回後不必重新宣告塔台、Windows PowerShell 5.1 的實際症狀、面板派出的 Worker 在 BAT 0.8.2-pre.3 會帶塔台的模式、合併後直接手動清 worktree。之後在 BAT 0.8.2-pre.3 上小範圍聯合驗收 6.5.2 才發布；契約版本與 BAT 最低版本都不變（見[寫入後自檢](/deep/principles/files-as-truth#yaml-strings)、[BAT 重開或升級之後](/deep/features/bat-todo#redeclare)）。
 
+一週後的 6.6.0 是 v6 的第六個 MINOR，補的是塔台換新對話這一步。塔台 session 用久了要 `/clear`，換新後新塔台只看得到檔案：剛做的決定、口頭交代的偏好、背景子代理還沒回來的結果都會不見，交接照抄上一份還會過時；以前「可以 clear」只是一句隨口的建議，有使用者的長期專案因此出過 4 次同類失誤。6.6.0 加上固定的收尾清單 `*clear`：C0～C6 擋住、W1～W4 只提示，每一項附證據，擋住項全過才說「可以 clear」；說「收工」跑同一份清單，最後是「可以收工」。同一版另有兩件選用的事：status line 把 context 用量寫成 `ctx-bridge/1` 小檔時，Claude Code 塔台超過門檻（新設定鍵 `clear_threshold_pct`，預設 25）只建議換新；BAT 0.8.2-pre.5 起，在 BAT 設定開啟後由 BAT 倒數換新對話，倒數期間打字或按「取消」都會取消。這一版由兩個只打包的預覽版（6.6.0-pre.1 加清單、pre.2 加門檻提醒）定稿；BAT 那一端以自動化測試驗過，CT 這一端還沒在塔台實機跑過。契約版本與其他功能的 BAT 最低版本都不變（見[塔台收尾清單 `*clear` 與 context 門檻提醒](/deep/features/tower-wrapup)）。
+
 ## 版本密度與發行檔大小
 
-**發版的節奏很不平均。** 以每 7 天為一格、從 2026-03-28 起算：82 版裡有 21 版落在頭五週；5.0.x 的十個版本拖了五個月，6 到 8 月只有兩版；10-17 起的一週發了 25 版，其中 10-17、10-18 兩天就有 17 版（第七世代），10-20 到 10-23 再 8 版（第八世代）；下一週的 10-25、10-27 又發了 v5.12.6、v5.12.7、v5.12.8，10-29 發 v5.13.0，10-30 發 v5.13.1、v5.14.0、v5.14.1、v5.14.2、v5.14.3 與 v5.14.4，11-01 發 v5.15.0，11-07 發 v6.0.0（v6 的 14 個預發行版在 10-25 到 11-05 之間，不計入），11-25 發 v6.0.1、v6.0.2、v6.1.0 與 v6.1.1（同一天的預覽版 6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2 不計入），11-26 發 v6.2.0，11-27 發 v6.3.0（同一天的預覽版 6.3.0-pre.1～pre.3 不計入），11-28 發 v6.4.0（同一天的預覽版 6.4.0-pre.1、pre.2 不計入），11-30 發 v6.5.0、v6.5.1 與 v6.5.2（6.5.0 的預覽版 6.5.0-pre.1、pre.2 在 11-29，不計入）。
+**發版的節奏很不平均。** 以每 7 天為一格、從 2026-03-28 起算：83 版裡有 21 版落在頭五週；5.0.x 的十個版本拖了五個月，6 到 8 月只有兩版；10-17 起的一週發了 25 版，其中 10-17、10-18 兩天就有 17 版（第七世代），10-20 到 10-23 再 8 版（第八世代）；下一週的 10-25、10-27 又發了 v5.12.6、v5.12.7、v5.12.8，10-29 發 v5.13.0，10-30 發 v5.13.1、v5.14.0、v5.14.1、v5.14.2、v5.14.3 與 v5.14.4，11-01 發 v5.15.0，11-07 發 v6.0.0（v6 的 14 個預發行版在 10-25 到 11-05 之間，不計入），11-25 發 v6.0.1、v6.0.2、v6.1.0 與 v6.1.1（同一天的預覽版 6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2 不計入），11-26 發 v6.2.0，11-27 發 v6.3.0（同一天的預覽版 6.3.0-pre.1～pre.3 不計入），11-28 發 v6.4.0（同一天的預覽版 6.4.0-pre.1、pre.2 不計入），11-30 發 v6.5.0、v6.5.1 與 v6.5.2（6.5.0 的預覽版 6.5.0-pre.1、pre.2 在 11-29，不計入），12-07 發 v6.6.0（預覽版 6.6.0-pre.1、pre.2 在 12-06，不計入）。
 
 | 期間 | 版數 | 內容 |
 |---|---|---|
@@ -140,6 +142,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 | 11-27 | 1 | v6.3.0：待辦清單的多選、放棄附的文字只當原因、確認行寫進選單題目（同一天的預覽版 6.3.0-pre.1～pre.3 不計入） |
 | 11-28 | 1 | v6.4.0：選單開著時待辦分頁也能作答（`menu_open`）、被關掉的選單不重開、文字問的題寫進選單題目、自檢擋重複的鍵（同一天的預覽版 6.4.0-pre.1、pre.2 不計入） |
 | 11-30 | 3 | v6.5.0：Antigravity CLI（agy）當 Worker 與塔台、session id 先判定 runtime（預覽版 6.5.0-pre.1、pre.2 在 11-29，不計入）；v6.5.1：`menu_open` 建議分兩步寫、選單開出來之前送出的回答；v6.5.2：自檢擋縮排錯誤、Codex 塔台建決策日誌、BAT 接回不必重新宣告 |
+| 12-07 | 1 | v6.6.0：塔台收尾清單 `*clear`、選用的 context 門檻提醒、BAT 自動換新（預覽版 6.6.0-pre.1、pre.2 在 12-06，不計入） |
 
 **發行 zip 的大小**（v4.3.2 以前沒有 zip）：
 
@@ -161,15 +164,17 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 | v6.4.0 → v6.5.0 | 605,760 → 626,704 | +20,944：`auto-session.md` 的 § Antigravity CLI Worker、§ Antigravity CLI 塔台、受限 Worker 與面板「▶ 執行」，`memory-protocol.md` 的 agy 塔台選單與塔台 session id，`ct-exec` 的 session id 先判定 runtime 與時間值取自系統，`data-layer-architecture.md` 的 agy 安裝位置，方法論的 `antigravity` runtime，`ct-help` 的 agy 說明 |
 | v6.5.0 → v6.5.1 | 626,704 → 629,014 | +2,310：`memory-protocol.md` 的 `menu_open` 兩步寫入、自檢的例外與〈競態〉的選單開出來之前送出的回答，`yolo-mode.md`、`SKILL.md` 的暫停說明，`ct-help` 的 BAT 版本一句，各處版號 |
 | v6.5.1 → v6.5.2 | 629,014 → 634,844 | +5,830：`check-frontmatter.py` 的 `bad-indent`、`plain-key-suspicious` 與說明，`SKILL.md` 待決摘要的決策日誌，`auto-session.md` 的接回不必重新宣告、PowerShell 5.1 症狀、面板 Worker 的模式、Codex 信任資料夾，`merge-workorder.md` 的手動清 worktree，`memory-protocol.md` 的選單細節，`ct-exec`、`ct-help`，各處版號 |
+| v6.5.2 → v6.6.0 | 634,844 → 654,528 | +19,684：新檔 `session-wrapup.md`（收尾清單、context 門檻提醒、`ctx-bridge/1`）與讀用量的腳本 `context-usage.py`，`auto-session.md` 的〈塔台換新對話〉，`SKILL.md`、`memory-protocol.md`、`context-hygiene.md`、`tower-config.md`、`work-order-system.md` 的引用與設定鍵，`ct-help` 的說明，各處版號 |
 
-## 82 個版本一覽 {#all-versions}
+## 83 個版本一覽 {#all-versions}
 
 年份皆為 2026，日期為月-日。CHANGELOG 沒有 4.3.1 的段落，不計入。最新 10 版的完整內容見[更版紀錄](./releases)。
 
-::: details 第九世代 v6：方法論轉接、待辦分頁與 Antigravity CLI（11 版）
+::: details 第九世代 v6：方法論轉接、待辦分頁、Antigravity CLI 與收尾清單（12 版）
 
 | 版本 | 日期 | 重點 |
 |---|---|---|
+| 6.6.0 MINOR | 12-07 | 塔台收尾清單 `*clear`：換新對話（`*clear`、「準備 clear」）或收工（「收工」「收尾」）前跑同一份清單，C0～C6 擋住（前置條件、子代理、決策與待決、交接回查正本、口頭偏好、狀態檔自檢、commit）、W1～W4 只提示，每項附證據，擋住項全過才說「可以 clear」「可以收工」；專案可在本地規則加「收尾檢查」項目。選用的 context 門檻提醒：讀 status line 寫的 `ctx-bridge/1` 用量檔，超過 `clear_threshold_pct`（預設 25）只建議換新（只有 Claude Code 塔台）。BAT 0.8.2-pre.5 起在 BAT 設定開啟時由 BAT 倒數換新，BAT 的門檻設定優先。契約 v2、`inbox_features`、其他功能的 BAT 最低版本都不變。預覽版 6.6.0-pre.1、pre.2 不計入 |
 | 6.5.2 | 11-30 | 修兩個行為錯誤：寫入後自檢新增 `bad-indent`、`plain-key-suspicious`（只用標準函式庫時也擋得下 BAT 讀不到的壞 YAML）；Codex 塔台處理回答時建立決策日誌（寫進 `SKILL.md` 待決摘要）。依實測改寫：BAT 升級或「保留」接回後不必重新宣告塔台、Windows PowerShell 5.1 的實際症狀（BAT 0.8.2-pre.3 起修正）、面板派出的 Worker 帶塔台的模式（BAT 0.8.2-pre.3）、沒有模式時照 `ask` 預填通知、合併後直接手動清 worktree、派 yolo agy Worker 的權限提醒改成條件句、幾個選單細節。契約 v2、`inbox_features`、BAT 最低版本、設定鍵與命令都不變 |
 | 6.5.1 | 11-30 | `menu_open` 的建議寫入順序改成兩步：先寫 `awaiting_user` 並自檢，再另寫 `menu_open`，下一個動作就開選單（寫完 `menu_open` 不再自檢；沒照做不算違規）；「同一次寫入」改說「最後一次寫入」；〈競態〉寫明 BAT 0.8.2-pre.1（預覽版，選用）起，選單開出來之前送出的回答在條件內先保留、等選單開出來再送。契約 v2、`inbox_features`、BAT 最低版本、設定鍵與命令都不變 |
 | 6.5.0 MINOR | 11-30 | Antigravity CLI（`agy`）當 Worker 與塔台：塔台照舊 `--agent default` 派工，BAT 以 `agy --settings … -i "/ct-exec T####"` 開 Worker（信任只放命令列）；在 Antigravity CLI 分頁輸入 `/control-tower`（或 BAT「以塔台開啟 Antigravity」）就是 agy 塔台，宣告帶 `--agent antigravity`，有 `agent-menu: ok` 能力行才開 agy 的 `ask_question`，`User Skipped` 當成 Esc，塔台之間請你轉交；agy 端的 CT 裝在 `~/.gemini/config/skills/`；session id 先判定 runtime（Codex 也開始寫自己的 id）；受限 Worker 與面板「▶ 執行」、面板 `分頁標題` 的值。agy 要 BAT 0.8.1-pre.7 以上、面板派工要 0.8.1-pre.8；只用 Claude Code、Codex 時 BAT 需求不變，契約仍是 2。預覽版 6.5.0-pre.1、pre.2 不計入 |
@@ -307,7 +312,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 ## 延伸閱讀
 
-- CT `CHANGELOG.md`（v2.1.1 至 v6.5.2；5.12.7～5.15.0 在 5.15.0 的 CHANGELOG）
+- CT `CHANGELOG.md`（v2.1.1 至 v6.6.0；5.12.7～5.15.0 在 5.15.0 的 CHANGELOG）
 - CT `version-governance.md` § 歷史版號表
 
 資料來源：CT CHANGELOG 與開發紀錄。Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。
