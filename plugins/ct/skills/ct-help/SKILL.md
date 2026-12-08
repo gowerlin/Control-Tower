@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.7.0 -->
+<!-- ct-help-version: 6.8.0 -->
 
 # ct-help
 
@@ -195,6 +195,13 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   a new item is added, when you ask what is pending, and after you close a pause menu with Esc.
 - **Not writing the lists**: `*config user_inbox off` (add `--save project` to keep it) stops CT from writing the decision and to-do lists into
   the file; the reply-end line still appears.
+- **Project prefix on pending numbers** (CT 6.8.0+): with several projects open it is hard to tell whose `U-48` is
+  whose. Set a project prefix (`*config project-prefix XX --save project`, 2–4 capital letters; new work order IDs then carry it too, as
+  `XX-T0510`) and the Tower writes pending numbers as `XX-U-48` / `XX-A-3` in every reply-end line, pause message, menu question and
+  confirmation line. Answer either way: `XX-U-48：A`, `XX-U48：A` and plain `U-48：A` all work; an answer with another project's prefix
+  (`YY-U-48：A`) is not handled, and the Tower says so in one line. The file keeps the short numbers and adds one line `id_prefix: "XX"`, so
+  an older BAT keeps working and shows `U-48`; BAT 0.8.2-pre.9 or later shows `XX-U-48` in the inbox tab. Decision numbers stay
+  `D978`; when another project refers to them it writes `XX-D978`. Without a prefix nothing you see changes.
 - **Two kinds of hooks, not the same thing**:
   - BAT's hooks report to BAT what the Tower's Claude is doing (turn ended, waiting on a dialog, the last message for the turn cards).
     BAT adds them by itself to the Claude tabs it opens. You need BAT's optional `bat-hooks` plugin only when you start `claude` by hand in a
@@ -226,6 +233,8 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   BAT 0.8.2-pre.5 or later with CT 6.6.0 or later: after `*clear` passes, BAT can start the new conversation for a Claude Code Tower
   (turn it on in BAT settings), and BAT's context threshold setting replaces CT's `clear_threshold_pct` (except `0`). Older BAT: you type
   `/clear` and `/control-tower` yourself, and CT's own threshold is used.
+  BAT 0.8.2-pre.9 or later with CT 6.8.0 or later: with a project prefix set, the inbox tab shows `XX-U-48`; an older BAT shows `U-48`
+  and answering works the same (the answer BAT sends is `U-48：A` either way).
 
 ## Claude Code Workflow (v5.11.0+)
 

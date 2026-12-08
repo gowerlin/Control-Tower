@@ -76,6 +76,7 @@ frontmatter 是給機器讀的，一個值寫壞，壞掉的是**整份** frontm
   - `plain-key-suspicious`：沒加引號的鍵名含連續空白或「 - 」。YAML 合法，但 CT 寫的鍵不會這樣寫，多半是前面黏了別的字，讀者會讀到錯的鍵
 
   腳本內部的小型解析器遇到看不懂的縮排也不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）。換版後對舊檔跑自檢，出現這兩種新問題時，那份 frontmatter 本來就有問題，照行號修正即可。新舊腳本對維護者自己的 599 份工單 frontmatter 與聯合驗收的 300 份存檔比對，新增的 FAIL 只有驗收中那一份真的寫壞的存檔，沒有誤報；換上 6.5.2 後在三端（Claude Code、Codex、agy）以沒有 PyYAML 的 Python 實跑已安裝的腳本，那份壞檔照樣擋下（`bad-indent`＋`plain-key-suspicious`，exit `1`）。塔台或 Worker 真的寫錯時被擋下，實機還沒發生過。
+- **題號前綴與空清單（v6.8.0+）**：狀態檔頂層 `id_prefix`（設了 `project-prefix` 才寫）不是字串或不符合 2～4 個大寫英文字母報 `v2-id-prefix`，寫在 `next_ids` 底下報 `v2-id-prefix-misplaced`（讀者讀不到）；有 `id_prefix` 但 `inbox_features` 沒有 `prefix` 只警告（`v2-id-prefix-ignored`）。`awaiting_user`、`user_actions`、`reminders` 寫成空清單 `[]` 也只警告（`v2-empty-list`）：規則是沒有項目時不寫這個鍵，BAT 新舊版讀 `[]` 都當成沒有項目，所以不影響 exit code（見[待辦分頁 › 題號前綴](/deep/features/bat-todo#prefix)）。
 - **`*sync` 也會檢查（v6.0.2+）**：同步流程的第 6 步對熱區（`_ct-workorders/` 的 `*.md`，不含 `_archive/`）跑同一支腳本，有解析失敗的檔就在同步摘要列出檔名、行號、問題類型，建議把該值整個加引號；**只回報、不修、不阻擋** `*sync`，何時修由塔台決定。
 
 為什麼由寫的一方自檢，而不是要讀者放寬：讀者不只一個，在寫入點擋下最便宜。BAT 塔台面板讀取契約 v1 本身沒有變，單引號字串在 YAML 裡一樣是字串。權威定義：`control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢；Worker 端見 `ct-exec/SKILL.md` § Frontmatter Rules。

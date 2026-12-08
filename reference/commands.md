@@ -17,7 +17,7 @@ const twoCliRows = [
 ]
 const towerRows = [
   ['*rescan', '完整掃描，刷新塔台狀態檔的環境快照', '—', 'v4.0.1'],
-  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0；methodology 可寫 bmad7：6.7.0）'],
+  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0；methodology 可寫 bmad7：6.7.0；project-prefix 也用在題號：6.8.0）'],
   ['*help', '不離開塔台查使用說明', '[主題]：commands、workflow、config、workorder、status、tips、methodology', 'v3.2.0（methodology：6.0.0）'],
   ['*sync', '以工單檔為事實來源，校準塔台記憶、工單與 sprint-status.yaml', '—', 'v3.2.0'],
   ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0（不是 git repo 的專案、收工流程外層：6.7.0）'],
@@ -174,8 +174,8 @@ const towerRows = [
 - **語法**：`/ct-help`、`/ct-help <問題>`（Codex：`$ct-help …`）
 - **參數**：可選的自由文字問題，例如「`ct-done` 跟 `ct-exec` 差在哪？」。
 - **在哪用**：任何 session。
-- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。v6.6.0+：也可以問 `*clear`（收尾清單、和「收工」的差別）、BAT 自動換新怎麼取消與需要的 BAT 版號、context 門檻提醒與 status line 的用量檔。v6.7.0+：也可以問 BMAD v7（`bmad7`、預設仍是 v6、怎麼改用 v7）。
-- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2；`*clear`、自動換新、門檻提醒：6.6.0；BMAD v7：6.7.0）
+- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。v6.6.0+：也可以問 `*clear`（收尾清單、和「收工」的差別）、BAT 自動換新怎麼取消與需要的 BAT 版號、context 門檻提醒與 status line 的用量檔。v6.7.0+：也可以問 BMAD v7（`bmad7`、預設仍是 v6、怎麼改用 v7）。v6.8.0+：也可以問題號前綴（怎麼開、顯示長什麼樣、回答兩種寫法都收、BAT 0.8.2-pre.9 以上顯示長形、舊版 BAT 也能用）。
+- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2；`*clear`、自動換新、門檻提醒：6.6.0；BMAD v7：6.7.0；題號前綴：6.8.0）
 - **權威出處**：`ct-help/SKILL.md` § Command Families、§ User Guidance Patterns；6.1.0 起 § 與 BAT 協作（Working With BAT, v6.1.0+）
 - **相關**：[`*help`](#help)、[CT Guide](#control-tower-guide)
 
@@ -216,6 +216,7 @@ const towerRows = [
   *config reset <選項>                       單項重設為預設值（只影響 session）
   *config methodology                       列出 9 個方法論設定鍵與每一層的解析結果（6.0.0 起）
   *config methodology bmad7 --save project  BMAD v7 的專案改用 bmad7（6.7.0 起；要另裝 bmad7-guide）
+  *config project-prefix XX --save project  待決、待執行編號與新工單 ID 帶前綴 XX（題號前綴：6.8.0 起）
   *config user_inbox off --save project      不寫待決與待執行清單，回覆結尾照樣重列（6.1.0 起）
   *config pending_reminder on-change --save project   回覆結尾的待決提醒只在清單有變化時印（6.2.0 起）
   *config interactive-prompts off            需求對齊與塔台暫停都改用純文字提問
@@ -235,7 +236,7 @@ const towerRows = [
   | `auto-session` | `on`／`ask`／`off`／`yolo` | `ask` | 派工後的行為：`on` 靜默開新分頁；`ask` 先問；`off` 只給文字提示；`yolo` 是 `on` 的超集，Worker 自動送出、塔台自主決定下一張。在 BAT 內，生效值也以 `--set-role tower --mode` 宣告給塔台分頁；v6.1.0+ 同一個宣告另帶 `--bat-contract 2`。v6.5.0+：BAT 工作區預設 agent 是 Antigravity CLI 時也能派 Worker（BAT 回傳有 `agentSessionId` 鍵才派；agy 自訂參數不放 `--settings`；yolo 不自動加 `--dangerously-skip-permissions`）；Antigravity CLI 塔台以 `--agent antigravity` 宣告；BAT 不支援 agy 塔台時不要設 `yolo`，啟動面板會印一行警語（見 [Antigravity CLI（agy）](/deep/features/antigravity)）。v6.5.2+：BAT 升級或「保留」接回同一個塔台時 BAT 會還原這個宣告，不必重新宣告（見[待辦分頁 › BAT 重開或升級之後](/deep/features/bat-todo#redeclare)）；BAT `0.8.2-pre.3` 起，面板「▶ 執行」派出、綁定唯一已宣告塔台的 Worker 也帶塔台宣告的模式（見[派工 › 面板「▶ 執行」與受限 Worker](/deep/features/dispatch#panel-run)） |
   | `yolo_max_retries` | `0`–`10` | `3` | 斷點 B 的門檻（Renew 次數或連續 `FAILED` 張數）；`0` = 停用斷點 B |
   | `worker_question_timeout` | `0`–`120`（分鐘） | `30` | yolo Worker 問塔台後最多等多久；逾時以 `BLOCKED` 收尾；`0` = 不等 |
-  | `project-prefix` | 2–4 個大寫英文字母，或空 | 空 | 跨專案協調用的工單編號前綴。設了前綴時，Worker 回報、通知、提問一律用含前綴的完整 ID（v5.13.1 起） |
+  | `project-prefix` | 2–4 個大寫英文字母，或空 | 空 | 跨專案協調用的工單編號前綴。設了前綴時，Worker 回報、通知、提問一律用含前綴的完整 ID（v5.13.1 起）。6.8.0 起也用在待決、待執行編號的顯示：塔台給你看的文字寫 `XX-U-48`、`XX-A-3`，狀態檔另寫頂層 `id_prefix`、編號欄位照舊短形；設了之後新工單 ID 也帶前綴（原本的作用）（見[待辦分頁 › 題號前綴](/deep/features/bat-todo#prefix)） |
   | `enable_bug_tracking` | `true`／`false` | `true`（6.0.0 起；5.x 為 `false`） | 啟用 BUG 單（`*bug`）；啟用時產生 `_bug-tracker.md` |
   | `enable_plan_tracking` | `true`／`false` | `true`（6.0.0 起；5.x 為 `false`） | 啟用 PLAN 單（`*plan`）；啟用時產生 `_backlog.md` |
   | `enable_experiments` | `true`／`false` | `true`（6.0.0 起；5.x 為 `false`） | 啟用 EXP 實驗單（`*exp`） |
@@ -296,8 +297,9 @@ const towerRows = [
 - **v6.2.0+：待決完整列出**：有待決或待執行項目時，回覆結尾完整列出（`pending_reminder: on-change` 也一樣，見 [`*config`](#config)）。
 - **v6.4.0+：自檢另報重複的鍵**：第 6 步的 frontmatter 自檢另列出同一層重複的鍵（`duplicate-key`，鍵名與兩處行號），照舊只回報、不修、不阻擋；處理方式是把兩段合成一個鍵（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
 - **v6.5.2+：自檢另報縮排錯誤與可疑的鍵名**：另報 `bad-indent`（縮排比已有值的鍵深）與 `plain-key-suspicious`（鍵名含連續空白或「 - 」），只寫行號，照舊只回報、不修、不阻擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
+- **v6.8.0+：自檢另報題號前綴與空清單**：狀態檔頂層 `id_prefix` 寫錯（`v2-id-prefix`）或寫在 `next_ids` 底下（`v2-id-prefix-misplaced`）照舊只回報；`v2-id-prefix-ignored`（有 `id_prefix` 但 `inbox_features` 沒有 `prefix`）與 `v2-empty-list`（清單寫成 `[]`）只是提示（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
 - **v6.6.0+：結束時的門檻提醒**：同步結果摘要之後，塔台讀得到自己的 context 用量而且超過門檻（`clear_threshold_pct`，或 BAT 的門檻設定）時，建議換新一次：「適合換新對話，說 *clear 我就收尾」。只建議、不跑收尾清單、不說「可以 clear」；只有 Claude Code 塔台，讀不到用量就什麼都不說（見[塔台收尾清單 › context 門檻提醒](/deep/features/tower-wrapup#threshold)）。
-- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2；結束時的門檻提醒：6.6.0）
+- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2；結束時的門檻提醒：6.6.0；自檢報題號前綴與空清單：6.8.0）
 - **權威出處**：`control-tower/references/work-order-system.md` § sprint-status.yaml 同步；`control-tower/references/bug-plan-system.md` § 索引格式、§ 未結 BUG 清理提示；`control-tower/references/decision-log-system.md` § 格式驗證；`control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約 › 大小預算；`control-tower/references/archive-system.md` § 與 `*sync` 的協作；6.0.2 起 `control-tower/references/work-order-system.md` § 主方法論 tracker 同步 › 同步流程（第 6 步）；6.6.0 起 `control-tower/references/session-wrapup.md` § context 門檻提醒（結束時的門檻提醒）
 
 ### `*clear` {#clear}
@@ -491,7 +493,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 
 ### 回答待決與待執行（`U-n`／`A-n`） {#user-answers}
 
-- **說法**：v6.1.0+。不是 `*` 命令，是在塔台分頁打的一行回答，或 BAT「待辦」分頁送出的同一行：`U-3：B`（選項代號）、`U-3：先不要發布`（自由回答）、`A-2：完成`、`A-2：失敗 安裝後啟動閃退`。v6.2.0+ 另有 `U-3：放棄 規格還沒定`（放棄一題，可附原因）、`A-2：略過 換機器了`（略過一項，可附原因）、`U-1、U-4：放棄`（一次好幾題）。v6.3.0+ 另有 `U-4：A、C`（多選題選好幾個）；要給新方向用自由回答，例 `U-3：改做 X`。v6.4.0+：選單開著時也可以在 BAT 待辦分頁送出這一行。
+- **說法**：v6.1.0+。不是 `*` 命令，是在塔台分頁打的一行回答，或 BAT「待辦」分頁送出的同一行：`U-3：B`（選項代號）、`U-3：先不要發布`（自由回答）、`A-2：完成`、`A-2：失敗 安裝後啟動閃退`。v6.2.0+ 另有 `U-3：放棄 規格還沒定`（放棄一題，可附原因）、`A-2：略過 換機器了`（略過一項，可附原因）、`U-1、U-4：放棄`（一次好幾題）。v6.3.0+ 另有 `U-4：A、C`（多選題選好幾個）；要給新方向用自由回答，例 `U-3：改做 X`。v6.4.0+：選單開著時也可以在 BAT 待辦分頁送出這一行。v6.8.0+：設了 `project-prefix`（例 `XX`）的專案也收長形 `XX-U-3：B`。
 - **規則**：全形 `：` 或半形 `:` 都可以；代號不分大小寫，只有唯一命中一個選項才算選了它，否則當自由回答。只有一題在等時直接回 `B` 也可以。塔台回一行確認，例 `U-3 已收到：B → 恢復 T0001`。
 - **放棄與略過（v6.2.0+）**：只有冒號後第一個詞是「放棄」「略過」才算。放棄不套用任何選項、工單維持暫停；略過不是失敗，不開 BUG、不重開工單，決策日誌記「未驗（使用者略過）」。一次好幾題用 `、`、`,`、`，` 分隔，只用在放棄與略過；不接受 `U-*`、`U-1～U-3` 這類萬用字元與範圍，也不接受好幾題選同一個選項；已經不在清單的編號略過、其他照做。
 - **放棄附的文字只當原因（v6.3.0+）**：`U-n：放棄 <文字>` 的文字塔台照記、不照做，工單維持暫停；原因看起來像指示時，確認行提醒你直接下指示。新方向用自由回答 `U-n：<文字>`（BAT 待辦分頁與原生選單的「其他」也是這個寫法）。6.2.x 會照文字重新對齊，這是行為改變。
@@ -500,12 +502,13 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - **選單開著時（v6.4.0+）**：選單開著時也可以在 BAT 待辦分頁送出這一行（BAT 0.8.1-pre.4 以上：BAT 先關掉選單再送出）；被關掉的選單裡沒答的題不重開，在待辦分頁或終端回答即可，要再用選單問就說「重問 U-n」；選單第一題的題目裡列出的文字問的題，照題目寫的回 `U-n：<代號>` 或 `U-n：<文字>`。
 - **選單開出來之前（v6.5.1+）**：選單還沒開出來時從待辦分頁送出的回答，BAT 0.8.2-pre.1 以上會先保留、等選單開出來再送（選用；條件是回答的 `U-n` 在 `menu_open.ids` 裡、塔台這一回合還在進行、`opened_at` 在 5 分鐘內）。較舊的 BAT 會變成排隊訊息，塔台照常當成回答（見[待辦分頁 › 選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)）。
 - **決策日誌與 `A-n`（v6.5.2+）**：每個回答塔台都記一筆決策日誌（`_decision-log.md` 不存在就以初始模板建立，Codex 塔台也一樣）；選單開著時從待辦分頁回答 `A-n`，BAT 不代按 Esc，保留到選單關閉才送（見[待辦分頁 › 選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)）。
+- **題號前綴（v6.8.0+）**：設了 `project-prefix` 時塔台的文字寫長形 `XX-U-n`／`XX-A-n`（BAT 0.8.2-pre.9 以上待辦分頁也顯示長形，更舊的 BAT 顯示短形、照常能回答）；回答長形（`XX-U-48：A`、容錯 `XX-U48：A`，不分大小寫）與短形都收，批次可以混寫（`XX-U-1、U-3：放棄`）；別的專案的前綴不處理、回一行說明並列出目前未決的編號；沒設前綴的專案只收短形。冒號後的寫法不變，萬用字元與範圍照舊不支援（見[待辦分頁 › 題號前綴](/deep/features/bat-todo#prefix)）。
 - **推薦項（v6.2.0+）**：塔台有推薦時，那個選項排第一、說明結尾有「（推薦）」；BAT 0.8.0-pre.4 起另顯示推薦標記並預設選取。v6.3.0+ 多選題可以有多個推薦項，都排在前面、都標「（推薦）」，BAT 預設勾選。
 - **回覆結尾重列**：有待決或待執行項目時，塔台每次回覆的最後一行固定是 `⏸ 待你決定：…；🙋 待你執行：…`；沒有項目的那半段不印，兩邊都空就整行不印。任何終端都有，不需要 BAT。v6.2.0+ 頻率照 `pending_reminder`（預設 `every`，見 [`*config`](#config)）。
 - **不寫清單**：`*config user_inbox off`（見 [`*config`](#config)），回覆結尾照樣重列。
-- **起始版本**：v6.1.0（放棄、略過、批次、推薦項：6.2.0；多選、放棄只當原因、確認行：6.3.0；選單開著時作答、被關掉的選單不重開：6.4.0；選單開出來之前的回答：6.5.1；決策日誌寫進 `SKILL.md`、選單開著時回答 `A-n`：6.5.2）
-- **權威出處**：`control-tower/references/memory-protocol.md` § 契約 v2 欄位；`control-tower/SKILL.md` § Output Style
-- **相關**：[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)、[放棄與略過](/deep/features/bat-todo#dismiss)、[暫停改開原生選單](/deep/features/bat-todo#menu)、[多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)、[選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)、[選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)
+- **起始版本**：v6.1.0（放棄、略過、批次、推薦項：6.2.0；多選、放棄只當原因、確認行：6.3.0；選單開著時作答、被關掉的選單不重開：6.4.0；選單開出來之前的回答：6.5.1；決策日誌寫進 `SKILL.md`、選單開著時回答 `A-n`：6.5.2；題號前綴：6.8.0）
+- **權威出處**：`control-tower/references/memory-protocol.md` § 契約 v2 欄位（6.8.0 起含〈專案前綴〉與〈回答格式與解析〉的〈前綴〉）；`control-tower/SKILL.md` § Output Style
+- **相關**：[待辦分頁（BAT ↔ CT 契約 v2）](/deep/features/bat-todo)、[放棄與略過](/deep/features/bat-todo#dismiss)、[暫停改開原生選單](/deep/features/bat-todo#menu)、[多選](/deep/features/bat-todo#multi)、[確認行](/deep/features/bat-todo#confirm)、[選單開著時在待辦分頁作答](/deep/features/bat-todo#menu-handoff)、[選單開出來之前送出的回答](/deep/features/bat-todo#menu-early)、[題號前綴](/deep/features/bat-todo#prefix)
 
 ## 不要找：不存在或已刪除的指令 {#not-commands}
 
@@ -523,7 +526,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.7.0）、§ 14. 命令速查表（v6.7.0）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.8.0）、§ 14. 命令速查表（v6.8.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

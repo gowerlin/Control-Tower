@@ -1279,6 +1279,7 @@ waiting_user: "U-3"   # 塔台寫：這張單在等使用者決定 U-3
 
 - 值是 `_tower-state.md` frontmatter `awaiting_user` 某一筆的 `id`（字串，`^U-\d+$`，加引號）。只有塔台寫、塔台清：塔台停下來要使用者決定、
   而那件事屬於這張工單時寫入，使用者回答後刪除這一行。寫入與清除的時機只定義在 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位。
+  v6.8.0+：設了 `project-prefix` 時也照舊寫短形 `"U-3"`，不寫 `"XX-U-3"`（長形只用在給人看的文字，同處〈專案前綴〉）。
 - 工單狀態照舊，不因此新增狀態：已派出、Worker 在等 → 維持原狀態（例 `IN_PROGRESS`）；還沒派、或塔台要等使用者才能決定下一步 → 照現行規則 `BLOCKED`。
 - 效果：`depends_on` 指到這張單的工單暫不派（[work-order-system.md](work-order-system.md) § 派發流程 第 2.6 步）；BAT 在工單清單顯示 ⏸。
 - Worker 不寫、不改這個欄位。沒有這個欄位 = 沒有在等使用者。

@@ -1,8 +1,8 @@
 {
-  "ctVersion": "6.7.0",
-  "guideVersion": "6.7.0",
+  "ctVersion": "6.8.0",
+  "guideVersion": "6.8.0",
   "releasedAt": "2026-12-08",
-  "zip": "BMad-Control-Tower-v6.7.0.zip",
-  "guideZip": "control-tower-guide-v6.7.0.zip",
-  "changelogEntries": 84
+  "zip": "BMad-Control-Tower-v6.8.0.zip",
+  "guideZip": "control-tower-guide-v6.8.0.zip",
+  "changelogEntries": 85
 }

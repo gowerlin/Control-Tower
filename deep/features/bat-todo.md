@@ -1,6 +1,6 @@
 ---
 title: 待辦分頁（BAT ↔ CT 契約 v2）
-description: v6.1.0 起，塔台把要你決定（U-n）與要你執行（A-n）的事寫進 _tower-state.md，BAT 的「待辦」分頁唯讀顯示；一行回答、回覆結尾重列、開工宣告、舊 BAT 降級、user_inbox 與兩種 hooks。6.2.0 起加上推薦項、放棄與略過、暫停改開原生選單與 pending_reminder；6.3.0 起放棄附的文字只當原因，並加上多選與確認行；6.4.0 起選單開著時也能在待辦分頁作答，被關掉的選單不重開；6.5.1 起 menu_open 建議分兩步寫，並寫明選單開出來之前送出的回答（BAT 0.8.2-pre.1，選用）；6.5.2 起 BAT 升級或保留接回後不必重新宣告，並補上幾個選單細節。
+description: v6.1.0 起，塔台把要你決定（U-n）與要你執行（A-n）的事寫進 _tower-state.md，BAT 的「待辦」分頁唯讀顯示；一行回答、回覆結尾重列、開工宣告、舊 BAT 降級、user_inbox 與兩種 hooks。6.2.0 起加上推薦項、放棄與略過、暫停改開原生選單與 pending_reminder；6.3.0 起放棄附的文字只當原因，並加上多選與確認行；6.4.0 起選單開著時也能在待辦分頁作答，被關掉的選單不重開；6.5.1 起 menu_open 建議分兩步寫，並寫明選單開出來之前送出的回答（BAT 0.8.2-pre.1，選用）；6.5.2 起 BAT 升級或保留接回後不必重新宣告，並補上幾個選單細節；6.8.0 起設了 project-prefix 的專案，給你看的編號寫成長形 XX-U-48（機器欄位照舊短形，BAT 0.8.2-pre.9 以上待辦分頁也顯示長形）。
 ---
 
 # 待辦分頁（BAT ↔ CT 契約 v2）
@@ -8,6 +8,8 @@ description: v6.1.0 起，塔台把要你決定（U-n）與要你執行（A-n）
 <p class="ct-lead">一句話：塔台要你做的事，從「終端裡的一段話」變成「檔案裡的一筆資料」。CT 把要你決定的事（<code>U-n</code>）和要你自己執行的事（<code>A-n</code>）寫進 <code>_tower-state.md</code> 的 frontmatter，BAT 的「待辦」分頁唯讀顯示；不用 BAT 的人也一樣，有東西在等你時，塔台每次回覆的最後一行都會重列一次。沒有東西在等你時，什麼都不多。</p>
 
 v6.1.0 起屬正式版（6.1.0-pre.1 預覽時加入），已在 BAT 0.8.0-pre.3 的測試版上實機驗證。6.2.0 起加上[推薦項](#recommended)、[放棄與略過](#dismiss)、[暫停改開原生選單](#menu)與[提醒頻率 `pending_reminder`](#pending-reminder)（6.2.0-pre.1 預覽時加入、pre.2 依實機驗收修正），已在 BAT 0.8.0-pre.4 的測試版上實機驗證。6.3.0 起[放棄附的文字只當原因](#dismiss-reason)，並加上[多選](#multi)與[確認行](#confirm)（6.3.0-pre.1 預覽時加入，pre.2、pre.3 依實機驗收修正確認行），已在 BAT 0.8.0-pre.8 上實機驗證。6.4.0 起[選單開著時也能在待辦分頁作答](#menu-handoff)，[被關掉的選單不重開](#menu-closed)（6.4.0-pre.1 預覽時加入，pre.2 依實機驗收補上寫入位置與文字問的題），已在 BAT 0.8.1-pre.4 上實機驗證。6.5.1 起 `menu_open` [建議分兩步寫](#menu-open-two-step)，並寫明[選單開出來之前送出的回答](#menu-early)會怎樣（BAT 0.8.2-pre.1 以上，選用）。6.5.2 起 BAT 升級或「保留」接回同一個塔台後[不必重新宣告](#redeclare)，並補上幾個選單細節（被關掉的選單裡的文字題、agy 多選的回傳、選單開著時回答 `A-n`），兩步寫入與選單開出來之前的回答已在 BAT 0.8.2-pre.2 上實機驗過（見[驗了什麼](#verified)）。本頁是摘要；確切的欄位、上限、回答寫法與訊息字樣以 CT `memory-protocol.md` § 契約 v2 欄位（含〈暫停的提問方式〉）與 `auto-session.md` § 塔台分頁角色宣告為準，提醒頻率以 `control-tower/SKILL.md` § Output Style 為準。
+
+6.8.0 起，設了 `project-prefix` 的專案，塔台給你看的文字把編號寫成 `XX-U-48`、`XX-A-3`，狀態檔的編號欄位照舊短形、只在頂層多一行 `id_prefix`；回答寫長形或短形都收（見[題號前綴](#prefix)）。BAT `0.8.2-pre.9` 以上待辦分頁也顯示長形，更舊的 BAT 照舊顯示短形、照常能回答。沒設前綴的專案什麼都不變。
 
 ## 為什麼：提問被後面的回合淹沒 {#why}
 
@@ -35,13 +37,14 @@ yolo 下塔台同時看好幾個 Worker。一個 Worker 碰到斷點、塔台停
 | `next_ids.user`／`next_ids.action` | 同上 | 下一個 `U-n`／`A-n`；專案內遞增、不重用 |
 | `recommended` | `awaiting_user` 的每一筆 | 6.2.0 起。塔台推薦的選項代號（6.3.0 起多選題可以寫好幾個，以 `、` 連接）；沒有推薦、或是自由回答的題目就不寫（見[推薦項](#recommended)） |
 | `multi` | `awaiting_user` 的每一筆 | 6.3.0 起。`true` 表示這一題可以複選；只在塔台或 Worker 的提問、選項可以同時成立、至少 2 個選項時寫（見[多選](#multi)） |
-| `inbox_features` | `_tower-state.md` frontmatter | 6.2.0 起。這個塔台多會了哪些事，每次寫入都寫 `["recommended", "dismiss"]`，6.3.0 起是 `["recommended", "dismiss", "multi"]`，6.4.0 起是 `["recommended", "dismiss", "multi", "menu"]`（`user_inbox: off` 也寫）；BAT 看到 `dismiss` 才顯示放棄類的控制項，看到 `multi` 才把多選題畫成複選，看到 `menu` 才照 `menu_open` 關選單 |
+| `inbox_features` | `_tower-state.md` frontmatter | 6.2.0 起。這個塔台多會了哪些事，每次寫入都寫 `["recommended", "dismiss"]`，6.3.0 起是 `["recommended", "dismiss", "multi"]`，6.4.0 起是 `["recommended", "dismiss", "multi", "menu"]`，6.8.0 起是 `["recommended", "dismiss", "multi", "menu", "prefix"]`（`user_inbox: off` 也寫；`prefix` 有沒有設前綴都寫）；BAT 看到 `dismiss` 才顯示放棄類的控制項，看到 `multi` 才把多選題畫成複選，看到 `menu` 才照 `menu_open` 關選單 |
 | `menu_open` | `_tower-state.md` frontmatter | 6.4.0 起。塔台給 BAT 的內部欄位：開著的原生選單裡有哪些 `U-n`；BAT 據此先關選單、再送出待辦分頁的回答。你不必處理（見[選單開著時在待辦分頁作答](#menu-handoff)） |
+| `id_prefix` | `_tower-state.md` frontmatter **頂層** | 6.8.0 起。設了 `project-prefix` 時寫前綴（例 `"XX"`），BAT 據此把編號顯示成長形；沒設就不寫。與 `inbox_features` 同層，不在 `next_ids` 底下（見[題號前綴](#prefix)） |
 | `waiting_user` | **工單** frontmatter | 這張工單在等你決定哪一題 |
 
 契約 v1 的欄位一個都沒動，`summary_version` 仍是 `1`：它回答的是「我讀得懂這份摘要嗎」，新增欄位不升版。BAT 要知道的是另一件事——「這個塔台和我說同一版的協作規則嗎」——所以另開 `bat_contract`。
 
-6.2.0 加的 `recommended` 與 `inbox_features` 也是新增欄位，所以 `bat_contract` 仍是 `2`。升到 3 的代價太大：舊 BAT（0.8.0-pre.3）讀到 3 會判成版本不符，把整個待辦分頁藏起來，兩個「加上去」的小功能卻讓舊 BAT 的使用者連既有的清單都看不到。所以改用能力旗標：`inbox_features` 只說這個塔台多會了哪些事，讀者忽略不認得的值，沒有這個鍵就當成 6.1.x 的塔台。它只放在狀態檔，不加進開工宣告：判斷「看不看得懂放棄」，看寫這份狀態檔的 CT 版本就夠了。6.3.0 的 `multi`、6.4.0 的 `menu` 都照同一個做法加進 `inbox_features`，`bat_contract` 仍是 `2`。
+6.2.0 加的 `recommended` 與 `inbox_features` 也是新增欄位，所以 `bat_contract` 仍是 `2`。升到 3 的代價太大：舊 BAT（0.8.0-pre.3）讀到 3 會判成版本不符，把整個待辦分頁藏起來，兩個「加上去」的小功能卻讓舊 BAT 的使用者連既有的清單都看不到。所以改用能力旗標：`inbox_features` 只說這個塔台多會了哪些事，讀者忽略不認得的值，沒有這個鍵就當成 6.1.x 的塔台。它只放在狀態檔，不加進開工宣告：判斷「看不看得懂放棄」，看寫這份狀態檔的 CT 版本就夠了。6.3.0 的 `multi`、6.4.0 的 `menu`、6.8.0 的 `prefix` 都照同一個做法加進 `inbox_features`，`bat_contract` 仍是 `2`。
 
 ## 什麼時候寫、什麼時候清 {#lifecycle}
 
@@ -291,6 +294,120 @@ BAT `0.8.2-pre.1`（預覽版）起，下面三個條件都成立時，BAT 先�
 
 設定方式：`*config pending_reminder on-change --save project`（見[指令參考大全 › `*config`](/reference/commands#config)）。
 
+## 題號前綴：好幾個專案同時開（6.8.0 起） {#prefix}
+
+`U-n`、`A-n` 是每個專案各自從 1 開始的編號。同時開好幾個專案的塔台時，每個專案都有自己的 `U-48`：終端裡的「⏸ 待你決定：U-48」、BAT 待辦分頁裡的一列，都看不出是哪個專案的題，回答時也容易回錯分頁。
+
+6.8.0 起，專案設了 `project-prefix`（例 `XX`），塔台給你看的文字就把編號寫成 `XX-U-48`、`XX-A-3`，和這個專案的工單 ID `XX-T0001` 同一條規則（前綴＋`-`＋原編號）。**沒設前綴的專案什麼都不變**：給你看的文字和 6.7.0 一字不差。
+
+### 機器存短形，人看長形 {#prefix-storage}
+
+| 東西 | 設了前綴 `XX` 之後 |
+|---|---|
+| 狀態檔 `awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、`next_ids`；工單的 `waiting_user` | **不變**：`"U-48"`、`"A-3"` |
+| 狀態檔頂層 | 多一行 `id_prefix: "XX"`（與 `inbox_features` 同層，**不在 `next_ids` 底下**）；`inbox_features` 多一個值 `prefix` |
+| 決策日誌的格式與決策編號 | **不變** |
+| 回覆最後一行、暫停訊息、原生選單題目、確認行、決策日誌記回答的那一筆、收尾清單的證據 | **長形**：`XX-U-48`、`XX-A-3` |
+
+```yaml
+inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
+id_prefix: "XX"
+next_ids:
+  workorder: "XX-T0001"
+  user: "U-49"
+  action: "A-4"
+```
+
+為什麼不直接把前綴寫進 `id`：舊版 BAT 讀清單時，`id` 不是 `U-<數字>` 的那一筆會整筆略過，選單交接與回答檢查也認這個格式；改 `id` 等於改既有欄位的語意，要升契約版本。編號存在各專案自己的檔，本來就不會撞號，前綴只解決「人看不出是哪個專案」，所以只加在給人看的地方。`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`。
+
+`inbox_features` 的 `prefix` 是 CT 6.8.0 起每次寫入都寫（有沒有設前綴都寫），讓讀者分辨「新 CT、這個專案沒設前綴」和「舊 CT」，和 6.4.0 的 `menu` 是同一個做法。
+
+### 怎麼開 {#prefix-enable}
+
+1. `*config project-prefix XX --save project`（2～4 個大寫英文字母；只想在這個 session 試就不加 `--save`）。
+2. 注意：`project-prefix` 原本就是工單 ID 的前綴，**設了之後新工單 ID 也會帶前綴**（`XX-T0001`）；已經有的工單不改名。只讓題號帶前綴、工單不帶，目前做不到。
+3. 下一次塔台寫狀態檔起生效：清單裡的舊題也顯示成長形（只是顯示，編號不變、不重編）；設前綴之前寫進決策日誌的紀錄不改。
+4. 換前綴（`XX` → `YY`）：顯示從下一次寫入起跟著換；之後回 `XX-U-47` 會被當成別的專案的題。
+5. 把 `project-prefix` 改回空：下一次寫入起就沒有 `id_prefix`，文字回到短形。
+
+### 長什麼樣 {#prefix-looks}
+
+| 位置 | 沒設前綴（和 6.7.0 相同） | 設了前綴 `XX` |
+|---|---|---|
+| 回覆最後一行 | `⏸ 待你決定：U-3（T0042）；🙋 待你執行：A-2（…）——回覆「U-n：選項」或「A-n：完成」` | `⏸ 待你決定：XX-U-3（XX-T0042）；🙋 待你執行：XX-A-2（…）——回覆「XX-U-n：選項」或「XX-A-n：完成」` |
+| 暫停訊息 | `待決編號：U-3`、`請回覆 U-3：A／B／C` | `待決編號：XX-U-3`、`請回覆 XX-U-3：A／B／C` |
+| 原生選單題目 | `U-5（工單：—）下一階段先做哪個模組` | `XX-U-5（工單：—）下一階段先做哪個模組` |
+| 確認行 | `U-3 已收到：B → 恢復 T0042` | `XX-U-3 已收到：B → 恢復 XX-T0042` |
+| BAT 待辦分頁（`0.8.2-pre.9` 以上） | `U-3` | `XX-U-3`（送出的回答仍是 `U-3：B`） |
+| 狀態檔、工單 `waiting_user` | `id: "U-3"` | `id: "U-3"`（不變），頂層另有 `id_prefix: "XX"` |
+
+Claude Code 塔台、Codex 塔台（文字範本）、Antigravity CLI 塔台（`ask_question` 的題目）都照這個寫法。
+
+### 回答怎麼寫：兩種都收 {#prefix-answer}
+
+冒號後的寫法完全照舊（選項代號、多選 `A、C`、放棄、略過、自由回答）；變的只有冒號前的編號。
+
+| 你回的 | 設了前綴 `XX` 的專案 | 沒設前綴的專案 |
+|---|---|---|
+| `U-48：A` | 收 | 收 |
+| `XX-U-48：A`、`XX-U48：A`（少了 `-`）、`xx-u-48：A`（小寫） | 收（同一題） | 不處理：回一行「`XX-U-48` 不是本專案的題，未處理」 |
+| `YY-U-48：A`（別的前綴） | 不處理：回一行「`YY-U-48` 是別的專案（YY）的題，本專案是 XX，未處理」 | 不處理 |
+| `XX-U-1、YY-U-3、U-5：放棄`（批次混寫） | `XX-U-1`、`U-5` 放棄；`YY-U-3` 照批次「略過」的寫法列出 | 只處理 `U-5` |
+
+- 不處理的時候，塔台會列出目前未決的編號，讓你改回正確的題。
+- 換過前綴時只認目前的前綴。萬用字元與範圍（`XX-U-*`、`XX-U-1～XX-U-5`）照舊不支援。
+- 為什麼別的前綴不猜：回到錯的塔台分頁是最常見的錯，照字面套用可能把 A 專案的答案套到 B 專案剛好同號的題。
+- BAT 待辦分頁送出的回答新舊版都是短形 `U-48：A`：回答本來就送進該專案自己的塔台分頁，前綴不帶任何新資訊。
+
+### 跨專案引用 {#prefix-cross}
+
+- 在本專案內照舊寫決策編號 `D<n>`（`n` 是編號）；決策日誌的格式與決策編號不變。
+- 別的專案的文件、HANDOVER、跨 session 訊息提到本專案的決策寫 `XX-D<n>`、提到待決寫 `XX-U-48`。
+- 沒設前綴的專案照現行寫 `<repo 名> D<n>`。
+- 總塔台轉述各專案的題時寫長形，但回答要交給該專案的塔台：總塔台收到 `YY-U-48：A` 也只會回一行「不是本專案的題」。
+
+### 需要的 BAT {#prefix-bat}
+
+| CT | BAT | 你會看到 |
+|---|---|---|
+| 6.7.x 以前 | 任何版本 | 和以前相同 |
+| 6.8.0＋設了前綴 | 比 `0.8.2-pre.9` 舊 | 待辦分頁顯示短形 `U-48`、照常能回答；塔台的回覆文字顯示長形 `XX-U-48`（兩邊寫法不同，但指同一題） |
+| 6.8.0＋設了前綴 | `0.8.2-pre.9` 以上 | 待辦分頁與總覽也顯示 `XX-U-48`；按下送出時 BAT 照舊送短形 `U-48：A` |
+| 6.8.0＋沒設前綴 | 任何版本 | 和以前相同（狀態檔只多了 `inbox_features` 的值 `prefix`） |
+| 6.7.x 以前 | `0.8.2-pre.9` 以上 | 狀態檔沒有 `prefix` 旗標 → BAT 不讀前綴，和以前相同 |
+
+CT 這邊不看 BAT 的版號：塔台一律照規則寫狀態檔，要不要顯示長形由 BAT 決定，所以先升哪一邊都不會壞。`0.8.2-pre.9` 是 BAT 的預發行版。
+
+### 常見誤解 {#prefix-faq}
+
+| 誤解 | 實際 |
+|---|---|
+| 設了前綴之後狀態檔的 `id` 會變成 `XX-U-48` | 不會。`id`、`menu_open.ids`、`waiting_user` 都照舊短形，只多頂層一行 `id_prefix` |
+| `id_prefix` 要寫在 `next_ids` 底下 | 不對。它是頂層的鍵；寫在 `next_ids` 底下讀者讀不到，`check-frontmatter.py` 報 `v2-id-prefix-misplaced` |
+| 設前綴會重編號 | 不會。編號照舊每個專案各自遞增、不重用；`U-47` 和 `XX-U-47` 是同一題 |
+| 舊版 BAT 會壞 | 不會。舊版 BAT 不認得新欄位與旗標，照舊顯示短形、照舊能回答 |
+| 回答一定要寫長形 | 不用。短形照收；長形是給手打或從別處貼過來的回答用的 |
+| 沒有題的時候寫 `awaiting_user: []` 也可以 | 規則是不寫這個鍵。寫成 `[]` 讀者也當成沒有項目，所以 `check-frontmatter.py` 只提示 `v2-empty-list`、不算錯 |
+
+### 已經驗過的 {#prefix-verified}
+
+6.8.0 發佈前，在 repo 外的暫存專案與 BAT 做了一次聯合驗收：
+
+- **Claude Code 塔台**（一個設了前綴、一個沒設）：設了前綴時狀態檔寫頂層 `id_prefix`、`inbox_features` 含 `prefix`，回覆最後一行、確認行、決策日誌記回答的那一筆都寫長形，編號欄位照舊短形；`XX-U-1：A`、小寫的多選 `xx-u-2：A、C`、少了 `-` 的 `XX-U3：B`、`XX-A-1：完成` 都照收；別的前綴 `YY-U-4：A` 不處理、回一行說明並列出未決；批次混寫只處理本專案的；沒設前綴的專案收到 `XX-U-1：A` 不處理、`U-1：A` 照收；換前綴、清掉前綴都照規則
+- **Codex 塔台**實跑一次：文字範本寫長形、不寫 `menu_open`；專案事後才設前綴，下一次寫入起就有 `id_prefix`
+- **BAT**：`0.8.2-pre.9` 與前一版 `0.8.2-pre.8` 讀塔台實際寫出的狀態檔、範例狀態檔與寫錯的樣本（`id_prefix` 小寫、放在 `next_ids` 底下）：新版待辦分頁與總覽顯示長形、舊版顯示短形，送出的回答都是短形；寫錯的樣本兩版都照短形顯示、不報錯、不略過任何一筆；空清單 `[]` 兩版都當成沒有項目
+- [需要的 BAT](#prefix-bat) 表每一列都通過；每次寫入後 `check-frontmatter.py` 都通過
+
+### 已知未驗 {#prefix-unverified}
+
+與 CT `CHANGELOG.md` `[6.8.0]` 的 Known unverified 同義：
+
+1. Antigravity CLI 塔台的 `ask_question` 題目寫長形，還沒實機跑過（Claude Code 塔台與 Codex 塔台已實測）。
+2. 塔台是模型照規則寫文字，同一則回覆偶爾可能混用短形與長形：驗收中沒有觀察到，但仍是模型行為；兩種寫法都能回答、指同一題，影響只在觀感（`check-frontmatter.py` 只檢查機器欄位）。
+3. 塔台偶爾把沒有項目的清單寫成空清單 `[]`（規則是不寫這個鍵）：BAT 新舊版讀 `[]` 都當成沒有項目，讀者不受影響；`check-frontmatter.py` 會提示 `v2-empty-list`。
+
+`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改。
+
 ## 開工宣告：先寫狀態檔，再告訴 BAT {#declare}
 
 塔台本來每次啟動就會用 `--set-role tower` 向 BAT 宣告分頁角色（見[派工 › BAT 派工](./dispatch#bat)）。6.1.0 在同一個呼叫多帶 `--bat-contract 2`，順序是：
@@ -354,6 +471,10 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 | CT 6.0.x＋新 BAT | 塔台不宣告 v2，BAT 的待辦分頁說明需要哪一版、保持關閉；其他照舊 |
 
 **通知保護**與**回合訊息卡**是 BAT 這一端的功能，對宣告了 v2 的塔台分頁才啟用：你在塔台分頁打字到一半時，Worker 的完成通知不會帶著半句送出；權限對話框開著時通知保留、不替你回答。回合訊息卡是每回合一張卡片，回覆結尾的重列行會加亮。各版本的門檻見[相容版本對照](/versions/compatibility)。
+
+### CT 6.8.0 與 BAT 0.8.2-pre.9 {#versions-680}
+
+6.8.0 的題號前綴只多一個顯示門檻：設了 `project-prefix` 時，待辦分頁與總覽顯示長形 `XX-U-48` 要 BAT `0.8.2-pre.9` 以上（BAT 的預發行版）。更舊的 BAT 不認得頂層的 `id_prefix` 與 `inbox_features` 的 `prefix`，照舊顯示短形 `U-48`、照常能回答，不會壞；塔台的回覆文字一律長形，與 BAT 版本無關。其他最低版本都不變，`bat_contract` 仍是 `2`。各種組合見[題號前綴 › 需要的 BAT](#prefix-bat)。
 
 ### CT 6.6.0 與 BAT 0.8.2-pre.5 {#versions-660}
 
@@ -439,7 +560,7 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 - **隱私**：摘要、標題、選項、指令不寫祕密、權杖、客戶資料或真實個人資料；需要細節就寫「見某工單回報區」。這些欄位會顯示在 BAT 面板上，也跟著 repo 走。
 - **時區**：契約 v2 新欄位的時間寫成 `+08:00` 這種帶冒號的時區，既有欄位（`updated_at` 等）維持 `+0800`；兩者都取自系統時間，不手打。
 - **筆數上限**：待決、待執行各 20 筆，提醒 10 筆。超過時開工面板多一行提示，不擋流程。
-- **寫完自檢多了 v2 的檢查**：6.0.1 起的 `check-frontmatter.py` 對狀態檔另檢查 v2 欄位的型別、編號格式、選項代號、字數與日期，對工單檢查 `waiting_user`（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。6.2.0 起另檢查 `recommended`（字串、對得到同一筆的選項代號、自由回答時不應有）與 `inbox_features`（字串清單；不認得的值不報錯）。6.3.0 起另檢查 `multi`（存在時要是布林）與多個代號的 `recommended`（該題要是多選、每個代號都對得到）；選項少於 2 個的 `multi: true` 只警告。6.4.0 起另檢查 `menu_open`（形狀、每個 `U-n` 都在 `awaiting_user` 裡、不重複），有 `menu_open` 但 `inbox_features` 沒有 `menu` 時只警告；任何 frontmatter 同一層出現兩次同一個鍵都報 `duplicate-key`，有沒有 PyYAML 都擋（重複的鍵會讓 BAT 整份讀不到，處理方式是合成一個鍵，見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。筆數超過上限是警告（`WARN`），不影響 exit code；其他問題仍是失敗、不得 commit。
+- **寫完自檢多了 v2 的檢查**：6.0.1 起的 `check-frontmatter.py` 對狀態檔另檢查 v2 欄位的型別、編號格式、選項代號、字數與日期，對工單檢查 `waiting_user`（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。6.2.0 起另檢查 `recommended`（字串、對得到同一筆的選項代號、自由回答時不應有）與 `inbox_features`（字串清單；不認得的值不報錯）。6.3.0 起另檢查 `multi`（存在時要是布林）與多個代號的 `recommended`（該題要是多選、每個代號都對得到）；選項少於 2 個的 `multi: true` 只警告。6.4.0 起另檢查 `menu_open`（形狀、每個 `U-n` 都在 `awaiting_user` 裡、不重複），有 `menu_open` 但 `inbox_features` 沒有 `menu` 時只警告；任何 frontmatter 同一層出現兩次同一個鍵都報 `duplicate-key`，有沒有 PyYAML 都擋（重複的鍵會讓 BAT 整份讀不到，處理方式是合成一個鍵，見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。筆數超過上限是警告（`WARN`），不影響 exit code；其他問題仍是失敗、不得 commit。6.8.0 起另檢查頂層 `id_prefix`：不是字串或不符合 2～4 個大寫英文字母報 `v2-id-prefix`，寫在 `next_ids` 底下報 `v2-id-prefix-misplaced`；有 `id_prefix` 但 `inbox_features` 沒有 `prefix` 只警告（`v2-id-prefix-ignored`）；`awaiting_user`、`user_actions`、`reminders` 寫成空清單 `[]` 也只警告（`v2-empty-list`：沒有項目時不寫這個鍵，讀者當成沒有項目）。
 
 ## 驗了什麼、還沒驗什麼 {#verified}
 
@@ -452,7 +573,7 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 - 回覆結尾重列（每則回覆、兩邊都空不印、斷點 A 暫停時、舊 BAT 下也重列）
 - 通知保護、回合訊息卡、`bat-hooks` plugin 並存（`hooks: ok`、卡片不重複）、CT 的長指令防護照常
 
-還沒實機驗過的路徑：`hooks: none` 與 `plugin-outdated` 的提示行；「BAT 認得參數但不支援 v2」的兩種輸出；非 BAT 終端與 Codex 塔台；斷點 B-1、B-2、C、E 與 Worker 提問升級寫待決；工單的 `waiting_user` 與「依賴的工單在等你時先不派」；收單時自動寫 `A-n`；`user_inbox: off`、`reminders` 與筆數警告。完整清單見[更版紀錄 v6.1.0](/versions/releases#v6-1-0)。6.1.1 補進規格的兩句（見[什麼時候寫、什麼時候清](#lifecycle)）是照 6.1.0 驗收時的實況寫的，換上 6.1.1 後還沒在新的塔台 session 再觀察（見[更版紀錄 v6.1.1](/versions/releases#v6-1-1)）。
+還沒實機驗過的路徑：`hooks: none` 與 `plugin-outdated` 的提示行；「BAT 認得參數但不支援 v2」的兩種輸出；非 BAT 終端與 Codex 塔台；斷點 B-1、B-2、C、E 與 Worker 提問升級寫待決；工單的 `waiting_user` 與「依賴的工單在等你時先不派」；收單時自動寫 `A-n`；`user_inbox: off`、`reminders` 與筆數警告。完整清單見[演進史 › 版本一覽 v6.1.0](/versions/evolution#all-versions)。6.1.1 補進規格的兩句（見[什麼時候寫、什麼時候清](#lifecycle)）是照 6.1.0 驗收時的實況寫的，換上 6.1.1 後還沒在新的塔台 session 再觀察（見[更版紀錄 v6.1.1](/versions/releases#v6-1-1)）。
 
 6.2.0 發佈前，在 BAT 0.8.0-pre.4 的測試版上，同樣用隔離的 BAT 執行環境與隔離的 claude 設定目錄實機跑過兩輪：先以 6.2.0-pre.1 跑完整清單，再以 6.2.0-pre.2 補跑修正過的部分。第一輪唯一不合格的「3 個選項的選單沒有放棄」與沒觸發到的「Esc 後的提醒」，都在 pre.2 修正條文後補跑通過：
 
@@ -498,16 +619,19 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 
 驗收中發現的兩個問題，就是 6.5.2 修的寫入後自檢縮排錯誤（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）與 Codex 塔台的決策日誌。6.5.2 仍未驗：沒有模式的 Worker（例如重建的面板分頁）以 `ask` 收尾時把完成訊息預填到塔台輸入框；`duplicate-key`、`bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下（有樣本測試與存檔比對）。完整清單見[更版紀錄 v6.5.2](/versions/releases#v6-5-2)。
 
+6.8.0 發佈前在 BAT `0.8.2-pre.9` 與前一版上聯合驗收了題號前綴（Claude Code 塔台、Codex 塔台實跑，BAT 新舊兩版讀實際寫出的狀態檔），見[題號前綴 › 已經驗過的](#prefix-verified)；還沒驗的見[已知未驗](#prefix-unverified)。完整清單見[更版紀錄 v6.8.0](/versions/releases#v6-8-0)。
+
 ## 延伸閱讀 {#further-reading}
 
-- `control-tower/references/memory-protocol.md` § 契約 v2 欄位（v6.1.0+）（欄位、上限、回答格式的唯一權威；6.1.1 起含 `A-n：失敗` 與複查不符的處理；6.2.0 起含 `recommended`、`inbox_features`、放棄／略過與批次、〈暫停的提問方式〉；6.3.0 起含 `multi`、多選的回答與多個推薦項、放棄附的文字只當原因、確認行；6.4.0 起含 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目、〈競態〉；6.5.1 起 `menu_open` 建議分兩步寫（〈誰寫、誰清〉的 `menu_open` 第 1 點），〈競態〉含選單開出來之前送出的回答）；同一份 § YAML frontmatter 字串寫法與寫入後自檢（6.4.0 起含 `duplicate-key`）
+- `control-tower/references/memory-protocol.md` § 契約 v2 欄位（v6.1.0+）（欄位、上限、回答格式的唯一權威；6.1.1 起含 `A-n：失敗` 與複查不符的處理；6.2.0 起含 `recommended`、`inbox_features`、放棄／略過與批次、〈暫停的提問方式〉；6.3.0 起含 `multi`、多選的回答與多個推薦項、放棄附的文字只當原因、確認行；6.4.0 起含 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目、〈競態〉；6.5.1 起 `menu_open` 建議分兩步寫（〈誰寫、誰清〉的 `menu_open` 第 1 點），〈競態〉含選單開出來之前送出的回答；6.8.0 起含〈專案前綴〉與〈回答格式與解析〉的〈前綴〉）；同一份 § YAML frontmatter 字串寫法與寫入後自檢（6.4.0 起含 `duplicate-key`；6.8.0 起含 `v2-id-prefix*`、`v2-empty-list`）
+- `control-tower/references/cross-project-coordination.md` § 工單前綴機制（6.8.0 起含待決、決策的跨專案引用寫法）；`control-tower/references/tower-config.md` § 可用選項（`project-prefix`）
 - `control-tower/references/decision-log-system.md` § 注意事項（6.1.1 起：決策日誌還不存在時直接建立再記）
 - `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（開工宣告、降級提示、`hooks:` 提示；6.5.0 起含面板 `分頁標題` 的值）
 - `control-tower/references/tower-config.md` § 可用選項（`user_inbox`；6.2.0 起 `interactive-prompts` 的範圍與 `pending_reminder`）
 - `control-tower/SKILL.md` § Output Style（回覆結尾重列；6.2.0 起 `pending_reminder` 的唯一權威）
 - `ct-help/SKILL.md` § 與 BAT 協作（Working With BAT, v6.1.0+；6.2.0 起含推薦標記、放棄與略過、選單、Esc、`pending_reminder`；6.3.0 起含多選、放棄的文字只當原因、確認行、新 BAT 搭 6.2.x 塔台；6.4.0 起含選單開著時在待辦分頁作答、被關掉的題不重開、怎麼重問、新 BAT 搭 6.3.x 塔台；6.5.1 起含 BAT 0.8.2-pre.1 保留選單開出來之前的回答）
-- `control-tower-guide/references/bat-integration.md` § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）、§ 推薦項、放棄與暫停選單（v6.2.0+）、§ 放棄只當原因、多選與確認行（v6.3.0+）、§ 選單開著時待辦分頁作答（v6.4.0+）與其中〈為什麼 `menu_open` 分兩步寫（v6.5.1+）〉；`preview-bat-contract-v2.md`、`preview-inbox-recommended-dismiss.md`、`preview-dismiss-reason-multiselect.md`、`preview-inbox-menu-handoff.md`（預覽期間的專章，保留作參考）
-- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`、`[6.5.0]`、`[6.5.1]`、`[6.5.2]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76
+- `control-tower-guide/references/bat-integration.md` § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）、§ 推薦項、放棄與暫停選單（v6.2.0+）、§ 放棄只當原因、多選與確認行（v6.3.0+）、§ 選單開著時待辦分頁作答（v6.4.0+）與其中〈為什麼 `menu_open` 分兩步寫（v6.5.1+）〉；`preview-bat-contract-v2.md`、`preview-inbox-recommended-dismiss.md`、`preview-dismiss-reason-multiselect.md`、`preview-inbox-menu-handoff.md`（預覽期間的專章，保留作參考）；`preview-pending-ids-prefix.md`（6.8.0 的題號前綴，正式版教材，檔名保留預覽時的 `preview-` 字首）
+- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`、`[6.5.0]`、`[6.5.1]`、`[6.5.2]`、`[6.8.0]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76、§ 2.79
 - `control-tower/references/auto-session.md` § BAT MCP 唯讀 tool（6.5.2 起：接回時 BAT 還原宣告）、§ 範圍權杖與分頁角色（6.5.2 起：面板 Worker 的模式）；`control-tower-guide/references/bat-integration.md` § 塔台分頁角色宣告〈BAT 重開或升級之後，宣告還在嗎（v6.5.2）〉
 
 ::: warning 摘要不具權威

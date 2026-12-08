@@ -189,7 +189,7 @@ CT 是在執行時去讀 `bmad-guide` 的 reference，不把它的內容寫死�
 ::: details 派工不是一個命令
 CT 沒有 `*dispatch`。派工是開單之後的一個步驟：塔台依 `auto-session` 設定自動派，或給你指令讓你自己開。舊版的 `*help roles`（職責速查卡）也已在 v5.0.3 刪除。完整的現行命令見[指令參考大全](/reference/commands)。
 
-出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.7.0）。
+出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.8.0）。
 :::
 
 ### 好幾個跟團隊共用的 repo，工單要放哪裡？ {#nested-repos}
@@ -200,6 +200,14 @@ CT 沒有 `*dispatch`。派工是開單之後的一個步驟：塔台依 `auto-s
 工單跑進子 repo，通常是因為 Worker 在子 repo 執行，不是落點檢查要求的。這種配置不能用 worktree 隔離；隊友也用 CT、或要用 worktree 隔離改子 repo 時，改成每個 repo 各開一個塔台。細節見[一個塔台管多個共用 repo](/deep/features/multi-tower#nested-repos)。
 
 出處：`control-tower/references/mono-repo-patterns.md` § 巢狀的獨立 repo（一個塔台、多個共用 repo）；`control-tower/references/multi-tower-protocol.md` § 決策：一個塔台還是多個。
+:::
+
+### 同時開好幾個專案的塔台，待決的題分不出是哪個專案的？ {#prefix}
+
+::: details 設 `project-prefix`，題號就帶上專案前綴（6.8.0 起）
+`U-n`、`A-n` 是每個專案各自從 1 開始的編號，所以每個專案都有自己的 `U-48`。6.8.0 起在專案設 `*config project-prefix XX --save project`（2～4 個大寫英文字母），塔台給你看的文字就寫成 `XX-U-48`、`XX-A-3`；回答寫 `XX-U-48：A` 或照舊寫 `U-48：A` 都收，回到別的專案的分頁時，塔台不會猜、只回一行說明。注意設了之後新工單 ID 也會帶前綴（`XX-T0001`）。BAT 待辦分頁也顯示長形要 BAT `0.8.2-pre.9` 以上，更舊的 BAT 照舊顯示短形、照常能回答。細節見[待辦分頁 › 題號前綴](/deep/features/bat-todo#prefix)。
+
+出處：`control-tower/references/memory-protocol.md` § 契約 v2 欄位〈專案前綴〉；CT 安裝與使用指南 § 2.79。
 :::
 
 ## BAT 相關問題 {#bat}

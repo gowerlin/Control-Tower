@@ -1,21 +1,122 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.7.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.7.0**（2026-12-08）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 74 版（v2.1.1 ～ v6.0.2）請看[演進史](./evolution)。
+目前版本 **v6.8.0**（2026-12-08）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 75 版（v2.1.1 ～ v6.1.0）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.8.0 <small>2026-12-08</small> {#v6-8-0}
+
+
+> **正式版：待決、待執行編號顯示專案前綴。** 同時開好幾個專案的塔台時，`U-48` 看不出是哪個專案的題。專案設了 `project-prefix`（例 `XX`）之後，
+> 塔台給你看的文字一律寫成 `XX-U-48`、`XX-A-3`：回覆結尾的「⏸ 待你決定」重列行、暫停訊息、原生選單的題目、確認行、決策日誌裡記回答的那一筆、收尾清單的證據。
+> **機器欄位照舊存短形**：狀態檔的 `awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、`next_ids`、工單的 `waiting_user` 都不變，
+> 只在狀態檔頂層多一行 `id_prefix: "XX"`，`inbox_features` 多一個值 `prefix`。所以舊版 BAT 照常運作（顯示短形、照常能回答），契約版本不必升。
+> **回答兩種寫法都收**：`XX-U-48：A`、`XX-U48：A`、`xx-u-48：A` 和原本的 `U-48：A` 都是同一題；別的專案的前綴（例 `YY-U-48：A`）不處理，塔台回一行說明。
+> **沒設前綴的專案什麼都不變**：給你看的文字和 6.7.0 一字不差；狀態檔只多了 `inbox_features` 的值 `prefix`。
+> 本版由 `6.8.0-pre.1` 預覽版定稿，另加 `check-frontmatter.py` 的空清單提示；已與 BAT 實機聯合驗收（Claude Code 塔台、Codex 塔台實跑；BAT 新舊兩版讀實際寫出的狀態檔），見〈實機驗證〉與〈Known unverified〉。
+> **需要的 BAT**：BAT 待辦分頁顯示長形 `XX-U-48` 需要 BAT `0.8.2-pre.9` 以上（BAT 的預發行版）；更舊的 BAT 顯示短形 `U-48`、照常能回答。其他功能需要的 BAT 與 6.7.0 相同（契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；理由同 6.2.0～6.4.0 的前例：只新增選填欄位與能力旗標的值，沒有改既有欄位的名稱、型別或語意。
+> **plugin**：正式版 6.8.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.8.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.8.0`（Latest）；6.7.0 成為上一個穩定版，Release `ct-v6.7.0` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.7.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定。沒設 `project-prefix` 的專案，給你看的文字和 6.7.0 相同；狀態檔只多了 `inbox_features` 的值 `prefix`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`references/memory-protocol.md`、`SKILL.md`、`yolo-mode.md`、`tower-config.md`、
+  `cross-project-coordination.md`、`session-wrapup.md`、`decision-log-system.md`、`work-order-template.md`、`work-order-system.md`、`auto-session.md`、`version-governance.md`、
+  `adapters/bmad.yaml` 的註解、`scripts/check-frontmatter.py`）與 `ct-help`；其餘 6 個只改版號。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.8.0。
+- **要用前綴**：`*config project-prefix XX --save project`（2～4 個大寫英文字母）。注意：設了之後新工單 ID 也會帶前綴，這是 `project-prefix` 原本的作用。
+  已經在清單裡的舊題從下一次寫入起也顯示成長形（編號不變、不重編）；之前寫進決策日誌的紀錄不改。
+- **BAT**：舊版 BAT 讀 6.8.0 的狀態檔照常運作，待辦分頁顯示短形 `U-48`；要在待辦分頁看到 `XX-U-48`，BAT 要升到 `0.8.2-pre.9` 以上。BAT 送出的回答新舊版都是短形，塔台照收。
+  CT 不看 BAT 的版號，一律照規則寫狀態檔，顯示由 BAT 決定。
+- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
+
+| CT | BAT | 結果 |
+|---|---|---|
+| 6.7.x 以前 | 任何版本 | 和現在相同 |
+| 6.8.0＋設了前綴 | `0.8.2-pre.9` 以前 | 待辦分頁顯示短形 `U-48`、照常能回答；塔台的回覆文字顯示長形 |
+| 6.8.0＋設了前綴 | `0.8.2-pre.9` 以上 | 待辦分頁顯示 `XX-U-48`；回答照舊送 `U-48：A` |
+| 6.8.0＋沒設前綴 | 任何版本 | 和現在相同（狀態檔只多了 `inbox_features` 的值 `prefix`） |
+| 6.7.x 以前 | `0.8.2-pre.9` 以上 | 沒有 `prefix` 旗標 → 不讀前綴，和現在相同 |
+
+**從 `6.8.0-pre.1` 升級**：換 skill 檔案即可。相對 pre.1 只多了 `check-frontmatter.py` 的空清單提示（見〈Added〉最後一項）與 BAT 版號的說明；前綴的規則與 pre.1 相同。
+
+### Added
+
+- **頂層欄位 `id_prefix`**（`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉，唯一權威）：`_tower-state.md` frontmatter **頂層**的字串鍵，與 `inbox_features` 同層，
+  **不在 `next_ids` 底下**；值 `^[A-Z]{2,4}$`，取自 `project-prefix`（session > project > global）；沒設或空字串時不寫這個鍵；每次寫入都依當下設定寫或不寫。
+  讀者規則：`inbox_features` 有 `prefix` 而且 `id_prefix` 合法 → 顯示 `<id_prefix>-<id>`；其他情況當作沒有前綴，不報錯、不略過任何一筆。
+- **`inbox_features` 的值 `prefix`**：CT 6.8.0 起每次寫入都寫（有沒有設前綴都寫），意思是「這個塔台看得懂長形回答，而且會依設定寫 `id_prefix`」。不加進 `--set-role`。
+- **長形顯示**：設了前綴時，回覆結尾的重列行（含回答提示「回覆「XX-U-n：選項」或「XX-A-n：完成」」）、暫停訊息（`待決編號：XX-U-n`、`請回覆 XX-U-n：…`）、
+  原生選單題目、文字範本的題、確認行（`XX-U-3 已收到：B → …`）、決策日誌記回答的那一筆、收尾清單的證據、收單確認列出的新待執行項目，編號都寫長形。
+  Claude Code、Codex（文字範本）、Antigravity CLI（`ask_question` 題目）都一樣；`menu_open.ids` 照舊短形。
+- **長形回答**（`memory-protocol.md` 〈回答格式與解析〉的〈前綴〉）：冒號前的每個編號先剝前綴（`XX-U-48`、容錯收 `XX-U48`，前綴與 `U`／`A` 不分大小寫）；
+  前綴不是本專案的 → 不處理、回一行說明並列出目前未決的編號；沒設前綴的專案收到帶前綴的編號也不處理；換過前綴時只認目前的前綴。
+  批次可以混寫（`XX-U-1、U-3：放棄`），前綴不符的那幾個照「略過」列出；多選、放棄／略過、自由回答在冒號後的處理不變；萬用字元與範圍照舊不支援。
+- **跨專案引用寫法**（`cross-project-coordination.md` § 工單前綴機制）：別的專案提到本專案的決策寫 `XX-D<n>`、待決寫 `XX-U-48`；在本專案內照舊寫 `D<n>`；
+  沒設前綴的專案照現行寫 `<repo 名> D<n>`；總塔台轉述別的專案的題時寫長形，回答由該專案的塔台處理。
+- **`check-frontmatter.py`**：新問題代碼 `v2-id-prefix`（頂層 `id_prefix` 不是字串或不符合 `^[A-Z]{2,4}$`）、`v2-id-prefix-misplaced`（`id_prefix` 寫在 `next_ids` 底下）；
+  新提示 `v2-id-prefix-ignored`（有 `id_prefix` 但 `inbox_features` 沒有 `prefix`）。測試加兩份給外部讀者對照的 6.8.0 範例狀態檔（設了前綴、沒設前綴）、
+  一個提示樣本、五個錯誤樣本（小寫、5 個字母、沒加引號的 `NO`、空字串、放在 `next_ids` 底下）。
+- **`check-frontmatter.py` 的空清單提示** `v2-empty-list`（正式版新增）：`awaiting_user`、`user_actions`、`reminders` 寫成空清單 `[]` 時提示「沒有項目時不寫這個鍵」。
+  只提示、不影響 exit code：BAT 新舊版讀 `[]` 都當成沒有項目，讀者行為不變。測試加一個提示樣本。
+- `ct-help` 加一段（怎麼開、顯示長什麼樣、回答兩種寫法都收、BAT `0.8.2-pre.9` 以上顯示長形、舊版 BAT 也能用）
+
+### Changed
+
+- `project-prefix`（`tower-config.md`）：除了工單 ID，也用在待決、待執行編號的顯示（`XX-U-48`、`XX-A-3`）；設了之後新工單 ID 也會帶前綴（原本的作用，沒有改）
+- `memory-protocol.md`：§ 機器可讀摘要 的欄位表、相容規則（加例）、維護時機；§ 契約 v2 欄位 的頂層欄位表、〈編號〉、新段〈專案前綴〉（第 4 點寫明 BAT `0.8.2-pre.9` 以上顯示長形）、
+  〈回答格式與解析〉、〈暫停的提問方式〉第 2、5 點、寫入後自檢（加 `v2-id-prefix*`、`v2-empty-list`）、完整範例旁的說明；範例的 `inbox_features` 加 `prefix`
+- `auto-session.md` § 依賴的 BAT 基礎設施：加一列（待辦分頁顯示長形需要 BAT `0.8.2-pre.9` 以上，舊 BAT 顯示短形）
+- `SKILL.md` § Output Style、`yolo-mode.md`、`session-wrapup.md`、`decision-log-system.md`、`work-order-template.md`（`waiting_user` 照舊短形）、`work-order-system.md`：各加一句摘要與引用
+- 相對預覽版：預覽標示改成正式版，「支援這個功能的 BAT 版本」寫成 BAT `0.8.2-pre.9`；除了空清單提示之外，規則行為與 6.8.0-pre.1 相同
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.8.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.8.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：§ 2.79 改寫成正式版；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`--set-role` 不變；`menu_open` 的形狀與語意不變；`inbox_features` 的值與 6.8.0-pre.1 相同
+- `next_ids` 的鍵與值、`awaiting_user[].id`（`^U-\d+$`）、`user_actions[].id`（`^A-\d+$`）、`menu_open.ids`、工單 `waiting_user` 的格式不變；編號照舊每個專案各自遞增、不重用
+- 決策日誌 `_decision-log.md` 的格式（索引表 `ID`、標題、封存檔名）與決策編號不變；ct-insights 腳本不變
+- 設定鍵與命令不新增；沒設 `project-prefix` 的專案，給你看的文字與 6.7.0 一字不差
+- 舊版 BAT 照常運作（顯示短形、照常能回答）；BAT 送出的回答照舊是短形
+- 方法論轉接（含 `bmad7`）、收尾清單 `*clear`、context 門檻提醒都不變；Worker 端 skill 只改版號
+
+### 實機驗證（已驗證）
+
+- Claude Code 塔台實跑（在 repo 外的暫存專案，一個設了前綴、一個沒設）：設了前綴時，狀態檔寫頂層 `id_prefix`、`inbox_features` 含 `prefix`，回覆最後一行、確認行、
+  決策日誌記回答的那一筆都寫長形，編號欄位照舊短形；回答 `XX-U-1：A`、小寫的多選 `xx-u-2：A、C`、少了 `-` 的 `XX-U3：B`、`XX-A-1：完成` 都處理；
+  別的前綴 `YY-U-4：A` 不處理、回一行說明並列出未決；批次混寫只處理本專案的、別的前綴照「略過」列出；沒設前綴的專案收到 `XX-U-1：A` 不處理、`U-1：A` 照收，文字全部短形；
+  前綴從 `XX` 換成 `YY` 後，回 `XX-U-…` 當成別的專案、新前綴照收；清掉前綴後下一次寫入就沒有 `id_prefix`
+- Codex 塔台實跑一次：文字範本寫長形、不寫 `menu_open`；專案事後才設前綴，下一次寫入起就有 `id_prefix`
+- BAT `0.8.2-pre.9` 與前一版 `0.8.2-pre.8` 讀塔台實際寫出的狀態檔、兩份範例狀態檔與寫錯的樣本（`id_prefix` 小寫、放在 `next_ids` 底下）：
+  新版待辦分頁與總覽顯示長形、送出的回答是短形；舊版顯示短形、送出短形；寫錯的樣本兩版都照短形顯示、不報錯、不略過任何一筆；空清單 `[]` 兩版都當成沒有項目
+- 上方〈升級說明〉的版本組合表每一列都通過；每次寫入後 `check-frontmatter.py` 都通過
+
+### Known unverified
+
+1. Antigravity CLI 塔台的 `ask_question` 題目寫長形：未實測（Claude Code 塔台與 Codex 塔台已實測，見〈實機驗證〉）。
+2. 塔台是模型照規則寫文字，同一則回覆偶爾可能混用短形與長形：驗收中沒有觀察到，但仍是模型行為；兩種寫法都能回答、指同一題，影響只在觀感（`check-frontmatter.py` 只檢查機器欄位）。
+3. 塔台偶爾把沒有項目的清單寫成空清單 `[]`（規則是不寫這個鍵）：BAT 新舊版讀 `[]` 都當成沒有項目，讀者不受影響；`check-frontmatter.py` 會提示 `v2-empty-list`。
+
+`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
 ## 6.7.0 <small>2026-12-08</small> {#v6-7-0}
 
@@ -985,79 +1086,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.7.0），�
 - 在設了 `CLAUDE_CONFIG_DIR` 的真實塔台 session 裡收單、寫出用量快照：發版前只用單元測試與指令實跑驗過（設定目錄指到有紀錄的目錄能讀到、指到空目錄回 exit `4`），尚未在隔離設定目錄的塔台實機觀察
 - 兩處規格補句在新塔台 session 的實際行為：規格依 6.1.0 驗收時的實況寫成，換上 6.1.1 後尚未再觀察
 
-## 6.1.0 <small>2026-11-25</small> {#v6-1-0}
-
-
-> **正式版：BAT ↔ CT 契約 v2——塔台要你決定或執行的事，不再被後面的回合淹沒。** yolo 下同時有好幾個 Worker 回報時，塔台給你的提問與總結很快被捲走。
-> 本版起，塔台把要你決定的事（`U-n`）與要你自己執行的事（`A-n`）寫進 `_tower-state.md` 的 frontmatter，Better Agent Terminal（BAT）的「待辦」分頁唯讀顯示；
-> 塔台開工時向 BAT 宣告契約版本，兩邊都是 v2 時 BAT 的新功能才啟用。不靠 BAT 的部分也一起做了：有待決或待執行的項目時，塔台每次回覆的最後一行都重列一次。
-> 本版相對 `6.1.0-pre.1` **沒有功能或規則變更**：只改版號、預覽標示與文件。契約 v2 已在 BAT 0.8.0-pre.3 的測試版上實機驗證（見下方〈實機驗證〉），〈已知未驗〉依結果改寫。
-> **需要的 BAT**：待辦分頁、通知保護、回合訊息卡要 BAT ≥ 0.8.0-pre.3（BAT 0.8.0-pre.3 已發佈）；更舊的 BAT 自動降級——塔台只重送一次宣告、開工面板印一行降級提示，待決事項仍列在每次回覆的結尾。契約 v2 以外的功能，BAT 最低版本仍是 `>= 0.7.0-pre.7`。
-> **plugin**：正式版 6.1.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.1.0）；預發行版仍不提供 plugin。zip 手動安裝照舊支援。
-> **下載**：GitHub Release `ct-v6.1.0`（Latest）；6.0.2 成為上一個穩定版，Release `ct-v6.0.2` 仍可下載。
-> 契約 v1 的欄位全部保留、`summary_version` 不升；方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.0.2` 升級**：只換 skill 檔案，不需要遷移。
-
-- 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（契約 v2、開工宣告、斷點、派工與收單、回覆結尾、`user_inbox`、`check-frontmatter.py`）與 `ct-help`（〈與 BAT 協作〉）；其餘 6 個只改版號。
-- 要 BAT ≥ 0.8.0-pre.3 才有待辦分頁、通知保護、回合訊息卡。舊 BAT 自動降級：不認得新參數時，塔台不帶它重送一次宣告，分頁標題與模式照舊，開工面板多一行說明哪些功能不可用；待決事項仍列在每次回覆的結尾。不在 BAT 裡的終端也能用。
-- 換版後第一次開工，塔台會先在 `_tower-state.md` frontmatter 加上 `bat_contract: 2` 與 `ct_version`，再向 BAT 宣告；之後每次寫入都帶這兩個欄位。
-- 不自動遷移：既有 `todo` 裡「等你決定」「等你實機驗收」的項目不會被批次改寫，塔台下次處理到時再搬到新清單。
-- 專案不想把這些內容寫進檔案：`*config user_inbox off`（加 `--save project` 保存），塔台就不寫待決與待執行清單，回覆結尾照樣重列。
-- BAT 自己的 hooks（回合訊息卡、對話框保護）什麼時候要另裝 `bat-hooks` plugin，見 `ct-help`〈與 BAT 協作〉；CT 不替你安裝 plugin，也不改 claude 設定。
-- 新規則從換版後新開的塔台 session 起生效。
-
-**從 `6.1.0-pre.1` 升級**：規範相同，只有版號與文件改變；換 skill 檔案即可，沒有新設定鍵、新的 frontmatter 欄位或新命令。8 個 `SKILL.md` 版本註解都變了；內容有改的只有 `control-tower`（`memory-protocol.md` 範例的版號、`version-governance.md` 版號表與 `methodology-adapters.md` 版本歷史加 6.1.0 列、`bmad.yaml` 註解）與 `ct-help`（版本要求一句）。狀態檔的 `ct_version` 在下一次寫入時自動變成 `"6.1.0"`。
-
-### Changed
-
-- 版號 `6.1.0`：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.1.0 列）、`methodology-adapters.md` 版本歷史（契約不變）、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.1.0（`adapter_version` 仍 0.2.6）
-- 預覽標示改成正式版：`memory-protocol.md` 範例的 `ct_version` 與 § 契約 v2 欄位 開頭的引入說明；`ct-help`〈與 BAT 協作〉的版本要求（CT 6.1.0 or later）；`ct-adapter-pstack` 的說明
-- 安裝指南：新增 § 2.69 本版變更；§ 2.68 的〈已知未驗〉依實機結果改寫；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 契約 v2 各列的版本標示改成 `v6.1.0+`
-- 本段〈已知未驗〉依實機驗收結果改寫，已驗與未驗分列
-
-### Unchanged
-
-- 契約 v2 的規範內容（欄位、型別、寫入與移除規則、回答格式、開工宣告與降級、`user_inbox`、`check-frontmatter.py` 的檢查）與 `6.1.0-pre.1` 相同
-- 契約 v2 的最低 BAT 版號 `0.8.0-pre.3`；契約 v1 的欄位、型別與語意；`summary_version` 仍是 `1`
-- 狀態值、派工命令（`--skill` + `--workorder`）、Worker（`ct-exec`、`ct-done`）的流程與通知字串
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
-- 歷史段落（本檔 `[6.1.0-pre.1]` 以前的段落、版號表舊列、安裝指南 § 2.68 以前的章節；§ 2.68 只改〈已知未驗〉一句）與「v6.0.2+」等引入標記不改
-
-### 實機驗證（已驗證）
-
-在 BAT 0.8.0-pre.3 的測試版上，用隔離的 BAT 執行環境與隔離的 claude 設定目錄實機跑過；舊 BAT 降級用的是 BAT 0.8.0-pre.1。CT 端判定全部通過，驗收期間 BAT 端發現的問題已由 BAT 修正並補驗。
-
-- **開工宣告與解析**：塔台先寫 `bat_contract: 2`（不加引號的整數）、`ct_version`、`next_ids.user`／`action`，自檢通過後才以 `--set-role tower --bat-contract 2` 宣告；輸出的 `bat-contract: 2` 與 `hooks: ok …` 兩行都解析到，面板 `BAT 契約：v2`、不印提示行；`*config auto-session` 改模式時再宣告也帶 `--bat-contract 2`
-- **從 6.0.2 換版**：6.0.2 不帶 `--bat-contract`、狀態檔沒有 v2 欄位；換成 6.1.0 後第一次開工就補上欄位再宣告，既有 `todo` 原樣保留
-- **舊 BAT 降級**：舊 BAT 回 `Unknown option '--bat-contract'`（exit 1）時，塔台只重送一次、只拿掉這個參數，重送那次不解析兩行；面板 `BAT 契約：不支援（BAT 太舊）`，下一行降級提示與原文相同；舊 BAT 下仍寫 v2 欄位，之後的再宣告不再帶這個參數
-- **待決與待執行**：寫入（有選項與自由回答的 `U-n`、`verify` 與 `run` 的 `A-n`，日期帶 `+08:00`）、從 BAT 待辦分頁送出的回答（`U-n：A`、`U-n：<文字>`、`A-n：完成`、`A-n：失敗 <說明>`）、一行確認、同一次寫入移除並記決策日誌、編號只增不減
-- **回覆結尾重列**：有待決或待執行項目時，每則回覆的最後一行都是重列行（待執行的標題截成前 20 字），兩邊都空就不印；斷點 A 暫停時寫待決，舊 BAT 下也照樣重列
-- **通知保護**：使用者在塔台分頁打字到一半時，Worker 的完成通知不會帶著半句送出；權限對話框開著時通知保留、不替你回答，塔台照常收單
-- **回合訊息卡**：每回合一張卡片，重列行加亮
-- **`bat-hooks` plugin 並存**：裝了 plugin 時宣告仍是 `hooks: ok`，不出 `plugin-outdated`，卡片不重複
-- **CT guard 照常**：過長的 Bash 指令仍被擋下，塔台說明原因與替代做法
-
-### Known unverified（已知未驗）
-
-`[6.0.0]` 的 41 項、`[6.0.1]` 的 2 項、`[6.0.2]` 的 2 項不變。`[6.1.0-pre.1]` 列的 2 項已在實機驗過（見上方〈實機驗證〉）。契約 v2 仍未實機驗證的路徑：
-
-1. `hooks: none (<原因>)` 與 `plugin-outdated` 的提示行：實機宣告都回 `hooks: ok`，沒有出現過
-2. `bat-contract: 2 (requested <n>: unsupported)` 與「exit 0 但沒有 `bat-contract:` 行」兩種不支援的情況：沒有出現過
-3. 不在 BAT 裡的終端，以及 Codex 塔台（`hooks: n/a (codex)`）：實機都是 BAT 內的 Claude Code 塔台
-4. 斷點 B-1／B-2／C／E 與 Worker 提問升級（`worker-question`）寫待決：只驗過斷點 A 與塔台自己的提問
-5. 工單的 `waiting_user`，以及「依賴的工單在等你決定時先不派」：沒有觀察到
-6. 收單時把回報區的「待實機／待使用者執行」項目自動寫成 `A-n`：實機的 `A-n` 是應要求寫入的
-7. `user_inbox: off`、`reminders`、筆數超過上限的警告：只有樣本測試
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 84 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 85 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 74 版與九個世代
+- [演進史](./evolution)：更早的 75 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

@@ -76,7 +76,7 @@ const PRINCIPLES: Feature[] = [
 const FEATURES: Feature[] = [
   { title: '工單系統', body: '編號、粒度、模板欄位、overlap check 與回報處理。', link: '/deep/features/work-orders' },
   { title: '派工：auto-session 與 BAT', body: '四種派工模式、成功判讀、啟動確認與降級鏈。', link: '/deep/features/dispatch' },
-  { title: '待辦分頁（BAT ↔ CT 契約 v2）', body: '塔台把要你決定、要你執行的事寫進檔案，BAT 待辦分頁唯讀顯示，回覆結尾重列。', link: '/deep/features/bat-todo' },
+  { title: '待辦分頁（BAT ↔ CT 契約 v2）', body: '塔台把要你決定、要你執行的事寫進檔案，BAT 待辦分頁唯讀顯示，回覆結尾重列；6.8.0 起題號可帶專案前綴。', link: '/deep/features/bat-todo' },
   { title: 'Antigravity CLI（agy）當 Worker 與塔台', body: '6.5.0 起 agy 也能接派工、當塔台：另裝一份 CT、暫停選單與 Esc、session id 先判定 runtime。', link: '/deep/features/antigravity' },
   { title: 'yolo 與斷點 A–E', body: '自主推進，以及五種斷點什麼時候停下來。', link: '/deep/features/yolo' },
   { title: 'Worker 向塔台提問', body: 'yolo 下 Worker 改問塔台：提問通道、工單通道與逾時備援。', link: '/deep/features/worker-questions' },

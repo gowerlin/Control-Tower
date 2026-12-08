@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.7.0",
+  "ctVersion": "6.8.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -282,6 +282,13 @@
       "ct": "v6.7.0",
       "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.6.0 相同（契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5）。要另裝 bmad7-guide（v7.2.1）並由你先在專案跑過 bmad setup。方法論契約仍是 ct-methodology-adapter/v1（只加選填欄位）；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。同版另有兩項小改動，也不需要 BAT：收尾清單在不是 git repo 的專案改列寫過的塔台檔與驗證證據（仍是擋住項），決策編號寫成三位以上數字。",
       "source": "CHANGELOG.md [6.7.0]；methodology-adapters.md § 抽換 › BMAD v6 與 v7 並存；adapters/bmad7.yaml；work-order-system.md § 回報處理流程、§ 重派前回收舊 Worker 分頁；session-wrapup.md § C6：專案不是 git repo"
+    },
+    {
+      "feature": "待決、待執行編號顯示專案前綴：設了 project-prefix（例 XX）時，塔台給你看的文字寫 XX-U-48、XX-A-3；狀態檔頂層多一行 id_prefix、inbox_features 多一個值 prefix，編號欄位照舊短形；回答長形與短形都收，別的專案的前綴不處理",
+      "ct": "v6.8.0",
+      "bat": ">= 0.8.2-pre.9",
+      "note": "MINOR。BAT 門檻只管待辦分頁與總覽顯示長形：BAT 0.8.2-pre.9 以上顯示 XX-U-48；更舊的 BAT 不認得 id_prefix 與 prefix，照舊顯示短形 U-48、照常能回答，不會壞。BAT 送出的回答新舊版都是短形，塔台照收；塔台的回覆文字一律長形，與 BAT 版本無關（CT 不看 BAT 版號）。沒設 project-prefix 的專案沒有任何變化。其他最低版本都不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5；bat_contract 仍是 2、summary_version 仍是 1。同版另加 check-frontmatter.py 的空清單提示 v2-empty-list（只提示），不需要 BAT。",
+      "source": "CHANGELOG.md [6.8.0]；memory-protocol.md § 契約 v2 欄位〈專案前綴〉、〈回答格式與解析〉的〈前綴〉；cross-project-coordination.md § 工單前綴機制；auto-session.md § 依賴的 BAT 基礎設施；tower-config.md § 可用選項（project-prefix）"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

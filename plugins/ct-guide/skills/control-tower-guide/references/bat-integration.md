@@ -678,6 +678,8 @@ CT 自己訂的預算是 400 KB（409,600 bytes），比 BAT 的上限低約 100
 
 流程圖照 `diagrams.md` § 21（現成 SVG 在專章 § 圖：CT 寫、BAT 讀、你回答）。使用者端怎麼操作，指向 `ct-help` § 與 BAT 協作（Working With BAT, v6.1.0+）。
 
+6.8.0 起，設了 `project-prefix` 的專案，待決、待執行編號在給人看的文字寫成 `XX-U-48`、`XX-A-3`，狀態檔只在頂層多 `id_prefix`、`inbox_features` 多 `prefix`，編號欄位照舊短形；BAT 0.8.2-pre.9 起待辦分頁也顯示長形，更舊的 BAT 顯示短形、照常能回答；見 `preview-pending-ids-prefix.md`。
+
 ### 推薦項、放棄與暫停選單（v6.2.0+）
 
 > 6.2.0 起屬正式版（6.2.0-pre.1 預覽時加入、pre.2 依實機驗收修正，已在 BAT 0.8.0-pre.4 的測試版上實機驗證）。本小節是簡述與索引，
@@ -882,6 +884,8 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.7.0-pre.2（預覽，未發布；與穩定版 6.6.0 並行，疊在 6.7.0-pre.1 之上） | BAT 介面與契約 v2 欄位同 v6.6.0；派工命令不變。`bmad7` 依隔離驗收修正：v6→v7 遷移中的 repo 也不帶方法論、塔台回寫前確認 `built`、回寫後只提交那個 plan（塔台在工單 repo 跑 `git commit --only`，不 push），見 `preview-bmad7.md` |
 | v6.7.0-pre.3（預覽，未發布；與穩定版 6.6.0 並行，疊在 6.7.0-pre.2 之上） | BAT 介面與契約 v2 欄位同 v6.6.0；派工命令不變。`bmad7` 依真 Worker 的驗收修正：工單 `BLOCKED` 後重派同一張 v7 票前，塔台先清掉 plan 的 blocked 並只提交那個 plan（做不到就不重派）；派工參數寫 `ticket <ref>`；Antigravity CLI 的 planning 層已實測。`--wait-started` exit `8` 補一個常見原因：Claude Code 第一次在某個資料夾啟動時停在「是否信任此資料夾」（不重派、不代按，請使用者在 Worker 分頁選信任）。見 `preview-bmad7.md` |
 | v6.7.0（正式版 MINOR，取代 6.6.0；6.7.0-pre.1～pre.4 預覽起） | BAT 介面與契約 v2 欄位同 v6.6.0；派工命令不變。新增的是 BMAD v7 方法論轉接 `bmad7`（塔台收單回寫 `done` 與重派前清掉 blocked 都在工單 repo 跑 `tickets.py` 與 `git commit --only`，不經 BAT；派 execution 或 review 層給 Antigravity CLI Worker 時派工摘要多一句未驗證）；`--wait-started` exit `8` 的常見原因補 Claude Code 的「是否信任此資料夾」；agy Worker 的 `agentSessionId` 看原始 JSON、剛開工是 `null` 屬正常；收尾清單在不是 git repo 的專案改列寫過的塔台檔（不經 BAT）。見 `preview-bmad7.md`、`preview-tower-wrapup-clear.md` | 無新門檻（同 6.6.0：契約 v2 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`；agy Worker 依 `0.8.1-pre.7` 起的回傳） | 同 6.6.0 |
+| v6.8.0-pre.1（預覽，未發布；與穩定版 6.7.0 並行） | BAT 介面、派工命令與契約 v2 既有欄位同 v6.7.0；`bat_contract` 仍是 2。狀態檔新增選填頂層欄位 `id_prefix`（設了 `project-prefix` 才寫）與 `inbox_features` 的值 `prefix`；設了前綴時塔台給人看的文字寫 `XX-U-48`，編號欄位照舊短形（`preview-pending-ids-prefix.md`） | 待辦分頁顯示長形需要支援這個功能的 BAT 版本（還沒發佈） | 不認得 `id_prefix`／`prefix`：照舊顯示短形 `U-48`、照常能回答，不會略過任何一筆 |
+| v6.8.0（正式版 MINOR，取代 6.7.0；6.8.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 既有欄位同 v6.7.0；`bat_contract` 仍是 2。狀態檔新增選填頂層欄位 `id_prefix`（設了 `project-prefix` 才寫）與 `inbox_features` 的值 `prefix`；設了前綴時塔台給人看的文字寫 `XX-U-48`，編號欄位照舊短形；已與 BAT 0.8.2-pre.9 與前一版聯合驗收（`preview-pending-ids-prefix.md`） | 待辦分頁顯示長形：BAT ≥ 0.8.2-pre.9 | 不認得 `id_prefix`／`prefix`：照舊顯示短形 `U-48`、照常能回答，不會略過任何一筆 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

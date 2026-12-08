@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """check-frontmatter.py — CT 寫的 YAML frontmatter 寫入後自檢（T0549；v6.0.1 起隨 control-tower 發行；v6.1.0 起另檢查契約 v2 欄位，T0557；
 v6.2.0 起另檢查 awaiting_user[].recommended 與 inbox_features，T0566；v6.3.0 起另檢查 awaiting_user[].multi 與多個代號的 recommended，T0573；
-v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.5.2 起另檢查縮排比已有值的鍵深與可疑的鍵名，T0610）。
+v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.5.2 起另檢查縮排比已有值的鍵深與可疑的鍵名，T0610；
+v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T0648）。
 
 規則的權威是 control-tower/references/memory-protocol.md § YAML frontmatter 字串寫法與寫入後自檢。
 本腳本只做其中「可機器檢查」的部分，規則有變以權威檔為準，再改這裡。
@@ -60,12 +61,20 @@ v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.
   v2-multi              （v6.3.0 起）awaiting_user 的 multi 不是布林（只收不加引號的 true／false；加了引號、yes／no 都算錯）
   v2-menu-open          （v6.4.0 起）menu_open 不是物件；ids 不是 1～4 筆的清單、有一筆不是 "U-n"、重複或不在 awaiting_user 裡；
                         opened_at 不是帶冒號時區的日期時間（例 "2026-11-28T12:23:00+08:00"）。區塊與 { } 單行寫法都檢查
+  v2-id-prefix          （v6.8.0 起）頂層 id_prefix 不是字串，或不符合 ^[A-Z]{2,4}$（例：小寫 "xx"、5 個字母、沒加引號的 NO
+                        會被 YAML 1.1 讀成布林、空值）；沒有前綴時不寫這個鍵
+  v2-id-prefix-misplaced（v6.8.0 起）id_prefix 寫在 next_ids 底下；要寫在 frontmatter 頂層（與 inbox_features 同層），
+                        讀者只讀頂層
   waiting-user          工單 frontmatter 的 waiting_user 不是 "U-n"
   v2-count（警告）      awaiting_user 超過 20 筆、user_actions 超過 20 筆或 reminders 超過 10 筆；只警告，不影響 exit code
   v2-multi-ignored（警告）（v6.3.0 起）options 少於 2 項（含空清單、沒有 options）卻寫了 multi: true；讀者會忽略它，
                         所以只警告，不影響 exit code
   v2-menu-open-ignored（警告）（v6.4.0 起）有 menu_open 但 inbox_features 沒有 "menu"；讀者不理會 menu_open，
                         所以只警告，不影響 exit code
+  v2-id-prefix-ignored（警告）（v6.8.0 起）有頂層 id_prefix 但 inbox_features 沒有 "prefix"；讀者不理會 id_prefix，
+                        所以只警告，不影響 exit code
+  v2-empty-list（警告） （v6.8.0 起）awaiting_user、user_actions 或 reminders 寫成空清單 []；規則是沒有項目時不寫這個鍵。
+                        讀者把 [] 當成沒有項目，所以只警告，不影響 exit code
   v2-skipped（警告）    本腳本的小型解析器看不懂這份 frontmatter，契約 v2 欄位（或 6.4.0 起的重複鍵）沒有檢查（語法檢查照常）；
                         6.5.2 起看不懂的縮排也發這個警告並寫出行號（6.5.1 以前靜默跳過）
 
@@ -463,6 +472,7 @@ V2_BOOL_RE = re.compile(r'^(?:true|True|TRUE|false|False|FALSE)$')
 IDEO_COMMA = chr(0x3001)  # 「、」；v6.3.0+ 多個推薦代號的分隔
 MENU_IDS_MAX = 4  # v6.4.0+：menu_open.ids 1～4 筆（原生選單一次最多 4 題）
 MENU_TZ_RE = re.compile(r'[+-][0-9]{2}:[0-9]{2}$')  # v6.4.0+：menu_open.opened_at 的時區要帶冒號（+08:00）
+ID_PREFIX_RE = re.compile(r'^[A-Z]{2,4}$')  # v6.8.0+：頂層 id_prefix（與工單前綴同一條規則）
 V2_DATE_RE = re.compile(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})'
                         r'(?:[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,][0-9]+)?)?'
                         r'(?:[Zz]|[+-]([0-9]{2})(?::?([0-9]{2}))?)?)?$')
@@ -819,8 +829,22 @@ def check_contract_v2(fm_lines, base, rep):
                 if not _is_yaml_string(item):
                     rep.add(*at(item.line, item.col), 'v2-features', 'inbox_features 的項目要是字串')
 
+    if 'id_prefix' in top:  # v6.8.0+：頂層字串 ^[A-Z]{2,4}$；inbox_features 沒有 prefix 時讀者不理會（只提示）
+        node, kl, kc = top['id_prefix']
+        v = _str_value(node)
+        if v is None or not _is_yaml_string(node) or not ID_PREFIX_RE.match(v):
+            rep.add(*at(kl, kc), 'v2-id-prefix',
+                    'id_prefix 要是 2～4 個大寫英文字母的字串，加引號（例 "XX"）；沒有前綴時不寫這個鍵')
+        if 'prefix' not in _features(top):
+            rep.warn(*at(kl, kc), 'v2-id-prefix-ignored',
+                     'inbox_features 沒有 "prefix"，讀者不理會 id_prefix（只提示；CT 6.8.0 起 inbox_features 要含 "prefix"）')
+
     if 'next_ids' in top:
         node = top['next_ids'][0]
+        if node.kind == 'map' and 'id_prefix' in node.value:  # v6.8.0+：id_prefix 只能在頂層
+            _, il, ic = node.value['id_prefix']
+            rep.add(*at(il, ic), 'v2-id-prefix-misplaced',
+                    'id_prefix 要寫在 frontmatter 頂層（與 inbox_features 同層），不在 next_ids 底下；讀者只讀頂層')
         if node.kind == 'map':
             for key, (rx, shown) in (('user', V2_ID_RE['awaiting_user']), ('action', V2_ID_RE['user_actions'])):
                 if key in node.value:
@@ -837,6 +861,9 @@ def check_contract_v2(fm_lines, base, rep):
             continue  # 空值 = 沒有項目
         if node.kind != 'seq':
             rep.add(*at(kl, kc), 'v2-type', name + ' 要是清單')
+            continue
+        if not node.value:  # v6.8.0+：空清單 [] 只提示（規則是沒有項目時不寫這個鍵；讀者當成沒有項目）
+            rep.warn(*at(kl, kc), 'v2-empty-list', name + ' 是空清單；沒有項目時不寫這個鍵（只提示）')
             continue
         if len(node.value) > V2_LIMITS[name]:
             rep.warn(*at(kl, kc), 'v2-count', '%s 有 %d 筆，超過上限 %d（只警告；請先處理或移除過時項目）'

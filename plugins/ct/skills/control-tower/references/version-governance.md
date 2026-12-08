@@ -12,7 +12,7 @@ Skill YAML frontmatter 僅放 runtime 需要的欄位，至少包含 `name` 與 
 版本事實來源改用 body 內第一個註解：
 
 ```markdown
-<!-- control-tower-version: 6.7.0 -->
+<!-- control-tower-version: 6.8.0 -->
 ```
 
 同步點：
@@ -339,6 +339,8 @@ codex plugin list --json         # ct@control-tower 的 version
 | v6.7.0-pre.3 | 2026-12-08（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.6.0 並行，疊在 6.7.0-pre.2 之上） | 預覽（MINOR，T0641）：依 `bmad7` 真 Worker 的驗收修正——重派同一個方法論 ref 前塔台先處理方法論狀態（`handoff.redispatch`；`work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備；`bmad7` 為清掉 blocked plan：`tickets.py find` 是 `blocked` → `mark <ref> draft`、只提交該 plan）；`bmad7.yaml` `adapter_version` 0.1.2（ticket 參數寫 `ticket <ref>`、agy planning 層已實測、`_bmad/` 腳本寫入註記、子代理被轉成背景的註記）；`--wait-started` exit `8` 補 Claude Code 信任詢問；設定檔扁平格式寫明（`tower-config.md` § 持久化檔案格式）。契約仍 `ct-methodology-adapter/v1`、只有相加；`validate-adapter.py` M13 檢查新鍵。`bat_contract` 仍 2、`summary_version`、`inbox_features` 不變 |
 | v6.7.0-pre.4 | 2026-12-08（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.6.0 並行，疊在 6.7.0-pre.3 之上） | 預覽（文字補充，T0642）：`auto-session.md` § Antigravity CLI Worker 第 2 點補——`agentSessionId` 鍵在不在以 BAT MCP 回傳的原始 JSON 為準（Worker 轉述常省略值為 `null` 的鍵）；agy Worker 剛開工時 `agentSessionId` 可能還是 `null`，是預期、不代表 BAT 不支援（鍵存在、值為 `null` ≠ 鍵不存在）；第 6 點同步一句。判斷規則（鍵存在＝支援）不變。契約仍 `ct-methodology-adapter/v1`；`bmad7.yaml` `adapter_version` 仍 0.1.2；`bat_contract` 仍 2、`summary_version`、`inbox_features` 不變 |
 | v6.7.0 | 2026-12-08（**正式版** MINOR，取代 6.6.0 成為穩定版） | MINOR（T0644／D1135；PLAN-027）：自 6.7.0-pre.4 定稿：內建 BMAD v7 adapter `bmad7`（見 v6.7.0-pre.1～pre.3 列；`auto` 仍只選 v6 的 `bmad`，要用 v7 明寫 `methodology: bmad7`）、agy Worker `agentSessionId` 判讀（見 v6.7.0-pre.4 列）。定稿另併入：`session-wrapup.md` 收尾清單 C6 的非 git 例外（專案資料夾不是 git repo 時改列本次寫過的塔台檔＋驗證證據，仍是擋住項）與「專案自訂的收工流程是外層、CT 清單放在它的最後一步」（D1122）；`decision-log-system.md` 決策編號改寫成 `D` + 三位以上數字、`ct-insights` 讀決策編號的正則放寬成 `D\d{3,}`（D1126）。其餘只改版號、預覽標示與文件（「6.7.0-pre.N+」等引入標記改寫成 6.7.0）。契約仍 `ct-methodology-adapter/v1`；`bmad7.yaml` `adapter_version` 仍 0.1.2；`bat_contract` 仍 2、`summary_version`、`inbox_features` 不變 |
+| v6.8.0-pre.1 | 2026-12-08（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.7.0 並行） | 預覽（MINOR，T0646；PLAN-028）：**待決／待執行編號的專案前綴**——`_tower-state.md` frontmatter 頂層新欄位 `id_prefix`（字串 `^[A-Z]{2,4}$`，取自 `project-prefix`，沒設不寫；與 `inbox_features` 同層、不在 `next_ids` 底下）與 `inbox_features` 的值 `prefix`；機器欄位（`awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、`next_ids`、工單 `waiting_user`）照舊短形，設了前綴時給人看的文字寫長形 `XX-U-48`／`XX-A-3`；回答收長形與短形（`XX-U-48`、`XX-U48`、不分大小寫），前綴不符的不處理、回一行說明；決策編號儲存不變，跨專案引用寫 `XX-D978`；`check-frontmatter.py` 新問題代碼 `v2-id-prefix`、`v2-id-prefix-misplaced`、提示 `v2-id-prefix-ignored`。權威：`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉。沒設 `project-prefix` 的專案文字與 6.7.0 相同。`bat_contract` 仍 2、`summary_version` 不升、不新增設定鍵；Worker 端 skill 只改版號 |
+| v6.8.0 | 2026-12-08（**正式版** MINOR，取代 6.7.0 成為穩定版） | MINOR（T0648／D1146；PLAN-028）：自 6.8.0-pre.1 定稿：待決／待執行編號的專案前綴（見 v6.8.0-pre.1 列）。依 BAT 的發佈與聯合驗收補上：BAT 待辦分頁顯示長形需要 BAT `>= 0.8.2-pre.9`（更舊的 BAT 顯示短形、照常能回答；CT 不看 BAT 版號，只依 `memory-protocol.md`〈專案前綴〉寫狀態檔），寫進 `memory-protocol.md`〈專案前綴〉第 4 點、`auto-session.md` § 依賴的 BAT 基礎設施、`ct-help`；`check-frontmatter.py` 新提示代碼 `v2-empty-list`（`awaiting_user`／`user_actions`／`reminders` 寫成空清單 `[]`，只提示、不影響 exit code；規則仍是沒有項目時不寫這個鍵）。其餘只改版號、預覽標示與文件。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值與 6.8.0-pre.1 相同（含 `prefix`）、不新增設定鍵；Worker 端 skill 只改版號 |
 
 > v4.x ~ v5.0.2 各列以 `docs/CHANGELOG.md` 對應版本段為準。
 >

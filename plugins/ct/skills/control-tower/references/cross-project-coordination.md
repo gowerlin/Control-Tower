@@ -284,6 +284,17 @@ control-tower:
   [work-order-system.md](work-order-system.md) § 工單 ID 格式（權威定義）單一定義，本節不複述
 - 前綴用於跨專案識別，確保工單編號全局唯一
 
+### 跨專案引用決策與待決（v6.8.0+）
+
+- **決策編號的儲存不變**：`_decision-log.md` 的索引表 `ID`、標題 `### D978 …`、`next_ids.decision`、封存檔名照舊；在本專案內照舊寫 `D978`。
+- **跨專案引用**（別的專案的檔案、HANDOVER／`_reply`、跨 session 訊息、`_cross-references.md`）提到本專案的決策時寫 `<前綴>-D978`、提到本專案的待決寫
+  `<前綴>-U-48`（待執行 `<前綴>-A-3`）。前綴就是本專案的 `project-prefix`；長形的規則與顯示只定義在
+  [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈專案前綴〉。
+- 沒設 `project-prefix` 的專案跨專案引用時照現行寫 `<repo 名> D978`（待決 `<repo 名> U-48`）。
+- **總塔台轉述別的專案的題**：寫該專案的長形（例 `YY-U-48`），而且說明回答要由該專案的塔台處理；總塔台自己的清單仍是自己的 `U-n`，
+  收到別的專案的長形回答時照〈專案前綴〉的回答規則不處理、回一行說明。
+- 兩個專案設了同一個前綴，跨專案引用仍會混淆：設定前綴時對照下方專案索引的前綴欄。
+
 ### 專案索引（Layer 2）
 
 `~/.claude/control-tower-data/project-registry.md` 維護跨專案對照：
