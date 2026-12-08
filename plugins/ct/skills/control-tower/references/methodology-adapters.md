@@ -17,8 +17,9 @@
 | `methodology*` 設定鍵登錄進 `*config` | ✅ | 登錄、驗證、持久化格式、解析例在 `tower-config.md` § 可用選項、§ 方法論設定鍵；`*onboard` 主題 5、`ct-help` § Methodology Adapters（T0302） |
 | Worker 端（`ct-exec` 帶入、注入自查、子代理寫入授權；`ct-status`／`ct-done`／`ct-insights` 讀 `tracker`） | ✅ | Worker 規則在 `ct-exec/SKILL.md` § Methodology（帶入、優先序、注入自查、方法論使用必記、子代理授權、交付層）與 § Startup（compact／resume 後重讀工單）；`ct-status` sync、`ct-done` 補修、`ct-insights` 讀主方法論 `tracker`；V1 實測結果併入 § 與 hook／session 路由的相處規則、§ 衝突與防護 C1、C9（T0306） |
 | 外部 adapter（`ct-adapter-<id>` skill）與驗證腳本 | ✅ | CT 官方 `ct-adapter-pstack`（原始碼 `adapters/ct-adapter-pstack/`，隨 CT 發行版另出 zip）；驗證腳本 `scripts/validate-adapter.py`（§ 新 adapter 的最小檢查 的可機器檢查部分）（T0303） |
+| v6.7.0：內建 `bmad7` adapter（BMAD-METHOD v7，`adapters/bmad7.yaml`）與相加欄位 `detection.project_markers`、`handoff.writeback.by: tower-closeout`／`command`／`precheck`／`commit_after`／`commit_path_json`、`handoff.redispatch`、`retired_names` 的 `kind: renamed`／`removed` | ✅（`bmad7` 本身仍 `adapter_status: prototype`） | 與 `bmad` 並列，預設仍 v6（§ 抽換 › BMAD v6 與 v7 並存）；依兩段隔離驗收修正（不用 LLM：安裝、`project_markers` 量測、`bmad setup` 腳本、塔台回寫指令；真 Worker：Claude Code 跑 `bmad-build-auto`、`bmad-build` oneshot／full、`bmad-deep-recon`，agy 跑 `bmad-deep-recon`，塔台收單回寫）；Codex Worker、agy 的 execution／review 層等仍未驗收（CHANGELOG `[6.7.0]` Known unverified） |
 
-**向下相容（硬約束，D332）**：`methodology` 缺省 = `auto` = 現行行為；舊工單的 `### BMad 工作流程` 段照讀、不回寫。
+**向下相容（硬約束，D332）**：`methodology` 缺省 = `auto` = 現行行為；舊工單的 `### BMad 工作流程` 段照讀、不回寫。v6.7.0 起 `auto` 對 v6 專案的解析不變，也永遠不會選 `bmad7`。
 
 ## 分工
 
@@ -75,14 +76,14 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 | `maintainer` | ✅ | `kind`（`ct-builtin` / `external-skill` / `project-local`）、`owner`、`sync_rule` |
 | `upstream` | ✅ | `name`、`url`、`license`、`version_range`、`tested_version`、`version_source`；選填 `pinned_ref`、`original`、`guide` |
 | `runtimes` | ✅ | 支援的 runtime 清單（`claude-code`、`codex`；v6.5.0 起加 `antigravity` = Antigravity CLI（`agy`），相加、契約仍 v1）；不支援的 runtime 不列（沒列 `antigravity` 的 adapter 怎麼處理見 § runtime 支援） |
-| `detection` | ✅ | `strategy`（`any` / `all`）、`probes[]`（`id`、`kind`：`skill` / `plugin` / `file`；`search` 路徑；`version_marker`；`required_files`；選填 `skill_root`：只用於 `kind: plugin`，v6.0.0-beta.6+；選填 `runtime`：probe 屬於哪個 runtime，值是 `runtimes` 內的一個 runtime 名（`claude-code`、`codex`，v6.5.0 起加 `antigravity`），沒寫 = 所有 runtime 適用，v6.0.0-beta.8+；同一個路徑兩個 runtime 都讀時各寫一個 probe，`runtime` 維持單值；路徑怎麼解析、試的順序見下方 § probe 怎麼解析 skill 根目錄）、`min_version`、`on_below_min`、`on_missing`；**方法論有 hook 時必填** `hook_probe`（判斷注入是否開著、`off_switch` 可寫「無」）。注入條件依 runtime 不同時（例：Codex 的 hook 要信任才執行），`hook_probe` 以 runtime 名（`claude-code`、`codex`、`antigravity`）為鍵分開寫：每個有 hook 的 runtime（`session.hooks[].runtime`，沒寫 = `runtimes` 全部）都要有自己的鍵，其他鍵為各 runtime 共用 |
+| `detection` | ✅ | `strategy`（`any` / `all`）、`probes[]`（`id`、`kind`：`skill` / `plugin` / `file`；`search` 路徑；`version_marker`；`required_files`；選填 `skill_root`：只用於 `kind: plugin`，v6.0.0-beta.6+；選填 `runtime`：probe 屬於哪個 runtime，值是 `runtimes` 內的一個 runtime 名（`claude-code`、`codex`，v6.5.0 起加 `antigravity`），沒寫 = 所有 runtime 適用，v6.0.0-beta.8+；同一個路徑兩個 runtime 都讀時各寫一個 probe，`runtime` 維持單值；路徑怎麼解析、試的順序見下方 § probe 怎麼解析 skill 根目錄）、`min_version`、`on_below_min`、`on_missing`；選填 `project_markers`（v6.7.0+；這個 repo 是不是用本方法論的這一版：`present_any` 清單任一路徑存在、且 `absent_all` 清單的路徑都不存在，才算「是」；兩鍵各為字串清單，可只寫一鍵；路徑**相對於本單 `repo` 的根目錄**，不得是絕對路徑、不得含 `..`；只做判斷、不讀內容；用在 § 抽換 R-4、R-5）；**方法論有 hook 時必填** `hook_probe`（判斷注入是否開著、`off_switch` 可寫「無」）。注入條件依 runtime 不同時（例：Codex 的 hook 要信任才執行），`hook_probe` 以 runtime 名（`claude-code`、`codex`、`antigravity`）為鍵分開寫：每個有 hook 的 runtime（`session.hooks[].runtime`，沒寫 = `runtimes` 全部）都要有自己的鍵，其他鍵為各 runtime 共用 |
 | `capabilities` | ✅ | 5 層各 `full` / `partial` / `none` |
 | `routing` | ✅ | `<需求類型>.<層>` → 入口（見下方 routing 入口欄位）。需求類型的值寫 `{}` = **明確缺席**（本方法論不處理這類需求）；缺鍵才算不完整 |
 | `workorder` | ✅ | `section_heading`、`annotations`、`required_when[]`（某 workflow 要加哪個段落與欄位）、`legacy`（舊段名、舊 observation 鍵） |
 | `worker` | ✅ | `lifecycle_owner`（固定 `ct-exec`）、`run_mode`（`inline`）、`invoke.<runtime>`、`requires`、`asks_user[]`、`ct_overrides[]`（`behavior` → `ct_rule`） |
 | `status_mapping` | ✅ | `source`、`rules[]`（`when` → `ct_status`：DONE / PARTIAL / BLOCKED / FAILED）、`required_report[]` |
 | `artifacts` | ✅ | `writes[]`（塔台開單要放進 `affects_files` 或指定到 scratchpad）；選填 `user_config`（方法論改寫的使用者層設定，例：在 `CLAUDE.md` 加 include） |
-| `handoff` | ✅ | `produces[]`、`consumes[]`（各有 `layer`、`kind`）、`writeback`（`target`、`by`） |
+| `handoff` | ✅ | `produces[]`、`consumes[]`（各有 `layer`、`kind`）、`writeback`（`target`、`by`；選填 `command`）。`by` 的值：`worker-step`（執行工單加回寫步驟，Worker 回寫；§ 分層疊加 第 4 點）、`tower-closeout`（v6.7.0+：塔台收單判 `DONE` 後回寫，Worker 不回寫；步驟只定義在 `work-order-system.md` § 回報處理流程）。`command`（v6.7.0+）是回寫指令範本，可用的佔位字只有 `{ref}`（回報區記的方法論工作項 ref）與 `{project-root}`（本單 `repo` 的根目錄）；`by: tower-closeout` 時必填。另有三個選填鍵（相加，只在有 `command` 時有意義）：`precheck`（回寫前確認狀態：`command` 是唯讀指令範本，佔位字同上；`json_path` 是 stdout 一個 JSON 物件時要取的鍵，點號分層；`expect` 是允許的值清單，非空字串清單；三鍵都必填。指令 exit 非 `0`、stdout 不是 JSON 物件、取不到鍵、值不在 `expect` 裡 → 不回寫）；`commit_after`（布林；`true` = 回寫 exit `0` 後塔台在本單 `repo` 只提交回寫改動的那個檔）；`commit_path_json`（回寫指令 stdout 是 JSON 物件時，改動檔路徑所在的鍵）。這三個鍵怎麼用只定義在 `work-order-system.md` § 回報處理流程 第 2.5 步。選填 `redispatch`（重派同一個 ref 前塔台要做的事；相加，與 `writeback` 並列）：`check`（`command` 是唯讀指令範本、`json_path` 同 `precheck`、`when` 是要處理的值清單，非空字串清單；三鍵都必填）、`command`（處理指令範本，必填）；選填 `commit_after`、`commit_path_json`，意義同 `writeback`。佔位字都只有 `{ref}`、`{project-root}`。怎麼用只定義在 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備 |
 | `tracker` | ✅（可為 `{}`） | 進度追蹤檔（`file`、`search`、`optional`），給 `*sync`／`ct-status sync` |
 | `retired_names` | ✅（可為 `{}`） | 舊名 → `{replacement, since, kind}`（各項可另加選填 `note`）；另允許一個值為字串的 `note` 鍵（整組的說明，不是舊名）。CT 文件裡該方法論的舊名只留在這裡 |
 | `degradation` | ✅ | `not_installed`、`below_min_version`、`workflow_missing`；選填 `no_subagents` |
@@ -97,7 +98,7 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 
 | 欄位 | 建議值 |
 |---|---|
-| `retired_names.<舊名>.kind` | `retired`（已移除，沒有直接替代）、`deprecated`（還在但不建議用）、`forwarding-shim`（舊名轉呼叫新名）、`retained-shim`（舊名保留但行為已變）、`renamed-artifact`（產物檔名改了）、`removed-field`（產物欄位移除） |
+| `retired_names.<舊名>.kind` | `retired`（已移除，沒有直接替代）、`deprecated`（還在但不建議用）、`forwarding-shim`（舊名轉呼叫新名）、`retained-shim`（舊名保留但行為已變）、`renamed`（v6.7.0+：直接改名、沒有 shim，舊名叫不到）、`removed`（v6.7.0+ 列入：沿用上游退役清單的分類字樣，名稱已刪除；`replacement` 只寫建議的替代，沒有就寫「無」）、`renamed-artifact`（產物檔名改了）、`removed-field`（產物欄位移除） |
 | `handoff.produces[]`／`consumes[]` 的 `kind` | `story-spec`（單一工作項的規格檔）、`epic-spec`（一組工作項的規格與清單）、`goal-text`（一句話目標或一般文件路徑；交接對不上時的退路） |
 | `maintainer.kind` | 封閉：`ct-builtin` / `external-skill` / `project-local`（上方欄位表） |
 | `detection.probes[].kind` | 封閉：`skill` / `plugin` / `file`（上方欄位表） |
@@ -149,6 +150,8 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 5. **相對路徑相對於誰**：`required_files`、相對路徑的 `version_marker.file`、該 adapter `routing` 的 `reference`，一律相對於第 1 點那個 skill 根目錄，
    不另外假設 `~/.claude/skills/`。沒有 skill 根目錄的 plugin probe 不得寫 `required_files`；它的相對 `version_marker.file` 相對於 `search`
    命中檔所在目錄（例：`ct-adapter-pstack` 的 `installed_plugins.json`）。路徑裡的 `<marketplace>`、`<version>` 代入第 3 點解析出的值。
+   `search` 本身寫相對路徑時（v6.7.0+ 寫明；例：裝在專案內的 skill `.claude/skills/<skill>/SKILL.md`），以 **repo 根目錄**（`git rev-parse --show-toplevel`）為基準，
+   比照 `methodology_adapters_path`（§ 散布與搜尋順序）；`~`、`${…}` 開頭與絕對路徑照用。`detection.project_markers` 的基準不同：是本單 `repo` 的根目錄（欄位表 `detection`）。
 6. 🔴 **只讀**：probe 解析出的路徑都只讀不寫；plugin 安裝路徑屬 Layer 1（[data-layer-architecture.md](data-layer-architecture.md) § 寫入規則）。
    方法論檔案是 plugin 安裝時要回饋改動，改提議修改原始碼（[enhancement-integration.md](enhancement-integration.md) § Playbook → 方法論回饋）。
 
@@ -161,20 +164,25 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
     塔台派工前不知道 `--agent default` 會解析成誰時，照 [auto-session.md](auto-session.md) § Antigravity CLI Worker 第 2 點判斷
   - Worker（已經派到了）：該層退成自由文字，照 `ct-exec/SKILL.md` § Methodology › Carrying the layers 第 2 點的降級，寫進 `### 遭遇問題` 與 skill 使用表；不模擬方法論的行為
 - 內建 `bmad` adapter 列了 `antigravity`（probe `guide-skill-antigravity`、`worker.invoke.antigravity`）；`ct-adapter-pstack` 沒列。
+- 內建 `bmad7` adapter（v6.7.0+）也列了 `antigravity`。上游文件寫 Antigravity 裝到 `.agent/skills/`，skills CLI 1.9.1／1.10.1 實際裝到 `.agents/skills/`，
+  與 Codex 共用。planning 層（`bmad-deep-recon`）已在 agy 實測一次（agy 自動載入工作區 `.agents/skills/`，以讀 `SKILL.md` 照做完整跑完，沒有降級）；
+  execution 與 review 層未驗證：塔台把 `bmad7` 負責 execution 或 review 層的工單派給 agy Worker 時，派工摘要照 `adapters/bmad7.yaml` `degradation.not_installed`
+  寫一句「bmad7 的 execution／review 層在 Antigravity CLI 上未驗證」，只有 planning 層時不寫（契約沒有逐 runtime 的「未驗證」欄位，寫在降級文字）。Codex 上仍未驗證。
 - agy 叫用 skill 的方式（`/x` 展開、讀 `SKILL.md` 照做、模型依 description 自行載入）都算一次方法論 skill 呼叫，記錄規則在 `ct-exec/SKILL.md` § Methodology。
 
 ### 新 adapter 的最小檢查
 
 - YAML 能解析、`schema` 正確、22 個頂層欄位都在、`id` 符合來源表
 - `upstream` 有 URL、授權、`tested_version`；描述檔與 README 沒有第三方 skill 原文
-- `detection` 至少一個 probe 能判斷「有／沒有」；有 hook 就有 `hook_probe`；`kind: plugin` 寫了 `required_files` 就要有 `skill_root`；只對某個 runtime 有意義的 probe 寫 `runtime`（值在 `runtimes` 內）；同一個 runtime 內，同一個 skill 的手動安裝 probe 排在 plugin probe 前面（§ probe 怎麼解析 skill 根目錄）
+- `detection` 至少一個 probe 能判斷「有／沒有」；有 hook 就有 `hook_probe`；`kind: plugin` 寫了 `required_files` 就要有 `skill_root`；只對某個 runtime 有意義的 probe 寫 `runtime`（值在 `runtimes` 內）；同一個 runtime 內，同一個 skill 的手動安裝 probe 排在 plugin probe 前面（§ probe 怎麼解析 skill 根目錄）；有 `project_markers` 時兩鍵是字串清單、路徑相對且不含 `..`
+- `handoff.writeback.by: tower-closeout` 時有 `command`，佔位字只用 `{ref}`、`{project-root}`；有 `precheck` 時三鍵都在、`expect` 是非空字串清單；`commit_after` 是布林、`commit_path_json` 是字串；有 `handoff.redispatch` 時有 `check`（三鍵、`when` 非空字串清單）與 `command`，佔位字同上
 - `capabilities` 5 層都有值；`routing` 對 7 種必填需求類型都有明確入口或明確缺席（值 `{}`）
 - `status_mapping` 涵蓋 DONE／PARTIAL／BLOCKED／FAILED，且寫明「方法論 done ≠ 工單 DONE」
 - `session.hooks`、`subagents`、`worker.asks_user`、git 副作用（`ct_overrides`）、`artifacts.writes` 都有宣告（沒有就寫空）
 - 有 hook 的方法論：附隔離試裝紀錄（注入內容、開關、主環境前後比對）
 - `invoke` 對 `runtimes` 列出的每個 runtime 都有寫法
 
-可機器檢查的部分（解析、22 欄位、`id`、routing 結構與明確缺席、probe 欄位（含 `runtime` 的值域）、`status_mapping` 四態等）用
+可機器檢查的部分（解析、22 欄位、`id`、routing 結構與明確缺席、probe 欄位（含 `runtime` 的值域）、`project_markers` 結構、`writeback` 的 `by`／`command`／`precheck`／`commit_after`／`commit_path_json`、`redispatch`、`status_mapping` 四態等）用
 `scripts/validate-adapter.py <描述檔或 adapter 目錄>` 執行檢查；腳本只做本清單裡能機器判斷的項目，規則以本檔為準。
 上游名稱是否真的存在、有沒有第三方原文、probe 在真實機器上能不能判斷、隔離試裝紀錄仍要人工看。
 
@@ -225,7 +233,7 @@ methodology:
 | adapter `workorder.required_when` 指定的段落 | 該 workflow 被選用 | 例：bmad `bmad-build-auto` → `### Autonomous Contract` |
 | `### 方法論邊界` | `methodology_guard: warn` 時塔台自動加（§ 與 hook／session 路由的相處規則 第 2 點；**沒有任何層由 adapter 負責的工單也加**）、adapter `required_when` 要求、本單開放方法論子代理寫入、或本單要用 § 引入方式 ③ 的本地副本（也可只在執行步驟指名，不加本段） | 本單使用／不使用哪些方法論 skill、子代理是否可寫、不開分支／不 push、交付層是否開放、用了要記、compact／resume 後重讀。範本只寫在 `work-order-template.md` 標準模板的 `### 方法論邊界`（兩種變體），本檔不複述 |
 | 回報區 `### 方法論執行紀錄` | 有任何層由 adapter 負責、本 session 呼叫了任何方法論 skill、或 Worker 看到注入標記 | 下方「`### 方法論執行紀錄` 的內容」 |
-| 回報區 `### 方法論狀態回寫` | 有 `writeback` 或主方法論有 `tracker`（**沒有任何層由 adapter 負責的工單也保留**，與 v5.12.6 一律有的 `### sprint-status.yaml 已更新` 一致；P-1，T0314） | 回寫了什麼、在哪；用不到時填「不適用」 |
+| 回報區 `### 方法論狀態回寫` | 有 `writeback` 或主方法論有 `tracker`（**沒有任何層由 adapter 負責的工單也保留**，與 v5.12.6 一律有的 `### sprint-status.yaml 已更新` 一致；P-1，T0314） | 回寫了什麼、在哪；用不到時填「不適用」。`writeback.by: tower-closeout`（v6.7.0+）時 Worker 不回寫，只寫「由塔台收單回寫」與要回寫的 ref；填法與塔台的回寫紀錄見 `work-order-system.md` § 回報處理流程 |
 
 #### `### 方法論執行紀錄` 的內容
 
@@ -374,6 +382,7 @@ Worker 怎麼帶入方法論（讀 `methodology`、依 `worker.invoke` 呼叫、
 | 方法論 | 建議 | 理由 |
 |---|---|---|
 | bmad（內建） | **引入**：①（內建、預設） | 核心不裝 harness hook（`adapters/bmad.yaml` `session.hooks: []`，推論）；opt-in 模組 `bmad-loop` 有自己的 hook，裝了另評估 |
+| bmad7（內建，v6.7.0+） | **引入**：①，但**不是預設**：要用 v7 必須明寫 `methodology: bmad7`（§ 抽換 R-3）；`adapter_status: prototype` | v6 與 v7 同名不同義，`auto` 永遠只選 v6 的 `bmad`（R-2）；核心不裝 harness hook（`adapters/bmad7.yaml` `session.hooks: []`，未實測） |
 | pstack（`ct-adapter-pstack`） | **選用**：已在用 pstack 才裝；CT 不預設、不主動推薦。裝了之後：當主方法論或負責某層用 ①（有官方關注入開關，邊界段實測有效）；只在個別工單借用某個 skill 用 ②（上游 skills-only） | 已在用 pstack 的使用者可抽換或分層（P1、P1b）；成本是沒有邊界段時注入會搶路由（C1）、常駐 token（C14）。見該 adapter README〈引入方式建議〉 |
 | Superpowers（沒有 adapter） | **不建議引入**；已裝的機器照 C1、C5、C10 的共存防護 | 在 CT 下沒有實測效益：有邊界段時 0 次叫用（V2b、P1b、P3），沒有邊界段時 Worker 依 `ct-exec` 優先序第 ④ 項也不採用，HARD-GATE 0/3（C5）；成本是每個 session 常駐注入 3.4～7.9 KB、沒有官方的關注入開關（C10、C14）。注入開著時塔台照 § 與 hook／session 路由的相處規則 第 2 點以「無 adapter」列入邊界段 |
 | mattpocock/skills（沒有 adapter；工具型 skill 集，MIT，<https://github.com/mattpocock/skills>） | ③，不建議標準 plugin 安裝；**可選用的做法範例，品質效益未實證** | 不是方法論（沒有編排與狀態），也沒有 hook：標準安裝後模型可自動叫用的 skill 靠描述觸發，塔台與 Worker 都可能被叫到，`hook_probe` 偵測不到（C1 ⑤）；③ 的機制已實測有效（見下方），但用它和不用它的品質差異沒有比較過；做法見下方 § ③ 的做法 |
@@ -405,7 +414,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 
 | 選項 | 有效值 | 預設 | 說明 |
 |---|---|---|---|
-| `methodology` | `auto` / `none` / `<adapter id>` | `auto` | 主方法論。`auto` = 偵測到 bmad adapter 可用（= bmad-guide 已安裝）就是 `bmad`，否則 `none`——**與 v5.12.6 Level 2 行為相同** |
+| `methodology` | `auto` / `none` / `<adapter id>` | `auto` | 主方法論。`auto` = 偵測到 bmad adapter 可用（= bmad-guide 已安裝）就是 `bmad`，否則 `none`——**與 v5.12.6 Level 2 行為相同**。`auto` 永遠不會解析成 `bmad7`；本單 repo 是 BMAD v7 時的處置見下方 § BMAD v6 與 v7 並存 R-4（v6.7.0+） |
 | `methodology_planning` | `inherit` / `none` / `<adapter id>` | `inherit` | 規劃層；`inherit` = 跟主方法論 |
 | `methodology_execution` | 同上 | `inherit` | 執行層 |
 | `methodology_review` | 同上 | `inherit` | 審查層（G0 Q4：預設跟主方法論，疊加時派工摘要提示能力落差） |
@@ -432,12 +441,37 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 - 被工單覆寫決定的層，`resolved_from.<層>` 記 `workorder`（§ 工單欄位）。
 - 工單覆寫不碰 `methodology_subagent_writes`、`methodology_guard`、`methodology_adapters_path`；這三個鍵只從設定讀。
 
+### BMAD v6 與 v7 並存（v6.7.0+）
+
+本小節是 v6／v7 並存規則（R-1～R-6）的**唯一權威定義**；`SKILL.md` § Methodology Adapters、`enhancement-integration.md` § Level 2 只引用。
+v6 與 v7 不能共用一個 adapter：兩版有很多同名不同義的 skill，狀態也不同（v7 的 build 停在 `built`）。所以 CT 內建兩份：`bmad`（v6，`adapters/bmad.yaml`，`version_range` 封頂 `<7.0.0`）
+與 `bmad7`（v7，`adapters/bmad7.yaml`，guide 是 `bmad7-guide`）。**預設仍是 v6。**
+
+下文「v7 標記」= `bmad7` adapter `detection.project_markers.present_any` 有任一路徑存在；「v6 標記」= 它的 `absent_all` 有任一路徑存在。
+兩者都以**本單 `repo` 的根目錄**檢查（不是塔台所在的 repo；一個塔台派工到多個 repo 時各單各查）。
+
+| # | 規則 |
+|---|---|
+| R-1 | `methodology` 的有效值不變（`auto` / `none` / `<adapter id>`）；`bmad7` 是一般的 adapter id，分層鍵（`methodology_execution: bmad7` 等）同理 |
+| R-2 | `auto` 只會解析成 `bmad` 或 `none`，**永遠不會解析成 `bmad7`**（= 6.6.0 行為：bmad adapter 可用就是 `bmad`，否則 `none`） |
+| R-3 | 要用 v7：session／project／global 設定寫 `methodology: bmad7`，或工單覆寫「這張用 bmad7 做」（§ 抽換 › 工單覆寫）。同一張工單可以一層 `bmad`、一層 `bmad7`，但不建議，派工摘要提示 |
+| R-4 | **v7 專案保護**：某層由 `auto` 解析成 `bmad` 時，塔台查本單 repo 的標記：① 有 v7 標記、沒有 v6 標記 → 派工摘要警告一次（「這個 repo 是 BMAD v7，CT 預設仍用 v6 的 `bmad`；本單不帶方法論，要用 v7 請設 `methodology: bmad7`」），**本單這些層改成 `none`**（不用 v6 路由）；② v7、v6 標記都有（v6→v7 遷移中）→ 派工摘要警告一次（「v6→v7 遷移中：同名 skill（例 `bmad-build`）已被換成 v7 版，照 v6 路由會叫到 v7 的 skill；本單不帶方法論，要用 v7 請設 `methodology: bmad7`」），**本單這些層同樣改成 `none`**；③ 沒有 v7 標記 → 照 `auto`，不提示 |
+| R-5 | 明寫（不是 `auto` 解析出來的）`bmad` 而本單 repo 有 v7 標記 → 照設定，派工摘要警告一次；明寫 `bmad7` 而本單 repo 有 v6 標記、沒有 v7 標記 → 同樣照設定、警告一次。`bmad7` 的 guide（`bmad7-guide`）沒裝 → § 降級（自由文字） |
+| R-6 | 已派出的工單不重新解析（§ 解析步驟 › 何時解析）；`PENDING` 工單派工前照常重新解析，所以專案從 v6 遷到 v7 並改了設定之後，還沒派的單會改用 `bmad7` |
+
+- **已知漏報**：v7 以 `-g`（使用者層）或 plugin 安裝時，專案內沒有 `bmod-*` 資料夾；在 `bmad setup` 之前 v7 標記不命中，R-4、R-5 不觸發（不會誤報，但會漏報）。
+  setup 之後由 `_bmad/method/scripts/tickets.py` 補上（v6.7.0+；裝了 method 模組且跑過 setup 才有，v6 只對照過 6.12.4，沒有這個檔）。
+  `_bmad/` 與 `_bmad/config.toml` v6.12 也有，不能用來判斷版本；CT 不加這類弱標記。
+- 標記只判斷路徑存不存在，不讀內容；讀不到 repo（例：工單 `repo` 不在本機）→ 當作沒有標記。
+- 只有 `### BMad 工作流程` 舊段的舊工單照 § 舊欄位相容 讀成 `bmad`；在有 v7 標記的 repo 派出時照 R-5 警告一次，仍照讀 `bmad`（不改成 `none`）。
+
 ## 分層疊加（不同層用不同方法論）
 
 1. **每層一個負責者（排他）**。同一張工單、同一層不能有兩個 adapter。
 2. **同層衝突優先序**：① CT 核心規則 ＞ ② 工單明寫的方法論邊界 ＞ ③ 該層負責 adapter 的流程 ＞ ④ 其他已安裝方法論的常駐注入（對它不負責的層一律不採用）。
 3. **跨層交接靠產物**：上一層 adapter 的 `handoff.produces` 要對得上下一層 adapter 的 `handoff.consumes`（`kind` 相同）；對不上 → 塔台派工時警告，退回 `goal-text`（把產物路徑當一般文件交給下一層）。
-4. **回寫**：下一層執行完，上一層的狀態由**產生產物的 adapter** 的 `handoff.writeback` 決定（`by: worker-step` → 執行工單加回寫步驟，塔台 `*sync` 複查；沿用 `work-order-system.md` 的雙層保障）。
+4. **回寫**：下一層執行完，上一層的狀態由**產生產物的 adapter** 的 `handoff.writeback` 決定（`by: worker-step` → 執行工單加回寫步驟，塔台 `*sync` 複查；沿用 `work-order-system.md` 的雙層保障。
+   `by: tower-closeout`（v6.7.0+）→ Worker 不回寫，塔台收單判 `DONE` 後跑 `writeback.command`，步驟只在 `work-order-system.md` § 回報處理流程）。
 5. **審查用誰**：`methodology_review: inherit` 跟主方法論；換執行層會失去原方法論內建在執行流程裡的審查（例：bmad 的 Review Triage），派工摘要要提示（G0 Q4 已接受的取捨）。
 6. **能力不足的層**：見 § 降級 最後一列。
 
@@ -447,18 +481,20 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 1. 判斷 request_kind（§ 需求類型）
 2. 讀設定：default → global → project → session，每個鍵取最高優先層的值（欄位級覆蓋），記下每個鍵的來源；
    再套工單覆寫（§ 抽換 › 工單覆寫）：整張覆寫 → 規劃～驗證四層都設為 X；指定層覆寫 → 該層設為 X（後套，優先）
-3. methodology = auto → 偵測 bmad adapter；可用就是 bmad，否則 none
+3. methodology = auto → 偵測 bmad adapter；可用就是 bmad，否則 none（永遠不會是 bmad7，§ 抽換 R-2）
 4. 對本單需要的每一層：
      owner = 該層設定（inherit → 主方法論）
      resolved_from.<層> = 該層值的來源（inherit → 主方法論的來源；工單覆寫 → workorder）
      owner 的 adapter 找不到、壞掉或未安裝 → § 降級
      entry = adapter.routing[request_kind][layer]；沒有 → § 降級（能力不足）
+     owner 是 bmad 或 bmad7 → 以 bmad7 adapter 的 detection.project_markers 查本單 repo 根，照 § 抽換 R-4（由 auto 而來的 bmad）、R-5（明寫的 bmad／bmad7）
 5. 收集所有已安裝 adapter 的 session.hooks + hook_probe → 套 methodology_guard（§ 與 hook／session 路由的相處規則 第 2 點；
    warn → 工單加 ### 方法論邊界，沒有任何層由 adapter 負責時也加）
 6. 寫 frontmatter methodology（resolved_from 每層各記）、內文 ### 方法論工作流程、required_when 段落；
    subagent_writes 寫 deny，只有 methodology_subagent_writes = per-workorder 且本單有〈方法論子代理授權〉段時寫 authorized；
    把 adapter.artifacts.writes 放進 affects_files（或指定到 scratchpad）
-7. 派工摘要加一行「方法論：<層> → <adapter>/<workflow>（版本、來源）」；有常駐注入時附 always_on_tokens
+7. 派工摘要加一行「方法論：<層> → <adapter>/<workflow>（版本、來源）」；有常駐注入時附 always_on_tokens；
+   第 4 步有 R-4／R-5 的警告時附一行（只寫一次）
 ```
 
 **何時解析**（D336 G-6）：
@@ -475,12 +511,12 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 
 | 方式 | 位置 | 誰維護 |
 |---|---|---|
-| CT 內建 | `control-tower/references/adapters/<id>.yaml` | CT（目前只有 `bmad`） |
+| CT 內建 | `control-tower/references/adapters/<id>.yaml` | CT（`bmad`；v6.7.0 起加 `bmad7`） |
 | 外部 skill | `ct-adapter-<id>/`，裝在 `${CLAUDE_CONFIG_DIR:-~/.claude}/skills/`、`${CODEX_HOME:-~/.codex}/skills/`、`~/.gemini/config/skills/`（Antigravity CLI，v6.5.0+） | adapter 作者（CT 官方或社群） |
 | 專案本地 | `_ct-workorders/_adapters/<id>/` | 專案 |
 
 **搜尋順序**：`methodology_adapters_path` > 專案 `_ct-workorders/_adapters/` > 外部 skill `ct-adapter-*` > CT 內建。
-同 `id` 取第一個找到的，派工摘要標出來源；專案可以用同 `id` 覆寫內建 bmad。
+同 `id` 取第一個找到的，派工摘要標出來源；專案可以用同 `id` 覆寫內建 bmad（`bmad7` 同理）。
 
 **`methodology_adapters_path`**（D336 G-4）：v1 只接受**一個**路徑（不接受清單或分隔符串接的多個路徑）。相對路徑以 **repo 根目錄**
 （`git rev-parse --show-toplevel`）為基準，不是 `_ct-workorders/`、也不是設定檔所在目錄；絕對路徑照用。
@@ -497,10 +533,13 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 - 不是 `ct-adapter-<id>/` 的 skill 結構：外部 skill 一律裝在 skills 目錄，由「外部 skill」那一層搜尋。
 - 描述檔照專案本地處理：`maintainer.kind: project-local`，`id` = 目錄名；`validate-adapter.py` 用 `--source project-local` 檢查
   （目錄名不是 `_adapters` 時，腳本的 `auto` 認不得來源）。
+- 要用這個路徑載入**內建 adapter 的副本**（例：改過的 `bmad7`）：放成 `<path>/<id>/adapter.yaml`，不能直接指 CT 的 `references/adapters/`
+  （內建資料夾是平放的 `<id>.yaml`，照上面的結構找不到）；副本的 `maintainer.kind` 照外部規則改成 `project-local`，留 `ct-builtin` 會被 `validate-adapter.py` M4 擋下。
 
 | adapter | 同步規則 |
 |---|---|
 | bmad（內建） | bmad-guide 更版時同一輪檢查 `adapters/bmad.yaml`（`tested_version`、`retired_names`、`routing`；`maintainer.sync_rule`）；不一致時以 bmad-guide 為準（§ 未來介接 › 有 guide 的方法論） |
+| bmad7（內建，v6.7.0+） | 同上，對象是 bmad7-guide 與 `adapters/bmad7.yaml`；`retired_names` 從上游五份 `retired.toml` 轉寫 |
 | 外部 skill | 上游版本超出 `version_range` 時重驗；不跟 CT 版號綁 |
 | 專案本地 | 專案自行決定 |
 
@@ -525,6 +564,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 | 方法論 | guide | 理由 |
 |---|---|---|
 | bmad | ✅ `bmad-guide` | 符合 1～4：名稱隨 BMad-Method 版本變動、依產物狀態選下一步、退役名多、提供中文教學 |
+| bmad7 | ✅ `bmad7-guide` | 符合 3、4：上游 v7 自帶路由（BMad Agent `bmad`），但改名與退役多、上游文件只剩英文；guide 主要是中文教學與 CT 路由快照（`references/ct-routing.md`），不是第二個 router |
 | pstack | ❌（反例） | 自帶 `poteto-mode` 路由與 playbook，改版快；CT 需要的資訊都在 `ct-adapter-pstack` |
 
 ## 衝突與防護
@@ -605,3 +645,7 @@ CT 不散布上游的任何檔案或原文，下列都是使用者在自己專�
 - v6.6.0-pre.1（T0622）：預覽；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改動是塔台收尾清單 `*clear` 與 BAT 自動換新的偵測與退路，見 CHANGELOG `[6.6.0-pre.1]`）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.6.0-pre.2（T0624）：預覽；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改動是選用的 context 門檻提醒，見 CHANGELOG `[6.6.0-pre.2]`）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.6.0（T0626）：正式版 MINOR（自 6.6.0-pre.2 定稿，取代 6.5.2 成為穩定版）；**契約不變**（本檔、`adapters/bmad.yaml` 與方法論轉接規則都沒有改；本版改動是塔台收尾清單 `*clear` 與選用的 context 門檻提醒，見 CHANGELOG `[6.6.0]`）；內建 `adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.7.0-pre.1（T0636）：預覽；**契約仍 `ct-methodology-adapter/v1`、只有相加**：新內建 adapter `bmad7`（`adapters/bmad7.yaml`，`adapter_version` 0.1.0、`prototype`）；欄位表 `detection` 加選填 `project_markers`（`present_any`／`absent_all`，相對本單 `repo` 根），`handoff.writeback.by` 加值 `tower-closeout` 與選填 `command`，`retired_names` 的 `kind` 建議值加 `renamed`；§ probe 怎麼解析 skill 根目錄 第 5 點寫明 `search` 相對路徑以 repo 根為基準；新 § 抽換 › BMAD v6 與 v7 並存（R-1～R-6：`auto` 永遠不選 `bmad7`、v7 專案保護）；§ 解析步驟 第 3、4、7 步、§ 分層疊加 第 4 點、§ runtime 支援、§ 散布與搜尋順序、§ 未來介接、§ 引入方式 建議表各加 bmad7。`tracker` 不加 `command`（`bmad7` 用 `tracker: {}`）。`validate-adapter.py` M8、M13 檢查新欄位。內建 `adapters/bmad.yaml` 只改註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.7.0-pre.2（T0639）：預覽；依 `bmad7` 不用 LLM 的隔離驗收（T0637）修正，**契約仍 `ct-methodology-adapter/v1`、只有相加**：欄位表 `handoff.writeback` 加選填 `precheck`（`command`、`json_path`、`expect`：回寫前確認狀態，不符就不回寫）、`commit_after`、`commit_path_json`（回寫後塔台只提交改動的那個檔），用法只在 `work-order-system.md` § 回報處理流程 第 2.5 步；`kind` 建議值加 `removed`；§ 抽換 R-4 ② 遷移中（兩種標記都在）改成本單 `none`（警告句寫明同名 skill 已被換成 v7 版）；已知漏報改寫成「setup 之前」；§ runtime 支援 補 `.agent/skills` 與 `.agents/skills` 的落點差異；§ 散布與搜尋順序 補內建 adapter 副本的放法。`validate-adapter.py` M13 檢查新鍵。內建 `adapters/bmad7.yaml` `adapter_version` 0.1.0 → 0.1.1（`project_markers.present_any` 加 `_bmad/method/scripts/tickets.py`、`writeback.precheck`／`commit_after`／`commit_path_json`、`.agent/skills` 註解）；`adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.7.0-pre.3（T0641）：預覽；依 `bmad7` 真 Worker 的驗收修正，**契約仍 `ct-methodology-adapter/v1`、只有相加**：欄位表 `handoff` 加選填 `redispatch`（`check`：`command`、`json_path`、`when`；`command`；選填 `commit_after`、`commit_path_json`：重派同一個 ref 前塔台先處理方法論狀態），用法只在 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備；§ runtime 支援 `bmad7` 在 agy 上改成 planning 層已實測一次、execution／review 層未驗證（派工摘要的警告只在這兩層出現）。`validate-adapter.py` M13 檢查新鍵。內建 `adapters/bmad7.yaml` `adapter_version` 0.1.1 → 0.1.2（`handoff.redispatch`＝`tickets.py find` 是 `blocked` 時 `mark {ref} draft` 並只提交該 plan；`ticket_ref` 與 `consumes` 寫明確形式 `ticket <ref>`；`detect_env.py write` 列進 Worker 不跑的 setup 層級；`tickets.py` `pull`／`add`／`move` 與 `list_templates.py --merge` 的寫入註記；子代理被轉成背景的註記）；`adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.7.0（T0644）：正式版 MINOR（自 6.7.0-pre.4 定稿，取代 6.6.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`**（相對 6.6.0 只有相加，見 v6.7.0-pre.1～pre.3 列；pre.4 沒有改方法論）。定稿只改版號、引入標記（「v6.7.0-pre.N+」等改寫成 v6.7.0）與預覽標示，§ Beta 實作狀態 的三列預覽併成一列。內建 `adapters/bmad7.yaml` `adapter_version` 仍 0.1.2、`adapters/bmad.yaml` 仍 0.2.2（兩檔都只改版號註解）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。

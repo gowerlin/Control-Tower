@@ -38,7 +38,7 @@ export interface ThemeConfig extends DefaultTheme.Config {
 const DEFAULT_BAT_SITE_URL = 'https://gowerlin.github.io/better-agent-terminal/'
 // 推廣影片第二季簡報 PDF 的 Release 附件網址：同上，只能寫在設定裡，允許清單只放行到 podcast-s2/ 這一層
 const PODCAST_RELEASE_URL = 'https://github.com/gowerlin/Control-Tower/releases/download/podcast-s2/'
-// 發行 zip 的 Releases 網址：同上，只能寫在設定裡；tag 規則 ct-v<CT 版號>、bmad-guide-v<bmad-guide 版號>，由 CtDownload 組
+// 發行 zip 的 Releases 網址：同上，只能寫在設定裡；tag 規則 ct-v<CT 版號>、bmad-guide-v<bmad-guide 版號>、bmad7-guide-v<bmad7-guide 版號>，由 CtDownload 組
 const CT_RELEASES_URL = 'https://github.com/gowerlin/Control-Tower/releases/'
 // 課程示範專案的公開程式碼 repo：同上，只能寫在設定裡；投影片 PDF 放在上面 Releases 的這個 tag（前綴已在允許清單）
 const COURSE_CODE_REPO_URL = 'https://github.com/gowerlin/ct-bat-bmad-go-sms'
@@ -169,7 +169,8 @@ const sidebar: DefaultTheme.SidebarItem[] = [
       { text: '專區首頁', link: '/guide/' },
       { text: 'CT Guide', link: '/guide/ct-guide' },
       { text: 'CT Guide 學習路線', link: '/guide/learning-path' },
-      { text: 'BMad Guide', link: '/guide/bmad-guide' }
+      { text: 'BMad Guide', link: '/guide/bmad-guide' },
+      { text: 'bmad7-guide（BMAD v7）', link: '/guide/bmad7-guide' }
     ]
   },
   {

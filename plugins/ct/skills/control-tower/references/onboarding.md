@@ -229,6 +229,10 @@
 - 塔台照 [methodology-adapters.md](methodology-adapters.md) § 散布與搜尋順序 找到的 adapter，一個一列（`<id>`：`display_name`）
 - [其他] 輸入 adapter id：________（還沒安裝也可以，之後派工時找不到會照 § 降級 退回，不會卡住）
 
+> BMAD 有兩份內建 adapter（v6.7.0+）：`bmad`（BMAD v6，搭 `bmad-guide`）與 `bmad7`（BMAD v7，搭 `bmad7-guide`）。
+> 選 A（自動偵測）**一律是 v6**，不會選到 `bmad7`；這個專案用的是 BMAD v7 就在 5-B 選 `bmad7`。用 v6 的自動偵測派到 v7 專案時，塔台會在派工摘要提醒、
+> 那張單不套方法論（[methodology-adapters.md](methodology-adapters.md) § 抽換 › BMAD v6 與 v7 並存）。
+
 **複述確認**：
 
 > 這個專案的主方法論是 [自動偵測／<id>／不使用]。

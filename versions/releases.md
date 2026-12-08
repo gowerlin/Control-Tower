@@ -1,21 +1,139 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.6.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.7.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.6.0**（2026-12-07）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 73 版（v2.1.1 ～ v6.0.1）請看[演進史](./evolution)。
+目前版本 **v6.7.0**（2026-12-08）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 74 版（v2.1.1 ～ v6.0.2）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.7.0 <small>2026-12-08</small> {#v6-7-0}
+
+
+> **正式版：內建 BMAD-METHOD v7 的方法論轉接（adapter `bmad7`），與 v6 的 `bmad` 並列，預設仍是 v6。** BMAD v7 是全面重建：很多 skill 名稱沒變、意思卻變了（`bmad-build`、`bmad-build-auto`、
+> `bmad-code-review`…），狀態也不同（v7 的 build 停在 `built`，`done` 要由人或編排者寫），所以 v6 與 v7 不能共用同一份 adapter。
+> **預設仍是 v6**：`methodology` 沒設（`auto`）時只會選 `bmad`，**永遠不會自動選 `bmad7`**；要用 v7，專案設定寫 `methodology: bmad7`（或對單張工單說「這張用 bmad7 做」）。
+> `auto` 選到 `bmad`、而工單的 repo 是 v7（或 v6→v7 遷移中）時，派工摘要警告一次，這張工單不帶方法論，並提示怎麼設定。
+> **`built` 與 `done`**：Worker 跑 v7 的 build 停在 `built`、不寫 `done`；塔台收單判 `DONE` 之後，先確認票證是 `built`，再回寫成 `done` 並只提交那個檔。
+> 另有兩項小改動：塔台收尾清單在**不是 git repo 的專案**改成列出寫過的塔台檔與驗證證據（仍是擋住項）；決策編號超過三位數的寫法寫明。
+> 本版由 `6.7.0-pre.1`～`6.7.0-pre.4` 四個預覽版定稿；`bmad7` 已在 repo 外的暫存專案經過兩段實機驗收（不呼叫模型的安裝與回寫指令；真 Worker 跑 v7 的 skill、塔台收單回寫），見〈實機驗證〉與〈Known unverified〉。
+> **需要的 BAT**：與 6.6.0 相同（契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）；Antigravity CLI Worker 的 `agentSessionId` 判讀依 BAT `0.8.1-pre.7` 起的回傳。
+> **契約版本不變**：方法論契約仍是 `ct-methodology-adapter/v1`（只有相加的選填欄位，舊 adapter 不必改）；`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變。
+> **plugin**：正式版 6.7.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.7.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。搭配的 `bmad7-guide` v7.2.1 另外發布。
+> **下載**：GitHub Release `ct-v6.7.0`（Latest）；6.6.0 成為上一個穩定版，Release `ct-v6.6.0` 仍可下載。
+> 內建 `bmad7.yaml` 0.1.2；`bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6 都只改版號。
+
+### 升級說明
+
+**從 `6.6.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定。沒有用 BMAD v7 的專案，行為和 6.6.0 相同。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（新檔 `references/adapters/bmad7.yaml`；`methodology-adapters.md`、`work-order-system.md`、
+  `work-order-template.md`、`tower-config.md`、`onboarding.md`、`enhancement-integration.md`、`auto-session.md`、`session-wrapup.md`、`decision-log-system.md`、`SKILL.md`、
+  `adapters/bmad.yaml` 的註解、`scripts/validate-adapter.py`）、`ct-help`、`ct-exec`（一句）、`ct-insights`（讀決策編號的正則）；其餘 4 個只改版號。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.7.0。
+- **要用 BMAD v7**：
+  1. 安裝 BMAD v7 並由你先跑過 `bmad setup`；Worker 不會在工單裡替你跑 setup 或安裝任何東西。
+  2. 另外安裝 `bmad7-guide` skill（v7.2.1；BMAD v7 的中文教學與 CT 路由依據，和 v6 的 `bmad-guide` 可以同時安裝）。`bmad7` 找不到 `bmad7-guide` 時，該層退成自由文字。
+  3. 專案設定 `*config methodology bmad7 --save project`（或只在某一層用：`*config methodology_execution bmad7`），用 `*config methodology` 確認解析結果。
+  4. 其他注意事項（working tree 要乾淨、`bmad-build-auto` 要〈方法論子代理授權〉、停在 `BLOCKED` 之後怎麼重派）見安裝指南 § 2.78。
+- 一個塔台管多個 repo、其中有 v6 也有 v7：v7 的那些單用工單覆寫（「這張用 bmad7 做」）；警告依每張單自己的 repo 判斷。
+- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
+
+**從 `6.7.0-pre.1`～`6.7.0-pre.4` 升級**：換 skill 檔案即可。相對 pre.4 只多了收尾清單的非 git 例外、專案收工流程是外層、決策編號的寫法（見〈Changed〉前三項）；
+用 `methodology_adapters_path` 載入了自己的 `bmad7` 副本的，照寫明的放法（`<路徑>/bmad7/adapter.yaml`、`maintainer.kind: project-local`）並把本版 `bmad7.yaml` 合進副本（`adapter_version` 0.1.2，與 pre.3、pre.4 相同）。
+
+### Added
+
+- **內建 adapter `bmad7`**（`references/adapters/bmad7.yaml`，`adapter_version` 0.1.2、`prototype`；對應 BMAD-METHOD `>=7.0.0 <8.0.0`，以 7.2.1 核對）：
+  - 偵測 `bmad7-guide`（Claude Code、Codex、Antigravity CLI 的手動安裝，與 plugin 安裝；`current_version` 版本標記）
+  - 路由：規劃 Sofia `bmad-agent-po`（研究走 `bmad-deep-recon`）、執行 `bmad-build`（無人值守 `bmad-build-auto`）、審查 `bmad-code-review`、驗證 TEA（或 `bmad-qa-generate-e2e-tests`）；
+    派工時 ticket 參數寫成 `ticket <ref>`（例 `bmad-build-auto ticket 2.3`），每個入口的說明指向 `bmad7-guide` 的 `references/ct-routing.md`
+  - 狀態對應：`built`＋工單驗證通過 → `DONE`；`blocked` 依原因分成 `BLOCKED`（要人決定、環境問題、派錯單）與 `FAILED`（驗證或修復迴圈失敗）
+  - CT 規則優先的地方：tree 不乾淨或分支不符、plan 核准選單在 yolo 下改問塔台；上游 build 自己做的 commit 照 CT 的 commit 規則；Worker 不寫 `done`、
+    不跑 `bmad setup`（也不跑會改專案設定的 `detect_env.py write`）、不安裝、不推外部 tracker
+  - 退役與改名：從上游五份 `retired.toml` 轉寫 98 個名稱（改名 6、移除 92）
+  - Antigravity CLI：planning 層已實測；execution 或 review 層派給 Antigravity CLI Worker 時，派工摘要會提示這兩層未驗證
+- **v6 與 v7 並存規則**（`methodology-adapters.md` § 抽換 › BMAD v6 與 v7 並存，唯一權威）：`auto` 永遠不選 `bmad7`；`auto` 遇到有 v7 標記的 repo（只有 v7，或 v6→v7 遷移中兩種標記都在）→
+  派工摘要警告一次、這張工單不帶方法論、提示設定 `methodology: bmad7`；明寫 `bmad` 而 repo 是 v7、或明寫 `bmad7` 而 repo 是 v6 → 照設定、警告一次；已派出的工單不重新解析。
+  v7 標記含 `_bmad/method/scripts/tickets.py`，所以以 `-g`（使用者層）或 plugin 安裝的 v7 專案跑過 `bmad setup` 之後也認得出來
+- **塔台收單回寫 v7 票證的 `done`**（`work-order-system.md` § 回報處理流程 第 2.5 步，唯一權威）：工單的 adapter 寫了 `writeback.by: tower-closeout`、回報區有票證 ref、塔台判 `DONE` →
+  先跑唯讀的確認（`bmad7`：plan 是 `built` 才回寫）→ 在工單 repo 的根目錄跑回寫指令 → 只提交回寫改動的那一個檔（不 push）。確認不符、回寫失敗（例：外部 tracker 時 exit `2`）或提交失敗都不重試，
+  收單確認寫「未回寫」或「已回寫、未提交」與原因並告訴你，收單結果不受影響；`PARTIAL`／`BLOCKED`／`FAILED` 不回寫
+- **重派前的方法論準備**（`work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備，唯一權威）：重派同一個方法論工作項前，塔台先照 adapter 的 `handoff.redispatch` 處理
+  （`bmad7`：plan 是 `blocked` → 改回 `draft`、從規劃重來，並只提交那個 plan）；任何一步失敗 → 不重派並告訴你原因。停下的原因要先由你或另一張工單排除，塔台不代刪、不代提交
+- **契約相加的選填欄位**（`methodology-adapters.md` 欄位表，仍 `v1`，舊 adapter 不必改）：`detection.project_markers`（`present_any`／`absent_all`）；`handoff.writeback.by` 的值 `tower-closeout`
+  與選填 `command`、`precheck`、`commit_after`、`commit_path_json`；`handoff.redispatch`；`retired_names` 的 `kind` 建議值加 `renamed`、`removed`；probe 的 `search` 寫相對路徑時以 repo 根目錄為基準（寫明）；
+  用 `methodology_adapters_path` 載入內建 adapter 副本的放法（`<路徑>/<id>/adapter.yaml`、`maintainer.kind: project-local`）
+- `validate-adapter.py`：檢查上述新欄位的結構與佔位字（只用 `{ref}`、`{project-root}`）；測試加內建 `bmad7` 與好、壞樣本
+- 派工摘要範例（`work-order-system.md`）、工單範例 D（`work-order-template.md`）、`*config methodology bmad7` 範例（`tower-config.md`）、`*onboard` 主題 5 的說明、`ct-help` 一段；
+  `ct-exec` 一句：`writeback.by: tower-closeout` 時 Worker 不回寫，只寫「由塔台收單回寫」與 ref
+
+### Changed
+
+- **收尾清單在不是 git repo 的專案**（`session-wrapup.md`）：專案資料夾不是 git repo（`git rev-parse --is-inside-work-tree` 失敗）時，「塔台檔案已 commit」這一項改判
+  「列出本次寫過的塔台檔（路徑＋大小或修改時間）＋驗證證據（例：`check-frontmatter.py` 的結果）」。仍是擋住項，列不出來就不通過，不是放寬；是 git repo 時照舊 commit。
+  不是 git repo 時「本機領先 origin」寫「不是 git repo」，收工出口不 push
+- **專案自訂的收工流程是外層**（`session-wrapup.md` § 專案擴充）：本地規則裡含「收工」字樣的流程照做，CT 收尾清單放在它的最後一步執行；本地規則仍不得取消或放寬 C0～C6
+- **決策編號超過三位數**（`decision-log-system.md` § D### 編號規則）：寫法改成「`D` 加三位以上數字（從 001 起，超過 999 照常往上，不補到固定位數）」；
+  `ct-insights` 的 `ct-session-stats.py` 讀決策編號的正則從三到四位放寬成三位以上，`ct-workflow-prefilter.py` 同步；測試加五位數的案例
+- **Antigravity CLI Worker 的 `agentSessionId` 判讀**（`auto-session.md` § Antigravity CLI Worker 第 2 點）：鍵在不在以 BAT MCP 回傳的原始 JSON 為準；
+  agy Worker 剛開工時值是 `null` 屬正常（鍵存在、值為 `null` ≠ 鍵不存在）。支援判斷的規則不變
+- **派工確認逾時的常見原因**（`auto-session.md` § Worker 啟動確認 exit `8`）：補 claude Worker 的「是否信任此資料夾」詢問（預設選項是離開）；處理不變：不重派、不代按，
+  請你在 Worker 分頁選信任。Antigravity CLI Worker 不會遇到
+- **設定檔的兩種寫法**（`tower-config.md` § 持久化檔案格式）：project／global 設定檔可以是頂層扁平鍵，也可以包在 `control-tower:` 底下；同一個檔不要混用；
+  `*config --save` 寫回時保留原寫法，新建的檔寫 `control-tower:` 格式
+- `auto-session.md` § 塔台換新對話 第 5 點改名〈驗證狀態〉、第 6 點同步：CT 端（`*clear` 全過後交給 BAT 換新、讀 BAT 的門檻值）已在塔台實機跑過（見〈實機驗證〉）；判斷規則不變
+- `methodology-adapters.md`：`methodology` 選項說明、§ 解析步驟、§ 分層疊加 第 4 點、§ runtime 支援、§ 散布與搜尋順序、§ 未來介接、§ 引入方式 的建議表各加 `bmad7`；
+  `SKILL.md` § Methodology Adapters、`enhancement-integration.md` § Level 2 加摘要與引用
+- 相對預覽版：「6.7.0-pre.N+」等引入標記改寫成 6.7.0，預覽標示改成正式版；`methodology-adapters.md` § Beta 實作狀態 的三列預覽併成一列。
+  除了上面前三項（非 git 例外、收工流程、決策編號），規則行為與 6.7.0-pre.4 相同
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.7.0 列）、`methodology-adapters.md` 版本歷史、
+  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml`／`bmad7.yaml` 的版號註解；`ct-adapter-pstack` 版號 6.7.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6、`bmad7` 0.1.2）
+- 安裝指南：§ 2.78 改寫成正式版；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- `methodology: auto` 對 v6 專案的解析：`bmad-guide` 有裝就是 `bmad`，否則 `none`（與 6.6.0 相同）；沒有用 BMAD v7 的專案行為與 6.6.0 相同，什麼都不用改
+- `adapters/bmad.yaml` 的路由、狀態對應、退役名稱、`version_range`（`<7.0.0`）都不變（只改註解，`adapter_version` 仍 0.2.2）；只有 `### BMad 工作流程` 舊段的舊工單照舊讀成 `bmad`
+- 方法論契約版本 `ct-methodology-adapter/v1`；`tracker` 沒有加新欄位（`bmad7` 用 `tracker: {}`，`ct-status sync` 對它不比對）
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；`menu_open` 的形狀與語意、`--set-role` 的呼叫與輸出解析、BAT 最低版號都不變
+- 設定鍵與值域、命令都不變（`bmad7` 是 `methodology` 一般的 adapter id）
+- 6.6.0 的收尾清單 `*clear`（除上述非 git 例外）、context 門檻提醒、BAT 自動換新都不變；Worker 端除了 `ct-exec` 那一句之外只改版號
+
+### 實機驗證（已驗證）
+
+- `bmad7` 第一段（在 repo 外的暫存專案，全程不呼叫模型）：以三種方式安裝 BMAD v7 7.2.1 並量了 v7 的安裝標記、以腳本跑完 `bmad setup`、實際跑了塔台的回寫指令（repo 內的票證成功、外部 tracker 失敗）
+- `bmad7` 第二段（真 Worker）：Claude Code Worker 跑 `bmad-build-auto`（oneshot）、`bmad-build`（oneshot、full；Checkpoint 1 在 yolo 下改問塔台，答覆後繼續）、`bmad-deep-recon`，都在工單裡跑完；
+  Antigravity CLI Worker 跑 `bmad-deep-recon`（自動載入工作區 `.agents/skills/`，沒有降級）；塔台在真正的收單流程裡跑回寫前確認、回寫與只提交 plan；
+  上游 build 遇到 working tree 不乾淨時，在改程式之前回 `blocked`
+- 6.6.0 列為未驗證的兩項已在塔台實機跑過：`*clear` 之後由 BAT 自動換新對話（排程 → `/clear` → `/control-tower` → 新塔台宣告後完成），以及 context 門檻提醒（用量超過 BAT 的門檻值時出現）
+
+### Known limitations
+
+- Claude Code 有時會把沒有要求背景執行的子代理改成非同步執行（驗收中 4 次裡 2 次），結果都有正常交回。Worker 等結果交回再往下做，不算違反上游「同步子代理」的要求；`bmad7.yaml` 只加註，不改欄位值
+
+### Known unverified
+
+1. Codex Worker 跑 v7 的 skill：未實測。
+2. Antigravity CLI 的 execution 與 review 層（`bmad-build`、`bmad-build-auto`、`bmad-code-review`）：未實測；派這兩層給 Antigravity CLI Worker 時派工摘要會提示。
+3. 重派前處理的整段流程（清掉 blocked → 重派 → build 從規劃重來）：指令與判斷已在暫存的票證專案以 `tickets.py` 逐步實跑，重派後的 build 未實測。
+4. `-g`（使用者層）或 plugin 安裝的 v7 專案：`bmad setup` 之前認不出是 v7（已知漏報），跑過 setup 之後靠 `_bmad/method/scripts/tickets.py` 認出；這兩種安裝方式的標記只在暫存專案以腳本量過，沒有在這樣安裝的專案裡實際派工。
+5. v6 沒有 `_bmad/method/scripts/tickets.py` 只對照過 6.12.4；更早的 v6 版本未查。
+6. 在 coding tool 裡由 `bmad` 帶的 `bmad setup`（設定題、導覽、star 提示）：未實測（以腳本與預設答案跑）。
+7. 上游 v7 改版很快，`bmad7` 是 7.2.1 的快照，可能落後；落後時路由以 `bmad7-guide` 為準，派工摘要會提示更新 adapter。
+8. 收尾清單 C6 的非 git 例外：只有規則文字，沒有在不是 git repo 的專案實機跑過。
+
+6.6.0 列的第 3、4 項（Codex、Antigravity CLI 在對話中換新的指令；status line 有沒有寫 `ctx-bridge/1` 檔）本版沒有改，仍照 `[6.6.0]`。
 
 ## 6.6.0 <small>2026-12-07</small> {#v6-6-0}
 
@@ -934,75 +1052,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.6.0），�
 6. 收單時把回報區的「待實機／待使用者執行」項目自動寫成 `A-n`：實機的 `A-n` 是應要求寫入的
 7. `user_inbox: off`、`reminders`、筆數超過上限的警告：只有樣本測試
 
-## 6.0.2 <small>2026-11-25</small> {#v6-0-2}
-
-
-> **修正：長內容與含反斜線的內容經過 shell 時常常寫壞。** 塔台與 Worker 把回報、腳本或 JSON 用 heredoc 塞進一個 Bash 指令時，指令跳脫後約 7,500 字元以上就會被
-> Bash 工具截斷，bash 只看到半段指令，固定以 `unexpected EOF` 失敗，整段內容只能重新產生（本機約 2,300 個 session 的紀錄裡，這個長度以上的 Bash 指令 711 次有 706 次失敗）。
-> heredoc 也會把兩個反斜線收成一個，讓照 Python 規則寫對的正則或 Windows 路徑在 Python 讀到時已經錯了；`python -I` 會忽略 `PYTHONIOENCODING`，
-> 主控台是 cp950 這類編碼時印不出中文。規則寫成「注意 X」時這些錯誤沒有減少，所以本版把做法寫成「改做 Y」：長內容先用 Write 工具寫檔，再執行或送入。
-> `*sync` 另加一步只回報的 frontmatter 自檢。**BAT 塔台面板契約 v1 不變**；沒有新設定鍵或命令；BAT 最低版本不變（`>= 0.7.0-pre.7`）。
-> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.0.1` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單、舊快照與 `_tower-state.md` 照常。
-
-- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `ct-exec`（新權威節）、`control-tower`（引用、`yolo-mode.md` 的 stdin 寫法、`*sync` 自檢、python 範例）、
-  `ct-done`（引用）、`ct-evolve`（引用 frontmatter 權威節）、`ct-insights`（python 範例與腳本用法說明）；其餘 3 個只改版號。
-- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker session 仍照舊版規則。
-- `*sync` 的自檢只回報：第一次跑可能列出既有工單裡解析失敗的 frontmatter（例：值以反引號或 `*` 開頭、含 `: `）。不修也不影響 `*sync`；要修就把該值整個加引號。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.0.2（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-### Added
-
-- `ct-exec/SKILL.md` 新增 § Long Content Via Files（**唯一權威**），寫成要怎麼做：
-  - 回報區、長段落、工單補充：用 Edit 或 Write 工具直接寫進工單，**不用** heredoc、`cat >>`、`echo >>` 附加
-  - 腳本、JSON、要送 stdin 的內容：先用 Write 工具寫到 session scratchpad 檔，再用短指令執行，或以 `< 檔案`（bash）／`Get-Content -Raw 檔案 | …`（pwsh 7）送入；不用 heredoc 或 here-string
-  - 什麼時候改寫檔：指令超過一個畫面、含反斜線、或有兩層以上引號
-  - 原因：長指令被截斷、heredoc 收合反斜線、Write／Edit 會把 `\uXXXX` 寫成實際字元（反斜線在程式裡用 `chr(92)` 組，寫完以 bytes 驗證）
-  - Python 一律 `python -X utf8 -I -B`（`-X utf8` 在 `-I` 下仍有效）；交給原生程式的路徑在 Git Bash 先 `cygpath -m`
-- `work-order-system.md` § 主方法論 tracker 同步 › 同步流程：`*sync` 新增第 6 步，對熱區（`_ct-workorders/` 的 `*.md`，不含 `_archive/`）跑 `check-frontmatter.py`，
-  有問題就在同步摘要列出檔名、行號、問題類型與「把該值整個加引號」的建議；**不自動修、不阻擋 `*sync`**；腳本不在時照權威節的退路。
-  字串寫法與退路的權威仍是 `memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢，這裡只引用
-
-### Changed
-
-- `control-tower/SKILL.md` § Alignment And Work Orders、`ct-done/SKILL.md` 第 6 步、`ct-exec/SKILL.md` § Phase 4 第 2 步與 § Questions For Tower：改成引用 § Long Content Via Files
-- `yolo-mode.md` § BAT 通道「內容只走 stdin」：「Windows 用 pwsh 7 或 Git Bash heredoc」改成先用 Write 把內容寫到 scratchpad 檔，再以 `< 檔案` 或 `Get-Content -Raw 檔案 | …` 送 stdin；
-  § Worker 向塔台提問 3-A 的兩個 `--ask` 範例與 PowerShell 寫法、§ 塔台答覆 的 `--answer` 範例都改成先寫檔
-- python 指令範例加 `-X utf8 -I -B`：`memory-protocol.md` § 寫入後自檢（腳本；PyYAML 退路改成先寫檔、用 `python -X utf8 -B`，因為 `-I` 會找不到裝在使用者層的 PyYAML）、
-  `work-order-system.md` § 收單快照、`ct-exec/SKILL.md` § Frontmatter Rules、`ct-insights/references/analysis-rules.md`（三個命令與直譯器說明）、
-  `check-frontmatter.py`、`validate-adapter.py`、`run_tests.py`、`ct-session-stats.py`、`ct-workflow-prefilter.py` 與其單元測試的用法說明（只改說明文字，程式行為不變）
-- `version-governance.md` § 安裝／升級流程：路徑說明補「本機 Bash 工具可能設有 `MSYS_NO_PATHCONV=1`，`/c/…` 不會自動轉換；交給原生程式的路徑先 `cygpath -m`／`-w`」
-- `ct-evolve/SKILL.md` `--skill`：草擬候選 skill 的 `SKILL.md` frontmatter 時，照 `memory-protocol.md` 的 frontmatter 權威節加引號並自檢
-- `memory-protocol.md` § 寫入後自檢 › 時機：加一句指向 `*sync` 第 6 步
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.0.2 列）、`methodology-adapters.md` 版本歷史（加 6.0.2 列，契約不變）、
-  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.0.2（`adapter_version` 仍 0.2.6）
-- 安裝指南：新增 § 2.67 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 4.1 安裝腳本的 python 加 `-X utf8 -I -B`、路徑說明補 `MSYS_NO_PATHCONV=1`；§ 14 `*sync`、`/ct-exec`、`/ct-done` 三列
-
-### Unchanged
-
-- BAT 塔台面板讀取契約 v1（`summary_version: 1`、欄位與型別）；BAT helper 的參數、exit code 與「內容只走 stdin」的要求本身（只改了怎麼準備 stdin 的內容）
-- 設定鍵與預設值、狀態值、frontmatter 欄位、命令、派工命令（`--skill` + `--workorder`）、BAT 最低版本（`>= 0.7.0-pre.7`）
-- `memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢 的規則內容；`check-frontmatter.py` 的檢查項、輸出與 exit code
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔；`ct-session-stats.py`（0.2.0）的行為
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；plugin 規則
-- 歷史段落（本檔 `[6.0.1]` 以前的段落、版號表舊列、安裝指南 § 2.66 以前的章節）與「v6.0.1+」等引入標記不改
-
-### Known unverified（已知未驗）
-
-`[6.0.0]` 的 41 項與 `[6.0.1]` 的 2 項不變。本版另有：
-
-- 塔台與 Worker 換上 6.0.2 後，是否真的改用 Write 寫檔、不再用 heredoc 附加回報（含 Codex Worker），尚未實機觀察
-- `*sync` 第 6 步在實際塔台 session 的輸出格式與耗時，尚未實機觀察（腳本本身已有樣本測試）
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 83 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 84 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 73 版與九個世代
+- [演進史](./evolution)：更早的 74 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

@@ -17,10 +17,10 @@ const twoCliRows = [
 ]
 const towerRows = [
   ['*rescan', '完整掃描，刷新塔台狀態檔的環境快照', '—', 'v4.0.1'],
-  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0）'],
+  ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0；methodology 可寫 bmad7：6.7.0）'],
   ['*help', '不離開塔台查使用說明', '[主題]：commands、workflow、config、workorder、status、tips、methodology', 'v3.2.0（methodology：6.0.0）'],
   ['*sync', '以工單檔為事實來源，校準塔台記憶、工單與 sprint-status.yaml', '—', 'v3.2.0'],
-  ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0'],
+  ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0（不是 git repo 的專案、收工流程外層：6.7.0）'],
   ['*pause', '凍結進行中的工單，處理緊急任務', '[原因]', 'v3.2.0'],
   ['*resume', '恢復被暫停的工單', '[工單編號]', 'v3.2.0'],
   ['*bug', '登記 BUG 單（6.0.0 起預設啟用）', '[標題]', 'v4.0.0'],
@@ -85,9 +85,9 @@ const towerRows = [
 - **參數**：一個工單編號或路徑。同一個編號在 `_ct-workorders/` 下找到多張時，Worker 停下來請你指定。
 - **執行環境**：由塔台派工時傳入，Worker 不讀設定檔決定模式。`CT_MODE`：`yolo`／`ask`／`off`／`on`（沒有或不合法時當成 `ask`）；`CT_INTERACTIVE`：`1` 允許研究型互動、`0` 禁止；`CT_HOME`：在 BAT 的 worktree 隔離分頁裡才有，指向主 checkout。
 - **在哪用**：Worker session（一張工單一個新的 session）。
-- **做什麼**：執行一張工單的完整生命週期——讀專案規則與整張工單 → **落點檢查**（任何寫入之前；`repo` 不符就停）→ 標 `IN_PROGRESS` → 只在範圍內執行 → 跑驗收、證據分道記錄 → **反序收尾**（產品 commit → 回報區 → 最終狀態 → 工單 commit）→ 通知塔台。通知與提問用收到的**完整工單 ID**：`/ct-exec CP-T0113` 回的是 `CP-T0113 完成`，不會截成 `T0113`；送出前先和工單 frontmatter 的 `id` 比對，不一致就改用 `id`（v5.13.1 起）。工單原本就是 `IN_PROGRESS` 時記成接續執行。`CT_MODE=yolo` 時不問你，有問題寫進工單問塔台；一次問多題時只有最後一題叫醒塔台（v5.15.0 起）。6.0.0 起：收尾時把自己的 session id 寫進 frontmatter `session_ids`；在跑驗收前、產品 commit 前、寫回報前各看一次有沒有新的〈塔台補充（執行中 #N）〉段並照做（見[執行中補充](/deep/features/recovery#addenda)）；工單有 frontmatter `methodology` 時帶入方法論，呼叫方法論 skill 都記進回報；被 compact 或 resume 後先重讀整張工單。v6.0.1+：寫完 frontmatter 自檢——每次寫完 frontmatter、commit 前用 `control-tower/scripts/check-frontmatter.py` 檢查，解析失敗不得 commit（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.0.2+：長內容先寫檔——回報與長段落用 Edit／Write 工具直接寫進工單，腳本、JSON、要送 stdin 的內容先寫到 scratchpad 檔再執行或以 `<` 送入，Python 用 `python -X utf8 -I -B`（見[長內容先寫檔](/lifecycle#long-content)）。v6.4.0+：自檢另擋重複的鍵（`duplicate-key`，鍵名與兩處行號），有沒有 PyYAML 都擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.5.0+：Antigravity CLI 也用 `/ct-exec`；`session_ids` 依 Worker 的 runtime 讀自己的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`），讀不到寫 `unavailable`、不改讀別家的（見 [session id 先判定 runtime](/deep/features/antigravity#session-id)）；寫進工單、commit、回報的時間值一律以指令取得系統時間，三種 runtime 都適用。v6.5.2+：自檢另擋 `bad-indent`、`plain-key-suspicious`（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）；沒有 `CT_MODE`（照 `ask`）而有通知變數時，收尾照常跑通知（不帶 `--submit`），把訊息預填到塔台輸入框，失敗才給手動訊息（見[派工 › 面板「▶ 執行」與受限 Worker](/deep/features/dispatch#panel-run)）；`bat_whoami` 的 `agentKind` 是 `null` 時不做 session id 交叉確認。
-- **起始版本**：v2.1.1（獨立 skill：v3.1.0；`$` 入口：v5.0.3；落點檢查：v5.0.4；yolo 向塔台提問：v5.5.0；完整工單 ID 通知：v5.13.1；一批提問只叫醒塔台一次：v5.15.0；session id、執行中補充、方法論：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0；Antigravity CLI、session id 先判定 runtime：6.5.0；自檢擋縮排錯誤、沒有模式時預填通知：6.5.2）
-- **權威出處**：`ct-exec/SKILL.md`（§ Startup、§ Mode And Environment、§ Landing Zone Check、§ Phase 1～4、§ Questions For Tower (`CT_MODE=yolo`, v5.5.0+)、§ BAT Notify And Fallback；6.0.0 起另有 § Tower Addenda Check、§ Methodology、§ Phase 4 › Session id；6.0.1 起 § Frontmatter Rules 加字串寫法與寫入後自檢；6.0.2 起 § Long Content Via Files）；`control-tower/references/work-order-system.md` § 回報與通知用的工單 ID
+- **做什麼**：執行一張工單的完整生命週期——讀專案規則與整張工單 → **落點檢查**（任何寫入之前；`repo` 不符就停）→ 標 `IN_PROGRESS` → 只在範圍內執行 → 跑驗收、證據分道記錄 → **反序收尾**（產品 commit → 回報區 → 最終狀態 → 工單 commit）→ 通知塔台。通知與提問用收到的**完整工單 ID**：`/ct-exec CP-T0113` 回的是 `CP-T0113 完成`，不會截成 `T0113`；送出前先和工單 frontmatter 的 `id` 比對，不一致就改用 `id`（v5.13.1 起）。工單原本就是 `IN_PROGRESS` 時記成接續執行。`CT_MODE=yolo` 時不問你，有問題寫進工單問塔台；一次問多題時只有最後一題叫醒塔台（v5.15.0 起）。6.0.0 起：收尾時把自己的 session id 寫進 frontmatter `session_ids`；在跑驗收前、產品 commit 前、寫回報前各看一次有沒有新的〈塔台補充（執行中 #N）〉段並照做（見[執行中補充](/deep/features/recovery#addenda)）；工單有 frontmatter `methodology` 時帶入方法論，呼叫方法論 skill 都記進回報；被 compact 或 resume 後先重讀整張工單。v6.0.1+：寫完 frontmatter 自檢——每次寫完 frontmatter、commit 前用 `control-tower/scripts/check-frontmatter.py` 檢查，解析失敗不得 commit（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.0.2+：長內容先寫檔——回報與長段落用 Edit／Write 工具直接寫進工單，腳本、JSON、要送 stdin 的內容先寫到 scratchpad 檔再執行或以 `<` 送入，Python 用 `python -X utf8 -I -B`（見[長內容先寫檔](/lifecycle#long-content)）。v6.4.0+：自檢另擋重複的鍵（`duplicate-key`，鍵名與兩處行號），有沒有 PyYAML 都擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。v6.5.0+：Antigravity CLI 也用 `/ct-exec`；`session_ids` 依 Worker 的 runtime 讀自己的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`），讀不到寫 `unavailable`、不改讀別家的（見 [session id 先判定 runtime](/deep/features/antigravity#session-id)）；寫進工單、commit、回報的時間值一律以指令取得系統時間，三種 runtime 都適用。v6.5.2+：自檢另擋 `bad-indent`、`plain-key-suspicious`（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）；沒有 `CT_MODE`（照 `ask`）而有通知變數時，收尾照常跑通知（不帶 `--submit`），把訊息預填到塔台輸入框，失敗才給手動訊息（見[派工 › 面板「▶ 執行」與受限 Worker](/deep/features/dispatch#panel-run)）；`bat_whoami` 的 `agentKind` 是 `null` 時不做 session id 交叉確認。v6.7.0+：BMAD v7（`bmad7`）的 build 停在 `built`，Worker **不寫 `done`**，回報區只寫「由塔台收單回寫」與票證 ref；塔台收單後先確認是 `built` 再回寫、只提交那個 plan；工單 `BLOCKED` 後要重派同一張 v7 票時，塔台重派前先清掉 plan 的 blocked（見[功能總覽 › BMAD v7](/features#bmad7)）。
+- **起始版本**：v2.1.1（獨立 skill：v3.1.0；`$` 入口：v5.0.3；落點檢查：v5.0.4；yolo 向塔台提問：v5.5.0；完整工單 ID 通知：v5.13.1；一批提問只叫醒塔台一次：v5.15.0；session id、執行中補充、方法論：6.0.0；寫完 frontmatter 自檢：6.0.1；長內容先寫檔：6.0.2；自檢擋重複的鍵：6.4.0；Antigravity CLI、session id 先判定 runtime：6.5.0；自檢擋縮排錯誤、沒有模式時預填通知：6.5.2；`bmad7` 的 `built` 不寫 `done`：6.7.0）
+- **權威出處**：`ct-exec/SKILL.md`（§ Startup、§ Mode And Environment、§ Landing Zone Check、§ Phase 1～4、§ Questions For Tower (`CT_MODE=yolo`, v5.5.0+)、§ BAT Notify And Fallback；6.0.0 起另有 § Tower Addenda Check、§ Methodology、§ Phase 4 › Session id；6.0.1 起 § Frontmatter Rules 加字串寫法與寫入後自檢；6.0.2 起 § Long Content Via Files；6.7.0 起 § Methodology › Status and writeback 的 `tower-closeout`）；`control-tower/references/work-order-system.md` § 回報與通知用的工單 ID
 - **相關**：[一張工單的一生](/lifecycle#worker)、[落點檢查](/deep/features/landing-check)、[Worker 向塔台提問](/deep/features/worker-questions)
 
 ### `/ct-done T#### [狀態]` {#ct-done}
@@ -174,8 +174,8 @@ const towerRows = [
 - **語法**：`/ct-help`、`/ct-help <問題>`（Codex：`$ct-help …`）
 - **參數**：可選的自由文字問題，例如「`ct-done` 跟 `ct-exec` 差在哪？」。
 - **在哪用**：任何 session。
-- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。v6.6.0+：也可以問 `*clear`（收尾清單、和「收工」的差別）、BAT 自動換新怎麼取消與需要的 BAT 版號、context 門檻提醒與 status line 的用量檔。
-- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2；`*clear`、自動換新、門檻提醒：6.6.0）
+- **做什麼**：操作手冊——先回答你眼前的問題，給確切的指令、紀錄檔的位置、狀態字的意思；新手只解釋接下來兩三步。**只解釋，不建立也不修改工單**，也不切換成塔台或 Worker。v6.1.0+：可以問〈與 BAT 協作〉：契約 v2、待辦分頁、`U-n`／`A-n` 回答格式、BAT 的 hooks 與 CT 的 hooks 有什麼不同、什麼時候要裝 `bat-hooks` plugin、版本要求。v6.2.0+：也可以問推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`。v6.3.0+：也可以問多選怎麼回答、放棄的文字只當原因、新 BAT 搭配 6.2.x 塔台時看到什麼。v6.4.0+：也可以問選單開著時怎麼在待辦分頁作答、被關掉的題為什麼不重開、新 BAT 搭配 6.3.x 塔台時看到什麼。v6.5.0+：也可以問 Antigravity CLI 當 Worker 怎麼裝、怎麼呼叫，以及 Antigravity CLI 塔台（怎麼開、選單、Esc、塔台之間的訊息、Workflow、insights）。v6.5.1+：也可以問選單開出來之前從待辦分頁送出的回答會怎樣（BAT 0.8.2-pre.1）。v6.5.2+：也可以問 BAT 升級後要不要重新開塔台、面板派出的 Worker 的模式與 Windows PowerShell 5.1（BAT `0.8.2-pre.3`）。v6.6.0+：也可以問 `*clear`（收尾清單、和「收工」的差別）、BAT 自動換新怎麼取消與需要的 BAT 版號、context 門檻提醒與 status line 的用量檔。v6.7.0+：也可以問 BMAD v7（`bmad7`、預設仍是 v6、怎麼改用 v7）。
+- **起始版本**：v3.1.0（〈與 BAT 協作〉：6.1.0；推薦項、放棄、選單、`pending_reminder`：6.2.0；多選、放棄只當原因：6.3.0；選單開著時作答：6.4.0；Antigravity CLI：6.5.0；選單開出來之前的回答：6.5.1；BAT 升級後的塔台、面板 Worker 的模式、PowerShell 5.1：6.5.2；`*clear`、自動換新、門檻提醒：6.6.0；BMAD v7：6.7.0）
 - **權威出處**：`ct-help/SKILL.md` § Command Families、§ User Guidance Patterns；6.1.0 起 § 與 BAT 協作（Working With BAT, v6.1.0+）
 - **相關**：[`*help`](#help)、[CT Guide](#control-tower-guide)
 
@@ -215,6 +215,7 @@ const towerRows = [
   *config reset                             所有設定重設為預設值（只影響 session）
   *config reset <選項>                       單項重設為預設值（只影響 session）
   *config methodology                       列出 9 個方法論設定鍵與每一層的解析結果（6.0.0 起）
+  *config methodology bmad7 --save project  BMAD v7 的專案改用 bmad7（6.7.0 起；要另裝 bmad7-guide）
   *config user_inbox off --save project      不寫待決與待執行清單，回覆結尾照樣重列（6.1.0 起）
   *config pending_reminder on-change --save project   回覆結尾的待決提醒只在清單有變化時印（6.2.0 起）
   *config interactive-prompts off            需求對齊與塔台暫停都改用純文字提問
@@ -253,7 +254,7 @@ const towerRows = [
   | `worker_auto_close` | `off`／`done` | `off` | `done` = 工單 `DONE` 且不 Renew、收單確認後請 BAT 回收 Worker 分頁 |
   | `worker_close_delay` | `0`–`300`（秒） | `10` | 回收前的延遲；期間只有你在該分頁的輸入會取消回收 |
   | `workflow_integration` | `off`／`ask`／`on` | `on` | Claude Code Workflow 的整合強度：`off` 不建議也不授權；`ask` 每次授權前問你；`on` 知識卡到 ⭐ 之前問你。v6.5.0+：有授權的工單派工送 `--agent claude-cli`（Codex、Antigravity CLI 不支援 Workflow）；Antigravity CLI 塔台不適用 |
-  | `methodology` | `auto`／`none`／adapter id | `auto` | 6.0.0 起。主方法論，沒有個別指定的層都跟它；`auto` = 與 5.x 相同（見[方法論轉接](/features#methodology)）。v6.5.0+：負責某一層的 adapter 沒列 `antigravity` 時（例 pstack），這張工單不派給 agy Worker |
+  | `methodology` | `auto`／`none`／adapter id | `auto` | 6.0.0 起。主方法論，沒有個別指定的層都跟它；`auto` = 與 5.x 相同（見[方法論轉接](/features#methodology)）。v6.5.0+：負責某一層的 adapter 沒列 `antigravity` 時（例 pstack），這張工單不派給 agy Worker。v6.7.0+：值可以寫 `bmad7`（BMAD v7，要另裝 `bmad7-guide`，例 `*config methodology bmad7 --save project`）；`auto` 永遠不選 `bmad7`，遇到有 v7 標記的 repo（含 v6→v7 遷移中）→ 派工摘要警告、這張工單不帶方法論（見 [BMAD v7](/features#bmad7)） |
   | `methodology_planning` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。規劃層交給哪個 adapter |
   | `methodology_execution` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。執行層 |
   | `methodology_review` | `inherit`／`none`／adapter id | `inherit` | 6.0.0 起。審查層 |
@@ -304,9 +305,10 @@ const towerRows = [
 - **語法**：`*clear`。也可以直接說「準備 clear」「換新對話」（clear 出口）或「收工」「收尾」（收工出口）；「收工 push」＝收工並在 commit 之後 push；「等 T#### 回報後再 clear」＝帶前置條件。
 - **做什麼**：換新對話或收工前的收尾清單。C0～C6 擋住（你的前置條件、背景子代理與 Workflow 都已回報、決策與待決落檔、交接回查正本、討論到一半的方向與口頭偏好落檔、`_tower-state.md` 更新並自檢、塔台檔 commit），W1～W4 只提示（進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數、context 用量）；每一項一行「✅／❌＋證據」，塔台能補的先補再重跑。擋住項全過才說「可以 clear」（下面接 `/clear`、`/control-tower` 兩行；Codex、Antigravity CLI 塔台是開新對話後輸入啟動指令）或「可以收工」（不印 `/clear`、不呼叫 BAT）。前置條件還沒滿足時只回一行、不跑後面任何一項。
 - **在 BAT 裡**：Claude Code 塔台、BAT `0.8.2-pre.5` 以上並在 BAT 設定開啟自動換新時，清單全過後交給 BAT 倒數換新（`--new-conversation --now`）；倒數期間在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消。其他情況一律印手動兩行、不重試。
-- **專案擴充**：`_ct-workorders/_local-rules.md` 可以加「收尾檢查」條目（額外的檢查項、專案自訂的待決清單），只能加、不能取消或放寬 C0～C6。
+- **不是 git repo 的專案**（6.7.0 起）：專案資料夾不是 git repo 時，C6 改成列出本次寫過的塔台檔（路徑＋大小或修改時間）與驗證證據，仍是擋住項，列不出來就不通過；W3 寫「不是 git repo」，收工出口不 push（見[不是 git repo 的專案](/deep/features/tower-wrapup#non-git)）。
+- **專案擴充**：`_ct-workorders/_local-rules.md` 可以加「收尾檢查」條目（額外的檢查項、專案自訂的待決清單），只能加、不能取消或放寬 C0～C6。6.7.0 起：本地規則裡含「收工」字樣的流程是外層，CT 清單放在它的最後一步。
 - **不做**：塔台自己覺得該換新時只說「適合換新對話，說 *clear 我就收尾」，不跑清單、不說「可以 clear」；context 門檻提醒也只建議、不換新。
-- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起）
+- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起；不是 git repo 的專案、收工流程外層：6.7.0）
 - **權威出處**：`control-tower/references/session-wrapup.md`（唯一權威）；BAT 自動換新 `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）
 - **相關**：[塔台收尾清單 `*clear` 與 context 門檻提醒](/deep/features/tower-wrapup)、[`*sync`](#sync)、[`*config`](#config)
 
@@ -521,7 +523,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.6.0）、§ 14. 命令速查表（v6.6.0）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.7.0）、§ 14. 命令速查表（v6.7.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

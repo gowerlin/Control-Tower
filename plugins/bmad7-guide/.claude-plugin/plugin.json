@@ -1,0 +1,9 @@
+{
+  "name": "bmad7-guide",
+  "version": "7.2.1",
+  "description": "Traditional Chinese learning guide for the BMad-Method v7 line: activities, ticket tree, build routes, built versus done, and the v6-to-v7 migration map (bmad7-guide). Versioned with BMad-Method v7.",
+  "author": {
+    "name": "BMad Control Tower"
+  },
+  "license": "MIT"
+}

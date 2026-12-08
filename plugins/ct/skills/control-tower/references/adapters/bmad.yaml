@@ -1,7 +1,8 @@
-# CT methodology adapter — BMAD-METHOD（CT 內建預設；v6.6.0）
+# CT methodology adapter — BMAD-METHOD（CT 內建預設；v6.7.0）
 # 契約（欄位意義、必填、組合規則、降級）：../methodology-adapters.md（唯一權威定義）
 # 本檔只放名稱、對照與連結，不含 BMad-Method 或 bmad-guide 的 skill 原文。
 # 由 spec 原型 BMad-Control-Tower/spec/方法論介接/adapters/bmad/adapter.yaml（0.1.0-prototype，T0298）轉入（T0300）。
+# 本檔只管 v6（version_range 封頂 <7.0.0）；BMAD-METHOD v7 用 bmad7.yaml（CT v6.7.0+；並存規則見 ../methodology-adapters.md § 抽換 › BMAD v6 與 v7 並存）。
 
 schema: ct-methodology-adapter/v1
 id: bmad

@@ -42,7 +42,7 @@ commit hash、工單編號與狀態、子代理名稱，不寫「應該沒問題
 | C3 | **交接回查正本**：§ 🌅 起手式（含本 session 的條目）、frontmatter `todo`、§ ⏳ 待處理事項 裡寫「等使用者」、或引用 `U-n`／`A-n`／工單狀態的句子，逐項對照正本（`awaiting_user`、`user_actions`、`_decision-log.md`、工單 frontmatter `status`）；已結的改寫或移除。**不照抄上一份交接** | 擋住 | 回報寫「回查 N 項、改 M 項」，改了的列出編號與正本（例「U-12 已於 D1030 定案，移除『等使用者』」） |
 | C4 | 討論到一半的方向、使用者口頭交代的偏好，寫進 `_tower-state.md`（§ 🌅 起手式 或 § ⏳ 待處理事項）。要寫成本地規則必須使用者同意；還沒同意先記在 `_tower-state.md` | 擋住 | 寫在哪一節、哪幾句；沒有就寫「本 session 沒有」 |
 | C5 | `_tower-state.md` 已照 [memory-protocol.md](memory-protocol.md) § 塔台行為〈Session 結束前〉更新（本 session 條目、進度快照、frontmatter 摘要同步），並跑寫入後自檢 | 擋住 | `scripts/check-frontmatter.py` exit `0`（[memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢） |
-| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔路徑，不 `git add -A`） | 擋住 | commit hash。`auto_commit` 照設定：`on`、`ask` → commit（使用者說 `*clear`／收工 就是要求收尾，`ask` 不另外再問）；`off` → 改成列出待 commit 的檔案、請使用者決定，這時本項**不通過** |
+| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔路徑，不 `git add -A`）。**專案資料夾不是 git repo** 時改判「本次寫過的塔台檔都列出來、有驗證證據」（v6.7.0+，見下方 § C6：專案不是 git repo） | 擋住 | commit hash。`auto_commit` 照設定：`on`、`ask` → commit（使用者說 `*clear`／收工 就是要求收尾，`ask` 不另外再問）；`off` → 改成列出待 commit 的檔案、請使用者決定，這時本項**不通過**。不是 git repo → 每個塔台檔的路徑＋大小或修改時間，加驗證證據；列不出來就**不通過** |
 | W1 | 進行中的工單（`IN_PROGRESS`、已派工未回報） | 只提示 | 列工單編號與狀態。CT 是檔案驅動：Worker 照常回報到同一個塔台分頁，新塔台照常收單，所以不擋；但使用者在 C0 說要等它時改由 C0 擋 |
 | W2 | 還沒回答的 Worker 提問（BAT MCP 可用時呼叫 `bat_list_questions` **一次**；不可用就只看工單的 `### 待塔台決策`）、`awaiting_user` 裡未答的項目 | 只提示 | 列 `Q-n`／`U-n`。留在檔案與 BAT 裡，新塔台看得到 |
 | W3 | 本機領先 origin 的 commit 數（`git rev-list --count @{u}..HEAD`；沒有上游就寫「沒有上游分支」） | 只提示 | 收工出口且使用者說 push 時才 push；其他情況只提示 |
@@ -62,6 +62,14 @@ commit hash、工單編號與狀態、子代理名稱，不寫「應該沒問題
 - 條件滿足時（例：那張工單已回報**而且已收單**；只收到 `完成` 通知還沒收單不算），在處理完那個事件的同一則回覆接著跑清單，
   出口照使用者當初的說法；使用者不必再說一次。
 - 🔴 W1 看到的進行中工單不是 C0：使用者沒說要等，就只提示、不擋。
+
+### C6：專案不是 git repo（v6.7.0+）
+
+- 判斷：在專案根目錄跑 `git rev-parse --is-inside-work-tree`，失敗（不是 git repo）才走本節；是 git repo 時照上表 commit，不因本節改變。
+- 改判：C6 寫成「列出本次寫過的塔台檔＋驗證證據」。每個檔一項，寫路徑與大小或修改時間（例 `_ct-workorders/_tower-state.md 18,204 B 2026-12-08 13:40`）；
+  驗證證據寫可以查的結果（例 C5 的 `check-frontmatter.py` exit `0`、檔案讀回的行數）。
+- 🔴 這**不是放寬**：C6 仍是擋住項。本次寫過的塔台檔列不全、或拿不出驗證證據 → 不通過，照 § 判定與輸出 列出卡住的原因。
+- 不是 git repo 時沒有可以 push 的東西：W3 寫「不是 git repo」；收工出口的 push 不做，最後一段照實寫「可以收工（不是 git repo，未 push）」。
 
 ## 判定與輸出
 
@@ -135,6 +143,8 @@ W4 ℹ️ context 已用 31%（生效視窗 400K）
 - 擋住的額外項目排在 C4 之後、C5 之前，依規則裡的順序編號 `L1`、`L2`…；它們補的檔案一起在 C5／C6 寫入與 commit。只提示的排在 W4 之後，同樣編號。
 - `待決清單` 的路徑在 C2 一起查（裡面要使用者決定的事，也要在 `awaiting_user` 或那份清單裡）；路徑不存在 → C2 寫一行提示，不因此擋住。
 - 本地規則沒有寫「收尾檢查」條目 → 只跑 C0～C6、W1～W4。
+- 專案自訂的收工流程（本地規則裡含「收工」字樣的流程，v6.7.0+）是**外層**：照那份流程做，本清單放在它的最後一步執行，判定與出口仍照本檔。
+  本地規則仍不得取消或放寬 C0～C6。
 
 ## runtime 差異
 

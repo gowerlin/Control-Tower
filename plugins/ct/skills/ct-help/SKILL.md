@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.6.0 -->
+<!-- ct-help-version: 6.7.0 -->
 
 # ct-help
 
@@ -285,6 +285,10 @@ Methodology adapters are part of the stable line since 6.0.0, which replaces 5.1
   `../ct-exec/SKILL.md` § Methodology says (CT rules first; any methodology skill a Worker calls is recorded in the report).
 - A methodology that injects instructions at session start (for example pstack): Tower adds a `### 方法論邊界` section to the work
   order by default (`methodology_guard: warn`); `block` refuses to dispatch instead. See `methodology-adapters.md` § 與 hook／session 路由的相處規則.
+- BMAD v7 (v6.7.0+): a second built-in adapter `bmad7` (guide skill `bmad7-guide`) sits beside the v6 `bmad`. The default
+  stays v6: `auto` never picks `bmad7`, so a v7 project sets `*config methodology bmad7 --save project`. If `auto` meets a repo that looks
+  like v7 (or is midway from v6 to v7), Tower warns once and runs that work order without a methodology. v7 builds stop at `built`; the Worker never writes `done`,
+  and Tower writes it back after accepting the work order. Rules: `methodology-adapters.md` § 抽換 › BMAD v6 與 v7 並存.
 
 ## User Guidance Patterns
 

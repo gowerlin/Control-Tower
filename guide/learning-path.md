@@ -7,7 +7,7 @@ description: 依讀者分流的 CT Guide 教材閱讀順序：新手先讀哪三
 
 <p class="ct-lead">Guide 有十份教材，不必從頭讀到尾。Guide 會從你的用詞判斷你是哪一類讀者，只讀那幾份；你自己讀的時候，也可以照同一套分流挑起點。</p>
 
-這是 [CT Guide](./ct-guide)（`control-tower-guide`）的學習路線，教的是 CT。要學 BMad-Method，問另一個 skill [BMad Guide](./bmad-guide)。
+這是 [CT Guide](./ct-guide)（`control-tower-guide`）的學習路線，教的是 CT。要學 BMad-Method，問另一個 skill [BMad Guide](./bmad-guide)（v6），v7 問 [bmad7-guide](./bmad7-guide)。
 
 ## 依讀者分流
 
@@ -39,6 +39,7 @@ Guide 回答前會先看問題裡的關鍵詞。像「入門、開始、新手�
 - **`integration.md`**：CT 怎麼接其他工具。Level 1 ECC（6.0.0 起退場）、Level 2 外部 bmad-guide 與 6.0.0 起的方法論轉接、Level 3 mem0，Codex 整合、Playbook 引擎、`*import` 與 `*onboard`。→ Portal：[功能總覽](/features)
 
 - **`preview-methodology.md`**（6.0.0 起）：方法論轉接的設計理由、實測證據與各家方法論的定位，以及預發行期間每一版的改動；6.0.0 起保留作為歷史參考。→ Portal：[功能總覽 › 方法論轉接](/features#methodology)、「實驗功能」的[方法論轉接](/preview/methodology-adapters)
+- **`preview-bmad7.md`**（6.7.0 起，檔名保留預覽時的 `preview-` 字首）：CT 內建的 BMAD v7 方法論轉接 `bmad7`：為什麼 v6 與 v7 不能共用一份 adapter、預設仍是 v6、v7 專案保護、`built` 與 `done` 由誰寫、`blocked` 之後重派，以及 6.7.0 另外的改動。→ Portal：[功能總覽 › BMAD v7（`bmad7`）](/features#bmad7)、[bmad7-guide](./bmad7-guide)
 
 第十一份 `diagrams.md` 是圖表規格，給 Guide 自己畫圖時用，讀者不需要讀；它定義了哪些圖、節點代表什麼、點下去要展開哪一章（見 [CT Guide Skill](./ct-guide) 的「圖是現場畫的，而且可以點」一節）。
 

@@ -524,7 +524,7 @@ def evaluate(path, rel, text):
 
 def norm_title(t):
     t = t.lower()
-    t = re.sub(r'(?:cp-|ct-)?t\d{3,4}[a-z]?(?:\.\d+)?|bug-\d+|plan-\d+|exp-[\w-]+|\bd\d{3}\b|v?\d+(?:\.\d+)+|\d+', ' ', t)
+    t = re.sub(r'(?:cp-|ct-)?t\d{3,4}[a-z]?(?:\.\d+)?|bug-\d+|plan-\d+|exp-[\w-]+|\bd\d{3,}\b|v?\d+(?:\.\d+)+|\d+', ' ', t)
     t = re.sub(r'[\W_]+', '', t)
     return t
 

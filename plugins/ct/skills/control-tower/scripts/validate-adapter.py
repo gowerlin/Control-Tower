@@ -43,7 +43,8 @@
       required_files 就要有 skill_root；選填 runtime（v6.0.0-beta.8+）是一個 runtime 名（claude-code／codex／antigravity）且在 runtimes 內；
       session.hooks 非空時必須有 detection.hook_probe（mapping）；hook_probe 有 runtime 名
       （claude-code／codex／antigravity）的鍵 = 依 runtime 分開：鍵要在 runtimes 內、值是 mapping，每個有 hook 的 runtime
-      （session.hooks[].runtime，沒寫 = runtimes 全部）都要有鍵
+      （session.hooks[].runtime，沒寫 = runtimes 全部）都要有鍵；選填 project_markers（v6.7.0+）是 mapping，只有
+      present_any、absent_all 兩鍵（至少一個），各為非空字串清單，每個路徑是相對路徑（不以斜線、反斜線、~、$ 或磁碟代號開頭）、不含 ..
   M9  capabilities 剛好 5 層，值 ∈ full/partial/none
   M10 routing：7 種必填需求類型都在（值可為 {} = 明確缺席）；需求類型與層名合法；每個入口有 workflow；
       入口欄位只用 routing 入口欄位表的鍵；入口指向 capabilities: none 的層 → WARN
@@ -51,7 +52,12 @@
       asks_user、ct_overrides 是清單（可空），ct_overrides 每項有 behavior、ct_rule
   M12 status_mapping：rules 涵蓋 DONE／PARTIAL／BLOCKED／FAILED，ct_status 值合法；required_report 非空；
       至少一條 DONE 規則或 status_mapping 說明提到工單閘門（啟發式，沒有 → WARN）
-  M13 artifacts.writes、handoff（produces／consumes 的 layer 合法、有 kind；writeback 有 target、by）、
+  M13 artifacts.writes、handoff（produces／consumes 的 layer 合法、有 kind；writeback 有 target、by；選填 command（v6.7.0+）
+      是非空字串、佔位字只有 {ref}、{project-root}；by: tower-closeout 時必須有 command；選填 precheck（v6.7.0+）
+      是 mapping、只有 command／json_path／expect 三鍵且都在，command 佔位字同上、json_path 非空字串、expect 非空字串清單；
+      選填 commit_after 是布林、commit_path_json 是非空字串；這三個鍵要有 command 才有意義，沒有 command → FAIL；
+      選填 redispatch（v6.7.0+）是 mapping，鍵只有 check／command／commit_after／commit_path_json，check 與 command 必填；
+      check 只有 command／json_path／when 三鍵且都在，when 非空字串清單；兩個 command 佔位字同 writeback）、
       tracker、retired_names（每項有 replacement、since、kind；允許一個字串 note）、degradation 子欄位
   M14 session：hooks（每項有 event、matcher、effect、measured、off_switch、ct_guard；選填 runtime ⊂ runtimes、
       entry_skills 是非空字串清單、trigger_summary 非空字串）、name_collisions、subagents.writes 是布林、
@@ -355,6 +361,25 @@ def check(doc, fpath, source_opt):
                         rep.fail('M8', f'{where}.runtime 應為一個 runtime 名（{"/".join(sorted(RUNTIMES))}），實際是 {pr!r}')
                     elif isinstance(runtimes, list) and pr not in runtimes:
                         rep.fail('M8', f'{where}.runtime：runtime {pr} 不在 runtimes 內')
+        # project_markers（選填；權威檔欄位表 detection，v6.7.0+）
+        if 'project_markers' in det:
+            pm = det['project_markers']
+            if not isinstance(pm, dict) or not pm:
+                rep.fail('M8', 'detection.project_markers 應為 mapping（present_any／absent_all）')
+            else:
+                unk = [k for k in pm if k not in ('present_any', 'absent_all')]
+                if unk:
+                    rep.fail('M8', f'detection.project_markers 只認 present_any、absent_all，多了：{", ".join(map(str, unk))}')
+                for k in ('present_any', 'absent_all'):
+                    if k not in pm:
+                        continue
+                    if not str_list(pm[k]):
+                        rep.fail('M8', f'detection.project_markers.{k} 應為非空字串清單')
+                        continue
+                    for mp in pm[k]:
+                        if (not isinstance(mp, str) or mp.startswith(('/', '\\', '~', '$')) or re.match(r'^[A-Za-z]:', mp)
+                                or '..' in re.split(r'[\\/]', mp)):
+                            rep.fail('M8', f'detection.project_markers.{k} 的路徑應相對於 repo 根、不含 ..，實際是 {mp!r}')
     sess = doc.get('session')
     hooks = sess.get('hooks') if isinstance(sess, dict) else None
     if isinstance(hooks, list) and hooks and isinstance(det, dict) and 'hook_probe' not in det:
@@ -500,7 +525,80 @@ def check(doc, fpath, source_opt):
                         continue
                     if h['layer'] not in LAYERS:
                         rep.fail('M13', f'handoff.{side}[{i}].layer 不合法：{h["layer"]!r}')
-        need_keys(rep, 'M13', ho['writeback'], 'handoff.writeback', ['target', 'by'])
+        wb = ho['writeback']
+        if not need_keys(rep, 'M13', wb, 'handoff.writeback', ['target', 'by']):
+            # by: tower-closeout 與 command（權威檔欄位表 handoff，v6.7.0+）
+            if 'command' in wb:
+                cmd = wb['command']
+                if not (isinstance(cmd, str) and cmd.strip()):
+                    rep.fail('M13', f'handoff.writeback.command 應為非空字串，實際是 {cmd!r}')
+                else:
+                    bad_ph = sorted(set(re.findall(r'\{([^{}]*)\}', cmd)) - {'ref', 'project-root'})
+                    if bad_ph:
+                        rep.fail('M13', f'handoff.writeback.command 只能用 {{ref}}、{{project-root}}，多了：{", ".join(bad_ph)}')
+            if wb['by'] == 'tower-closeout' and 'command' not in wb:
+                rep.fail('M13', 'handoff.writeback.by 是 tower-closeout，但沒有 command（塔台收單時要跑的回寫指令）')
+            # precheck、commit_after、commit_path_json（權威檔欄位表 handoff，v6.7.0+）
+            if 'precheck' in wb:
+                pc = wb['precheck']
+                if not need_keys(rep, 'M13', pc, 'handoff.writeback.precheck', ['command', 'json_path', 'expect']):
+                    extra = sorted(set(pc) - {'command', 'json_path', 'expect'})
+                    if extra:
+                        rep.fail('M13', f'handoff.writeback.precheck 只有 command、json_path、expect 三鍵，多了：{", ".join(map(str, extra))}')
+                    pcmd = pc['command']
+                    if not (isinstance(pcmd, str) and pcmd.strip()):
+                        rep.fail('M13', f'handoff.writeback.precheck.command 應為非空字串，實際是 {pcmd!r}')
+                    else:
+                        bad_ph = sorted(set(re.findall(r'\{([^{}]*)\}', pcmd)) - {'ref', 'project-root'})
+                        if bad_ph:
+                            rep.fail('M13', f'handoff.writeback.precheck.command 只能用 {{ref}}、{{project-root}}，多了：{", ".join(bad_ph)}')
+                    if not (isinstance(pc['json_path'], str) and pc['json_path'].strip()):
+                        rep.fail('M13', f'handoff.writeback.precheck.json_path 應為非空字串，實際是 {pc["json_path"]!r}')
+                    if not str_list(pc['expect']):
+                        rep.fail('M13', f'handoff.writeback.precheck.expect 應為非空字串清單，實際是 {pc["expect"]!r}')
+            if 'commit_after' in wb and not isinstance(wb['commit_after'], bool):
+                rep.fail('M13', f'handoff.writeback.commit_after 應為布林（true／false），實際是 {wb["commit_after"]!r}')
+            if 'commit_path_json' in wb and not (isinstance(wb['commit_path_json'], str) and wb['commit_path_json'].strip()):
+                rep.fail('M13', f'handoff.writeback.commit_path_json 應為非空字串，實際是 {wb["commit_path_json"]!r}')
+            orphan = [k for k in ('precheck', 'commit_after', 'commit_path_json') if k in wb]
+            if orphan and 'command' not in wb:
+                rep.fail('M13', f'handoff.writeback 有 {", ".join(orphan)} 但沒有 command（這些鍵只在有回寫指令時有意義）')
+        # redispatch（權威檔欄位表 handoff，v6.7.0+）：重派同一個 ref 前塔台要做的事
+        if 'redispatch' in ho:
+            rd = ho['redispatch']
+            need_keys(rep, 'M13', rd, 'handoff.redispatch', ['check', 'command'])
+            if isinstance(rd, dict):
+                # 缺鍵時其餘鍵照樣檢查，一次列出所有問題
+                extra = sorted(set(rd) - {'check', 'command', 'commit_after', 'commit_path_json'})
+                if extra:
+                    rep.fail('M13', f'handoff.redispatch 只有 check、command、commit_after、commit_path_json，多了：{", ".join(map(str, extra))}')
+                rcmd = rd.get('command')
+                if 'command' in rd and not (isinstance(rcmd, str) and rcmd.strip()):
+                    rep.fail('M13', f'handoff.redispatch.command 應為非空字串，實際是 {rcmd!r}')
+                elif 'command' in rd:
+                    bad_ph = sorted(set(re.findall(r'\{([^{}]*)\}', rcmd)) - {'ref', 'project-root'})
+                    if bad_ph:
+                        rep.fail('M13', f'handoff.redispatch.command 只能用 {{ref}}、{{project-root}}，多了：{", ".join(bad_ph)}')
+                ck = rd.get('check')
+                if 'check' in rd and not need_keys(rep, 'M13', ck, 'handoff.redispatch.check', ['command', 'json_path', 'when']):
+                    extra = sorted(set(ck) - {'command', 'json_path', 'when'})
+                    if extra:
+                        rep.fail('M13', f'handoff.redispatch.check 只有 command、json_path、when 三鍵，多了：{", ".join(map(str, extra))}')
+                    ccmd = ck['command']
+                    if not (isinstance(ccmd, str) and ccmd.strip()):
+                        rep.fail('M13', f'handoff.redispatch.check.command 應為非空字串，實際是 {ccmd!r}')
+                    else:
+                        bad_ph = sorted(set(re.findall(r'\{([^{}]*)\}', ccmd)) - {'ref', 'project-root'})
+                        if bad_ph:
+                            rep.fail('M13', f'handoff.redispatch.check.command 只能用 {{ref}}、{{project-root}}，多了：{", ".join(bad_ph)}')
+                    if not (isinstance(ck['json_path'], str) and ck['json_path'].strip()):
+                        rep.fail('M13', f'handoff.redispatch.check.json_path 應為非空字串，實際是 {ck["json_path"]!r}')
+                    if not str_list(ck['when']):
+                        rep.fail('M13', f'handoff.redispatch.check.when 應為非空字串清單，實際是 {ck["when"]!r}')
+                if 'commit_after' in rd and not isinstance(rd['commit_after'], bool):
+                    rep.fail('M13', f'handoff.redispatch.commit_after 應為布林（true／false），實際是 {rd["commit_after"]!r}')
+                if 'commit_path_json' in rd and not (isinstance(rd['commit_path_json'], str) and rd['commit_path_json'].strip()):
+                    rep.fail('M13', f'handoff.redispatch.commit_path_json 應為非空字串，實際是 {rd["commit_path_json"]!r}')
     if 'tracker' in doc and not isinstance(doc['tracker'], dict):
         rep.fail('M13', 'tracker 應為 mapping（沒有就寫 {}）')
     rn = doc.get('retired_names')

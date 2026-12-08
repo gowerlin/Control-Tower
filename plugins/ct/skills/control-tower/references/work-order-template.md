@@ -525,6 +525,46 @@ bmad-build（若未安裝 BMad-Method，依下方步驟手動執行）
 - Worker 對沒有 `methodology` 欄位的工單，行為與 v5.12.6 完全相同。
 - 舊回報區的 `### sprint-status.yaml 已更新` 等同 `### 方法論狀態回寫`，`*sync` 與收單照讀。
 
+#### 範例 D：BMAD v7（`bmad7`，v6.7.0+）
+
+專案設定 `methodology: bmad7`（`auto` 不會選 `bmad7`，要明寫；`methodology-adapters.md` § 抽換 › BMAD v6 與 v7 並存）；Sofia 已切好 BMAD story `2.3`，
+本單無人值守實作它，`request_kind: feature`。欄位值取自 `adapters/bmad7.yaml`。
+
+```yaml
+methodology:
+  request_kind: feature
+  resolved_from:
+    execution: project             # inherit → 主方法論 bmad7，來自 project
+  layers:
+    execution:
+      adapter: bmad7
+      workflow: bmad-build-auto
+      detail: ticket 2.3            # skill 參數照寫；上游 bmad-build-auto 要明確寫 ticket（bmad7.yaml workorder.annotations ticket_ref）
+  versions:
+    bmad7: "upstream 7.2.1 / adapter 0.1.2"
+  subagent_writes: authorized      # 設定 methodology_subagent_writes: per-workorder 且本單附〈方法論子代理授權〉段；bmad-build-auto 要同步子代理
+  delivery: none
+```
+
+```markdown
+### 方法論工作流程
+- execution：`bmad7` / `bmad-build-auto`（BMAD story 2.3，skill 參數 `ticket 2.3`；Reference：bmad7-guide v7.2.1 `ct-routing.md` § Execution Layer）
+- ticket_ref：`2.3`（塔台收單判 DONE 後回寫 `done`；Worker 不寫）
+
+### Autonomous Contract
+- monitor_artifact：`tickets.py find 2.3` 回傳的 plan（`<type>-<slug>-plan.md`）
+- terminal_status_source：plan frontmatter `status`（ready-for-dev / built / done / blocked）與 `blocked_reason`、plan 內 `## Auto Run Result`
+- required_closeout：bmad7 `status_mapping.required_report` 各項
+```
+
+- 開工前 working tree 要乾淨、分支符合 epic，否則上游 build 會停（`bmad7.yaml` `worker.ct_overrides`）；塔台派工前先確認，或在工單寫明本單允許的既有未提交變更。
+- 上游 build 自己做本機 commit：commit 只含 `affects_files`，回報區記 `baseline_revision..HEAD`。`affects_files` 放 `{output_folder}`（預設 `_bmad-output/`）下的 plan 與 `_bmad/render/`。
+- 回報區 `### 方法論狀態回寫` 由 Worker 寫「由塔台收單回寫（BMAD story 2.3）」；塔台判 `DONE` 後依 `work-order-system.md` § 回報處理流程 第 2.5 步跑回寫，並在該段末補「塔台回寫：…」。
+  塔台回寫前先確認 plan 是 `built`（不是就不回寫），回寫後只提交那個 plan，所以下一張 v7 build 不會因這個檔停下。
+- 本單 `BLOCKED` 後要重派同一個 story：上游已把 plan 標成 `blocked`，直接重派會以 `blocked plan supplied` 停下。塔台排除原因後，重派前照 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備
+  跑 `bmad7.yaml` `handoff.redispatch`（`tickets.py find` 是 `blocked` → `mark 2.3 draft`，只提交那個 plan）。
+- 同一個專案若沒有設 `methodology`（`auto`），而本單 repo 有 v7 標記：塔台不會用 `bmad`，本單不寫 `methodology`、派工摘要警告一次（R-4；只有 v7 標記、或 v6 與 v7 標記都在（遷移中）都一樣；摘要長相見 `work-order-system.md` § 派發流程 的方法論行範例）。
+
 ### 撰寫方法論子代理授權（v6.0.0+）
 
 > 規則在 [methodology-adapters.md](methodology-adapters.md) § 衝突與防護 C4：預設 `deny`，工單寫「子代理只能唯讀」；要開放寫入才加本段。

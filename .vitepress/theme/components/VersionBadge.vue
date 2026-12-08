@@ -3,9 +3,10 @@ import { computed } from 'vue'
 import { useData } from 'vitepress'
 import type { ThemeConfig } from '../../config.mjs'
 import bmadGuide from '../../../data/bmad-guide.json'
+import bmad7Guide from '../../../data/bmad7-guide.json'
 
 // 目前版本：讀 ct-release.json（scripts/sync-ct-release.mjs 產生，CT 與 Guide 版號一致才會寫入）。
-// BMad Guide 的版號跟 BMad-Method 走，另讀 data/bmad-guide.json（bmad-guide 發版時同步更新）。
+// BMad Guide 的版號跟 BMad-Method 走，另讀 data/bmad-guide.json（bmad-guide 發版時同步更新）；bmad7-guide 讀 data/bmad7-guide.json，只放在 block。
 // inline：一行徽章，只放版號（發布日在 CtDownload 與 block 已有）；block：/versions/ 用的明細。
 withDefaults(defineProps<{ variant?: 'inline' | 'block' }>(), { variant: 'inline' })
 
@@ -31,8 +32,10 @@ const release = computed(() => theme.value.ctRelease)
     <dd>{{ release.releasedAt }}</dd>
     <dt>BMad Guide Skill</dt>
     <dd>v{{ bmadGuide.version }}（跟 BMad-Method 同版號，{{ bmadGuide.releasedAt }} 發布）</dd>
+    <dt>bmad7-guide</dt>
+    <dd>v{{ bmad7Guide.version }}（跟 BMad-Method v7 同版號，{{ bmad7Guide.releasedAt }} 發布）</dd>
     <dt v-if="release.zip">發行檔</dt>
-    <dd v-if="release.zip">{{ release.zip }}<template v-if="release.guideZip">、{{ release.guideZip }}</template><template v-if="bmadGuide.zip">、{{ bmadGuide.zip }}</template></dd>
+    <dd v-if="release.zip">{{ release.zip }}<template v-if="release.guideZip">、{{ release.guideZip }}</template><template v-if="bmadGuide.zip">、{{ bmadGuide.zip }}</template><template v-if="bmad7Guide.zip">、{{ bmad7Guide.zip }}</template></dd>
     <dt>已發布版本</dt>
     <dd>{{ release.changelogEntries }} 版（依 CHANGELOG）</dd>
   </dl>

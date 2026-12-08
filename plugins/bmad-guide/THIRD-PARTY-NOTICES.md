@@ -6,6 +6,8 @@
 
 Source: https://github.com/bmad-code-org/BMAD-METHOD
 
+v6.12.4 與 v7.2.1 的 `LICENSE` 全文相同（著作權人同為 BMad Code, LLC），以下照錄一份。上游另有 `TRADEMARK.md`（商標的範圍與使用規範），商標聲明見全文末段。
+
 ```
 MIT License
 
@@ -39,4 +41,4 @@ these trademarks in this software does not grant any rights to use the trademark
 for any other purpose. See [TRADEMARK.md](TRADEMARK.md) for detailed guidelines.
 ```
 
-BMad Control Tower、BMad Guide Skill 不是 BMad Code, LLC 的產品，也未經其背書；名稱中的 BMad 指所搭配的 BMad-Method。
+BMad Control Tower、BMad Guide Skill、bmad7-guide 不是 BMad Code, LLC 的產品，也未經其背書；名稱中的 BMad 指所搭配的 BMad-Method。

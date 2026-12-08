@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useData } from 'vitepress'
 import type { ThemeConfig } from '../../config.mjs'
 import bmadGuide from '../../../data/bmad-guide.json'
+import bmad7Guide from '../../../data/bmad7-guide.json'
 
 type Key = 'user' | 'bmad' | 'bmadguide' | 'ct' | 'ctguide' | 'bat' | 'repo'
 
@@ -46,7 +47,7 @@ const INFO = computed<Info[]>(() => [
     key: 'bmadguide',
     accent: '#B79BF2',
     title: 'BMad Guide（bmad-guide）',
-    desc: `BMad-Method 的互動式學習指南，回答「現在在哪個階段、下一步該跑哪個 bmad-* skill」，也認得已經改名或退役的 skill。它是 CT 的外部依賴：塔台偵測到它才拿來查 BMad 流程，沒裝也照常運作。版號跟 BMad-Method 走，目前 v${bmadGuide.version}（BMad-Method v${bmadGuide.bmadMethodVersion}）。`
+    desc: `BMad-Method 的互動式學習指南，回答「現在在哪個階段、下一步該跑哪個 bmad-* skill」，也認得已經改名或退役的 skill。它是 CT 的外部依賴：塔台偵測到它才拿來查 BMad 流程，沒裝也照常運作。版號跟 BMad-Method 走，目前 v${bmadGuide.version}（BMad-Method v${bmadGuide.bmadMethodVersion}）。BMad-Method v7 另有 bmad7-guide（目前 v${bmad7Guide.version}），CT 6.7.0 起的 bmad7 adapter 用它；兩個可以同時裝。`
   },
   {
     key: 'ct',

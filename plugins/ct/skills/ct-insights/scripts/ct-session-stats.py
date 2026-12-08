@@ -692,12 +692,12 @@ def load_decisions(paths) -> list:
             continue
         with f:
             for line in f:
-                m = re.match(r"^\|\s*(D\d{3,4})\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|", line)
+                m = re.match(r"^\|\s*(D\d{3,})\s*\|\s*\d{4}-\d{2}-\d{2}\s*\|", line)
                 if m:
                     last = line.rstrip().rstrip("|").split("|")[-1]
                     related[m.group(1)] = sorted(set(RELATED_ID_RE.findall(last)))
                     continue
-                h = re.match(r"^#{2,4}\s*(D\d{3,4})\b", line)
+                h = re.match(r"^#{2,4}\s*(D\d{3,})\b", line)
                 if h:
                     cur = h.group(1)
                     continue
@@ -1185,7 +1185,7 @@ def build_facts(entries: list) -> list:
 # ---------------------------------------------------------------------------
 ALLOWED_STRING_RES = [re.compile(x) for x in (
     r"^" + WO_ID + r"$",
-    r"^(?:PLAN-\d{3}|BUG-\d{3,4}|EXP-[A-Z]+-\d{3}|D\d{3,4})$",
+    r"^(?:PLAN-\d{3}|BUG-\d{3,4}|EXP-[A-Z]+-\d{3}|D\d{3,})$",
     r"^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.]+)?$",
     r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$",
     r"^mcp__[A-Za-z0-9_.-]{1,100}$",

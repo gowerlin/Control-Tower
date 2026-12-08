@@ -24,16 +24,21 @@ An interactive visual guide covering the BMad-Method ecosystem. It answers in Tr
 0. **Check for the v7 skills line first.** If the user's installed skills include `bmod-method` or `bmod-core-tools`, or any BMad skill folder carries a `bmod.toml`, the user is on the **v7 skills line** (installed with `npx skills add bmad-code-org/BMAD-METHOD`), whatever its version string says — through the v7 preview, `bmod-*/bmod.toml` reads `version = "6.13.0-next"`, which is not a 6.x release. Detect it by looking, never by fetching or writing: check the list of available skills the agent was given for `bmod-method` or `bmod-core-tools`, or list the skills directories the agent loads (for example `~/.claude/skills/`, `.claude/skills/`, `~/.agents/skills/`) for `bmod-*` entries, or check a BMad skill folder for `bmod.toml`. A v6.12 install has no `bmod.toml` anywhere. If the line is v7, say so before answering:
    - this guide covers v6.12, and the v7 preview differs from it in installation, artifacts, and skill names;
    - route setup, status, update, migration, and next-step questions to the installed `bmad` skill;
-   - do not recommend any skill that the user's `bmod-*/retired.toml` lists under `removed` (for example `bmad-create-epics-and-stories` and `bmad-sprint-planning`), and do not describe v7 workflows from this guide.
+   - do not recommend any skill that the user's `bmod-*/retired.toml` lists under `removed` (for example `bmad-create-epics-and-stories` and `bmad-sprint-planning`), and do not describe v7 workflows from this guide;
+   - for v7 teaching, use `bmad7-guide` if it is installed.
    If none of these signals can be checked, skip this step silently.
 1. Read the local `current_version` marker in this file.
-2. Try to detect the official latest BMad-Method version:
-   - Preferred: GitHub release or tag lookup for `bmad-code-org/bmad-method`.
-   - Fallback: `https://registry.npmjs.org/bmad-method/latest`, reading the JSON `version` field.
+2. Try to detect two upstream values, read-only (commands in `references/update-protocol.md` § Passive Version Detection):
+   - **Latest 6.x** — the only value that decides the `*update` hint:
+     - Preferred: the highest `v6.x.y` tag of `bmad-code-org/BMAD-METHOD`, listed from `https://api.github.com/repos/bmad-code-org/BMAD-METHOD/git/matching-refs/tags/v6.`. Keep only tags that are exactly `v6.<n>.<n>` (this drops `-alpha` / `-beta` tags) and take the highest by version number, not by list order.
+     - Fallback: the full npm document `https://registry.npmjs.org/bmad-method`, highest `6.x.y` key of `versions` without a prerelease suffix (this drops `-next.N`).
+   - **Upstream newest version** — decides only the v7 hint: the highest `v<n>.<n>.<n>` tag from `.../git/matching-refs/tags/v`, or `dist-tags.latest` of the same npm document.
+   - Never use GitHub `releases/latest` or npm `latest` to decide whether to suggest `*update`: since v7.0.0 both point at the v7 line.
 3. Compare:
-   - Same version: continue silently.
-   - Different version: show once: `bmad-guide 知識庫版本 v{local}，官方最新 v{remote}。輸入 *update 可更新知識庫。`
-   - Detection failure: degrade silently and continue.
+   - Latest 6.x equals local: no update hint.
+   - Latest 6.x newer than local: show once: `bmad-guide 知識庫版本 v{local}，v6 最新 v{remote6}。輸入 *update 可更新知識庫。`
+   - Upstream newest version is 7.x or later: show this once per check, on its own line, and never suggest `*update` for it: `BMad-Method v{remote7} is a new product line; this guide covers v6.12. For v7, use bmad7-guide.` (answer the user in Traditional Chinese, for example `BMad-Method v{remote7} 是新的產品線，本 Guide 涵蓋 v6.12；v7 教學請用 bmad7-guide。`).
+   - Detection failure (either value): degrade silently and continue.
 
 The version check must never block the guide response.
 

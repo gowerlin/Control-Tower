@@ -1,6 +1,6 @@
 ---
 title: 塔台收尾清單 *clear 與 context 門檻提醒
-description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐項查、補齊、commit，每項附證據，擋住項全過才說「可以 clear」或「可以收工」；選用的 context 門檻提醒讀 status line 寫的用量檔，超過門檻只建議換新；BAT 0.8.2-pre.5 起，Claude Code 塔台可以把換新交給 BAT 倒數執行。附 status line 範例、需要的 BAT 版本、已驗證與已知未驗。
+description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐項查、補齊、commit，每項附證據，擋住項全過才說「可以 clear」或「可以收工」；選用的 context 門檻提醒讀 status line 寫的用量檔，超過門檻只建議換新；BAT 0.8.2-pre.5 起，Claude Code 塔台可以把換新交給 BAT 倒數執行。6.7.0 起，不是 git repo 的專案改列寫過的塔台檔與驗證證據，專案自訂的收工流程是外層。附 status line 範例、需要的 BAT 版本、已驗證與已知未驗。
 ---
 
 # 塔台收尾清單 `*clear` 與 context 門檻提醒
@@ -8,6 +8,8 @@ description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐�
 <p class="ct-lead">一句話：6.6.0 起，「可以 clear」不再是一句隨口的建議。你說 <code>*clear</code>（或「準備 clear」「收工」），塔台照一份固定清單逐項查、補齊、commit，每一項附可以查的證據，擋住的項目全過才說「可以 clear」或「可以收工」。另外兩件事都是選用的：status line 把 context 用量寫成小檔案時，塔台超過門檻會建議一次換新；在 Better Agent Terminal（BAT）<code>0.8.2-pre.5</code> 以上並在設定開啟時，清單全過後由 BAT 倒數換新對話。</p>
 
 6.6.0 是 v6 的第六個 MINOR，由兩個預覽版定稿：6.6.0-pre.1 加入收尾清單，6.6.0-pre.2 加入 context 門檻提醒；正式版再依 BAT 發佈的版本改寫換新對話的說明，CT 的判斷規則不變。預覽版只打包、沒有發布，所以本站沒有預覽專章，內容直接寫在這一頁。
+
+**6.7.0 的兩項補充**：專案資料夾不是 git repo 時，C6 改成列出寫過的塔台檔與驗證證據（仍是擋住項，見[不是 git repo 的專案](#non-git)）；本地規則寫了自己的收工流程時，那份流程是外層，CT 清單放在它的最後一步（見[專案自己的檢查](#local-rules)）。6.6.0 列為未驗證的收尾清單、門檻提醒與 CT 端的自動換新，已在塔台實機跑過（見[已經驗過的](#verified)）。
 
 **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`--set-role` 不變。新增的只有命令 `*clear` 與設定鍵 `clear_threshold_pct`；Worker 端行為完全沒有改。
 
@@ -57,10 +59,10 @@ description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐�
 | C3 | **交接回查正本**：起手式、`todo`、§ ⏳ 待處理事項 裡寫「等使用者」或引用 `U-n`／`A-n`／工單狀態的句子，逐項對照正本，已結的改寫或移除；**不照抄上一份交接** | 擋住；回報「回查 N 項、改 M 項」 |
 | C4 | 討論到一半的方向、你口頭交代的偏好，寫進 `_tower-state.md`；要寫成本地規則須你同意，還沒同意先記在狀態檔 | 擋住 |
 | C5 | `_tower-state.md` 照〈Session 結束前〉更新，並跑寫入後自檢（`check-frontmatter.py` exit `0`） | 擋住 |
-| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔，不 `git add -A`）；`auto_commit: off` 時改成列出待 commit 的檔案請你決定，這時本項不通過 | 擋住 |
+| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔，不 `git add -A`）；`auto_commit: off` 時改成列出待 commit 的檔案請你決定，這時本項不通過。**專案資料夾不是 git repo** 時改成列出本次寫過的塔台檔與驗證證據（6.7.0 起，見[不是 git repo 的專案](#non-git)） | 擋住 |
 | W1 | 進行中的工單（`IN_PROGRESS`、已派工未回報） | 只提示 |
 | W2 | 還沒回答的 Worker 提問、`awaiting_user` 裡未答的項目 | 只提示 |
-| W3 | 本機領先 origin 的 commit 數 | 只提示 |
+| W3 | 本機領先 origin 的 commit 數（不是 git repo 時寫「不是 git repo」） | 只提示 |
 | W4 | context 用量：讀得到寫「已用 N%（生效視窗 W）」，讀不到寫「沒有用量來源」 | 只提示，不影響判定 |
 
 - **塔台能補的先補**：C2～C6 通常塔台當場就能補齊（寫決策日誌、改交接句子、更新狀態檔、commit），補完後整份重跑一次再下判定。C0、C1 塔台補不了，只能列出來等。
@@ -72,6 +74,17 @@ description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐�
 你的話裡有條件、而且還沒滿足時，塔台整則回覆只回一行「等 `<條件>` 滿足後再做收尾檢查」，後面一項都不跑：你給了前置條件，表示現在不要收尾，這時跑完清單、列一堆 ✅，很容易被讀成「可以了」。同一句裡條件以外的交代（例「暫停派單」）照做，這個等待也記一句在 § ⏳ 待處理事項，避免 context 被壓縮後忘記。
 
 條件滿足時（那張工單已回報**而且已收單**；只收到「完成」通知還沒收單不算），塔台在處理完那個事件的同一則回覆接著跑清單，出口照你當初的說法，你不必再說一次。
+
+### C6：不是 git repo 的專案（6.7.0 起） {#non-git}
+
+有些專案資料夾本來就不是 git repo（例如只放文件、或由別的工具管版本）。照 6.6.0 的寫法，C6 要一個 commit hash，這類專案永遠過不了收尾清單。6.7.0 起：
+
+- **判斷**：塔台在專案根目錄跑 `git rev-parse --is-inside-work-tree`，失敗才走這條；是 git repo 時照舊 commit，不因這條改變。
+- **改判**：C6 寫成「本次寫過的塔台檔都列出來＋驗證證據」。每個檔一項，寫路徑與大小或修改時間（例 `_ct-workorders/_tower-state.md 18,204 B 2026-12-08 13:40`）；驗證證據寫可以查的結果（例 C5 的 `check-frontmatter.py` exit `0`）。
+- **這不是放寬**：C6 仍是擋住項。列不全、或拿不出驗證證據，就不通過，照[判定與輸出](#verdict)列出卡住的原因。
+- **沒有東西可以 push**：W3 寫「不是 git repo」；收工出口不 push，最後一段照實寫「可以收工（不是 git repo，未 push）」。
+
+這條目前只有規則文字，還沒有在不是 git repo 的專案實機跑過（見[已知未驗](#unverified)）。
 
 ## 判定與輸出 {#verdict}
 
@@ -162,6 +175,7 @@ BAT 那一端怎麼換：
 - 擋住的額外項目排在 C4 之後、C5 之前（`L1`、`L2`…），它們補的檔案一起在 C5／C6 寫入與 commit；只提示的排在 W4 之後。
 - `待決清單` 在 C2 一起查；路徑不存在只提示一行，不擋。
 - 本地規則**只能加項目，不能取消或放寬 C0～C6**，也不能把擋住項改成只提示。
+- **專案自己的收工流程是外層**（6.7.0 起）：本地規則裡寫了含「收工」字樣的流程（例如收工時要另外更新某份清單、跑某個腳本），塔台照那份流程做，CT 的收尾清單放在它的**最後一步**執行，判定與出口仍照本頁。本地規則仍不能取消或放寬 C0～C6。
 
 ## context 門檻提醒（選用） {#threshold}
 
@@ -226,12 +240,12 @@ console.log(`ctx ${used ?? '?'}%`);
 
 | CT | BAT | 換新 | 門檻提醒的門檻 |
 |---|---|---|---|
-| 6.6.0 | `0.8.2-pre.5` 以上、設定開啟自動換新 | `*clear` 全過後由 BAT 倒數換新 | BAT 的值（不論開關）；`clear_threshold_pct: 0` 仍關閉 |
-| 6.6.0 | `0.8.2-pre.5` 以上、自動換新沒開 | `*clear` 全過後印手動兩行 | BAT 的值（同上） |
-| 6.6.0 | 較舊的 BAT、BAT 以外的終端 | `*clear` 全過後印手動兩行 | `clear_threshold_pct`（預設 25） |
+| 6.6.0 起 | `0.8.2-pre.5` 以上、設定開啟自動換新 | `*clear` 全過後由 BAT 倒數換新 | BAT 的值（不論開關）；`clear_threshold_pct: 0` 仍關閉 |
+| 6.6.0 起 | `0.8.2-pre.5` 以上、自動換新沒開 | `*clear` 全過後印手動兩行 | BAT 的值（同上） |
+| 6.6.0 起 | 較舊的 BAT、BAT 以外的終端 | `*clear` 全過後印手動兩行 | `clear_threshold_pct`（預設 25） |
 | 6.5.x 以前 | 任何版本 | 沒有 `*clear`；不會呼叫 BAT 的自動換新 | 沒有門檻提醒 |
 
-收尾清單與門檻提醒不需要 BAT；不升級 BAT 也能用 6.6.0，只是換新時自己打那兩行。其他功能的 BAT 需求不變（契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`），見[相容版本對照](/versions/compatibility)。升級步驟見[安裝 › 從 6.5.2 升級到 6.6.0](/install#upgrade-660)。
+收尾清單與門檻提醒不需要 BAT；不升級 BAT 也能用 6.6.0 以後的版本，只是換新時自己打那兩行。6.7.0 沒有新的 BAT 需求。其他功能的 BAT 需求不變（契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`），見[相容版本對照](/versions/compatibility)。升級步驟見[安裝 › 從 6.5.2 升級到 6.6.0](/install#upgrade-660)、[從 6.6.0 升級到 6.7.0](/install#upgrade-670)。
 
 ## 常見誤解 {#misconceptions}
 
@@ -240,28 +254,36 @@ console.log(`ctx ${used ?? '?'}%`);
 - **「用 BAT 就一定會自動換新」**：不一定。要 BAT `0.8.2-pre.5` 以上、在 BAT 設定打開，而且只有 Claude Code 塔台；BAT 換新前發現你正在打字或選單開著，也會取消這一次。
 - **「塔台說『適合換新對話』就等於可以 clear」**：不等於。那句話只是建議，要說 `*clear` 跑完清單才算數；門檻提醒那一行也一樣。
 - **「status line 顯示 31% (1M)，所以還剩很多」**：括號的 1M 是模型上限；31% 已經是以生效視窗算的。
+- **「專案不是 git repo，C6 就可以跳過」**：不行。6.7.0 起改成列出寫過的塔台檔與驗證證據，仍是擋住項；列不出來就不能說「可以 clear」「可以收工」。
 - **「沒有提醒就代表還早」**：不一定。沒有 status line 寫用量檔、檔案過時，或是 Codex、agy 塔台時，塔台讀不到用量，什麼都不會說；問它「context 用了多少」就知道讀不讀得到。
 
 ## 已經驗過的 {#verified}
 
-BAT `0.8.2-pre.5` 以自動化測試把 BAT 那一端跑過（模擬 API、內嵌 Claude Code，連跑兩次全過）：倒數期間在塔台分頁打字或按倒數橫幅的「取消」會取消換新（`/clear` 送出之後打字不會取消，只會讓 BAT 晚一點送 `/control-tower`）；換新流程完成後新塔台照常開工；換新期間 Worker 通知保留到新塔台宣告才送，等不到宣告時可以按「立即送出」；從 Worker 分頁呼叫換新會被拒；BAT 門檻值改了之後讀得到新值。
+6.6.0 列為未驗證的兩項，已在塔台實機跑過（CT `CHANGELOG.md` `[6.7.0]` 〈實機驗證〉）：
+
+- **`*clear` 之後由 BAT 自動換新對話**：排程 → `/clear` → `/control-tower` → 新塔台宣告後完成。
+- **context 門檻提醒**：用量超過 BAT 的門檻值時出現。
+
+BAT `0.8.2-pre.5` 另以自動化測試把 BAT 那一端跑過（模擬 API、內嵌 Claude Code，連跑兩次全過）：倒數期間在塔台分頁打字或按倒數橫幅的「取消」會取消換新（`/clear` 送出之後打字不會取消，只會讓 BAT 晚一點送 `/control-tower`）；換新流程完成後新塔台照常開工；換新期間 Worker 通知保留到新塔台宣告才送，等不到宣告時可以按「立即送出」；從 Worker 分頁呼叫換新會被拒；BAT 門檻值改了之後讀得到新值。
 
 ## 已知未驗 {#unverified}
 
-與 CT `CHANGELOG.md` `[6.6.0]` 的 Known unverified 相同：
+與 CT `CHANGELOG.md` 的 Known unverified 同義（`[6.6.0]` 的第 3、4 項，加上 `[6.7.0]` 的第 8 項）：
 
-1. 收尾清單 `*clear` 與 context 門檻提醒只有規則推演與單元測試（讀用量的腳本 25 個案例），沒有在塔台實機跑過。
-2. 自動換新與 BAT 門檻：BAT 端已以自動化測試驗證；CT 端（塔台在清單全過後呼叫、依結束碼回覆、讀 BAT 門檻）沒有在塔台實機跑過。
-3. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
-4. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
+1. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
+2. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
+3. 收尾清單 C6 的非 git 例外：只有規則文字，沒有在不是 git repo 的專案實機跑過。
+
+6.6.0 列的另外兩項（收尾清單與門檻提醒沒在塔台跑過、CT 端的自動換新與讀 BAT 門檻）已實機跑過，移到[已經驗過的](#verified)。
 
 ## 延伸閱讀 {#further-reading}
 
 - `control-tower/references/session-wrapup.md`（收尾清單、兩種出口、手動兩行、專案擴充、runtime 差異、§ context 門檻提醒、§ context 用量來源（`ctx-bridge/1`）的唯一權威）；讀用量的腳本 `control-tower/scripts/context-usage.py`
 - `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）（BAT 自動換新與 BAT 門檻值的唯一權威）
 - `control-tower/references/tower-config.md` § 可用選項（`clear_threshold_pct`）；`control-tower/references/context-hygiene.md` § 塔台 session 換新；`control-tower/references/memory-protocol.md` § 塔台行為〈Session 結束前〉
-- `control-tower-guide/references/preview-tower-wrapup-clear.md`（6.6.0 正式版的教材；檔名保留預覽時的 `preview-` 字首）
-- CT `CHANGELOG.md` `[6.6.0]`（預覽時的逐項改動在 `[6.6.0-pre.1]`、`[6.6.0-pre.2]`）；CT 安裝與使用指南 § 2.77（含〈context 門檻提醒（選用）〉）、§ 13、§ 14
+- `control-tower/references/session-wrapup.md` § C6：專案不是 git repo、§ 專案擴充（6.7.0 的非 git 例外與收工流程外層）
+- `control-tower-guide/references/preview-tower-wrapup-clear.md`（6.6.0 正式版起的教材，6.7.0 加〈不是 git repo 的專案〉；檔名保留預覽時的 `preview-` 字首）
+- CT `CHANGELOG.md` `[6.6.0]`（預覽時的逐項改動在 `[6.6.0-pre.1]`、`[6.6.0-pre.2]`）、`[6.7.0]`；CT 安裝與使用指南 § 2.77（含〈context 門檻提醒（選用）〉與 v6.7.0 註）、§ 2.78、§ 13、§ 14
 - [指令參考 › `*clear`](/reference/commands#clear)、[`*config`](/reference/commands#config)
 
 ::: warning 摘要不具權威

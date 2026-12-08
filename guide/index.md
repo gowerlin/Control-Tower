@@ -1,6 +1,6 @@
 ---
 title: Guide Skill 專區
-description: 兩個互動式學習指南 skill：教 CT 的 CT Guide 與教 BMad-Method 的 BMad Guide。各教什麼、版號跟誰走、什麼時候問哪一個，以及和 ct-help、新手村的分工。
+description: 互動式學習指南 skill：教 CT 的 CT Guide 與教 BMad-Method 的 BMad Guide（v6），以及教 BMad-Method v7 的 bmad7-guide。各教什麼、版號跟誰走、什麼時候問哪一個，以及和 ct-help、新手村的分工。
 # 不顯示右側本頁目錄，讓內容欄變寬、五塊積木圖放大
 aside: false
 ---
@@ -8,6 +8,7 @@ aside: false
 <script setup>
 import { useData } from 'vitepress'
 import bmadGuide from '../data/bmad-guide.json'
+import bmad7Guide from '../data/bmad7-guide.json'
 
 const { theme } = useData()
 const ctGuideVersion = theme.value.ctRelease.guideVersion
@@ -23,7 +24,8 @@ const compareRows = [
 
 const roleRows = [
   ['control-tower-guide', '獨立的 skill', '教科書（CT）', '理解 CT 的概念、設計理由與架構'],
-  ['bmad-guide', '獨立的 skill', '教科書（BMad-Method）', '理解 BMad-Method 的流程，找出下一步該用的 bmad-* skill'],
+  ['bmad-guide', '獨立的 skill', '教科書（BMad-Method v6）', '理解 BMad-Method 的流程，找出下一步該用的 bmad-* skill'],
+  ['bmad7-guide', '獨立的 skill', '教科書（BMad-Method v7）', '理解 v7 的活動、票證樹與 built／done；v6 舊名稱對到 v7 的什麼'],
   ['ct-help', 'CT 的 skill（/ct-help、$ct-help）', '操作手冊', '馬上要做一件事：確切的 CT 指令、設定、前綴'],
   ['新手村（beginner-tutorial）', '塔台內建模式，不是 skill', '駕訓班教練', '在進行中的塔台裡陪練：課程關卡、違規偵測、結業']
 ]
@@ -31,7 +33,7 @@ const roleRows = [
 
 # Guide Skill 專區
 
-<p class="ct-lead">這裡收兩個互動式學習指南 skill：教 CT 的 CT Guide，和教 BMad-Method 的 BMad Guide。兩者都是「教科書」，用問的，用繁體中文回答，並畫可以點擊、一路往下追問的圖；它們只負責講解和帶路，不替你執行工作。</p>
+<p class="ct-lead">這裡收兩個互動式學習指南 skill：教 CT 的 CT Guide，和教 BMad-Method 的 BMad Guide；專案用 BMad-Method v7 的，另有教 v7 的 bmad7-guide。它們都是「教科書」，用問的，用繁體中文回答，並畫可以點擊、一路往下追問的圖；它們只負責講解和帶路，不替你執行工作。</p>
 
 ## 五塊積木：兩個 Guide 貼在哪一層 {#stack}
 
@@ -52,8 +54,9 @@ BMad-Method、CT、BAT 由上往下疊成一套：方法、編排、執行環境
 - [CT Guide Skill](./ct-guide)：是什麼、安裝、三種回應模式、怎麼問、17 種圖表
 - [CT Guide 學習路線](./learning-path)：CT Guide 十一份教材依讀者分流的閱讀順序
 - [BMad Guide Skill](./bmad-guide)：是什麼、和 CT 的關係、什麼時候問它、版本檢查與 `*update`、安裝
+- [bmad7-guide（BMad-Method v7）](./bmad7-guide)：專案用 v7 時看這頁：和 v6 的 BMad Guide 怎麼分工、和 CT 6.7.0 內建 adapter `bmad7` 的關係、版本檢查、安裝
 
-兩個 skill 的版號各走各的：CT Guide 永遠和 CT 同號，BMad Guide 和 BMad-Method 同號。所以裝 CT v{{ theme.ctRelease.ctVersion }} 時，CT Guide 是 v{{ ctGuideVersion }}，BMad Guide 則看你用的 BMad-Method 版本，本站內容以 BMad Guide v{{ bmadGuide.version }} 為準。
+兩個 skill 的版號各走各的：CT Guide 永遠和 CT 同號，BMad Guide 和 BMad-Method 同號。所以裝 CT v{{ theme.ctRelease.ctVersion }} 時，CT Guide 是 v{{ ctGuideVersion }}，BMad Guide 則看你用的 BMad-Method 版本，本站內容以 BMad Guide v{{ bmadGuide.version }} 為準。BMad-Method v7 的專案改用 bmad7-guide（和 BMad-Method v7 同號，本站以 v{{ bmad7Guide.version }} 為準），兩者可以同時安裝。
 
 ## 什麼時候問哪一個 {#which}
 
@@ -61,6 +64,7 @@ BMad-Method、CT、BAT 由上往下疊成一套：方法、編排、執行環境
 
 - **問 CT 為什麼這樣設計**：塔台為什麼不讀程式碼、工單為什麼是檔案、yolo 的斷點、落點檢查、三層資料……問 **CT Guide**。
 - **問 BMad 的流程**：現在在哪個階段、下一步該跑哪個 `bmad-*` skill、某個角色（Mary、John、Winston……）管什麼、舊的 skill 名稱現在改成什麼……問 **BMad Guide**。
+- **專案用的是 BMad-Method v7**：問 **bmad7-guide**；BMad Guide 教的是 v6.12，偵測到 v7 時會轉介 bmad7-guide（見 [bmad7-guide › 和 v6 的 bmad-guide 怎麼分工](./bmad7-guide#v6)）。
 - **在塔台裡開工單時要配哪個 BMad 流程**：不用自己問。塔台偵測到 `bmad-guide` 就會去讀它，依專案階段查出流程；沒裝的話，工作流程欄位由你手動指定（見 [BMad Guide › 和 CT 的關係](./bmad-guide#ct)）。
 - **要確切的 CT 指令或設定值**：問 `ct-help`，或查[指令參考大全](/reference/commands)。
 
@@ -79,6 +83,7 @@ BMad-Method、CT、BAT 由上往下疊成一套：方法、編排、執行環境
 
 - CT Guide `SKILL.md` § Positioning、§ When to use、§ Response modes
 - bmad-guide `SKILL.md` § When To Use、§ Response Modes、§ Built-In Commands
+- bmad7-guide `SKILL.md` § When To Use、§ Startup Version Check、§ Reference File Routing
 - CT `enhancement-integration.md` § Level 2：方法論轉接（methodology adapter）
 
 Portal 是摘要，不具權威；與各 skill 的 `SKILL.md`／references 有出入時，以 skill 為準。

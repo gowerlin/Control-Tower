@@ -44,7 +44,9 @@ CT 的核心只靠讀寫 Markdown 檔，現行版本支援 Claude Code 與 Codex
 ::: details 不用
 CT 不內嵌任何 BMad-Method 內容。你另外裝了 `bmad-guide` skill，塔台才會依專案階段建議該走哪一套 BMad 流程；沒有它，工作流程欄位標成手動指定，塔台照常運作，也不會自己編造 BMad 的行為。
 
-出處：`control-tower/SKILL.md` § External BMad Guide Integration；CT 安裝與使用指南 § 11. FAQ。
+專案用的是 BMad-Method **v7** 時，6.7.0 起改用內建 adapter `bmad7` 搭配 `bmad7-guide`，要在專案設定明寫 `methodology: bmad7`；沒設時塔台不會拿 v6 的流程去套 v7 專案，那張工單不帶方法論（見[功能總覽 › BMAD v7](/features#bmad7)、[bmad7-guide](/guide/bmad7-guide)）。
+
+出處：`control-tower/SKILL.md` § External BMad Guide Integration、§ Methodology Adapters；CT 安裝與使用指南 § 11. FAQ、§ 2.78。
 :::
 
 ### 依賴的 skill（bmad-guide 等）升級了，CT 要跟著改嗎？ {#deps}
@@ -187,7 +189,7 @@ CT 是在執行時去讀 `bmad-guide` 的 reference，不把它的內容寫死�
 ::: details 派工不是一個命令
 CT 沒有 `*dispatch`。派工是開單之後的一個步驟：塔台依 `auto-session` 設定自動派，或給你指令讓你自己開。舊版的 `*help roles`（職責速查卡）也已在 v5.0.3 刪除。完整的現行命令見[指令參考大全](/reference/commands)。
 
-出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.6.0）。
+出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.7.0）。
 :::
 
 ### 好幾個跟團隊共用的 repo，工單要放哪裡？ {#nested-repos}

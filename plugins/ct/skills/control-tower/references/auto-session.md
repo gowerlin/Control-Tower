@@ -1026,6 +1026,9 @@ Fallback：
 - 支援 agy Worker 的 BAT，在 `bat_whoami`、`bat_list_terminals`（`scope: mine` / `workspace` 每列）、`bat_get_state` 的回傳都有
   `agentSessionId` 與 `agentKind` 兩個鍵（§ BAT MCP 唯讀 tool）。**有 `agentSessionId` 鍵 = 這版 BAT 支援 agy Worker**（派工參數、啟動確認、
   worktree 隔離都在同一版）；**沒有這個鍵 = 舊 BAT，不派 agy Worker**。舊 BAT 派 agy 會讓 agy exit `2`、`--wait-started` 只得到 `started: unknown`。
+- 鍵在不在，以 BAT MCP 回傳的**原始 JSON** 為準（v6.7.0+）：Worker 在回報區轉述的欄位清單常省略值為 `null` 的鍵，不能拿轉述判斷「鍵不存在」。
+  agy Worker 剛開工時 `agentSessionId` 可能還是 `null`（這個值來自 BAT agy plugin 的開工回報，回報到之前是 `null`）；這是預期，不代表 BAT 不支援。
+  **鍵存在、值為 `null` ≠ 鍵不存在。** 依據：BAT `0.8.1-pre.7` 起，`bat_whoami` 與 `bat_get_state` 用同一段程式產生回傳、無條件帶 `agentKind`／`agentSessionId`，MCP 原樣交出、不刪鍵。
 - BAT 最低版號（v6.5.0）：agy Worker 與 agy 塔台要 BAT `>= 0.8.1-pre.7`（helper 派工、agy 塔台已在這版實機驗證）；
   從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT `0.8.1-pre.8`（較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測：`agentKind` 是 `null`、
   `blockedDetection: none`，塔台看不到 Worker 停在權限詢問）。判斷支援與否仍只看 `agentSessionId` 鍵，不比較版號。
@@ -1065,7 +1068,7 @@ Fallback：
 - agy 不讀 `CLAUDE.md`；需要的使用者層規則由使用者自己放到 `~/.gemini/GEMINI.md`（安裝指南 Antigravity CLI 一節）。
 - 🔴 **只在開工回合判讀**（v6.5.0）：agy 的 SessionStart 在新對話**第一則訊息**時才跑，啟動後、第一則訊息前 BAT 回的 `agentSessionId` 是 `null`、
   `hooks:` 是 `none (agy-plugin-missing)`。所以 `hooks:` 與 `agentSessionId` 只在開工回合（第一則訊息之後）判讀；Worker 由 `-i` 帶第一則訊息，
-  `ct-exec` 開工時已經有值。第一則訊息之前讀到的 `null`／`none (agy-plugin-missing)` 不算數，不據此提示或改寫。
+  `ct-exec` 開工時通常已經有值，BAT 還沒收到 plugin 的回報時 `agentSessionId` 仍可能是 `null`（第 2 點）。第一則訊息之前讀到的 `null`／`none (agy-plugin-missing)` 不算數，不據此提示或改寫。
 
 **7. 非 BAT 路徑**：§ B.0.1 第 6 點（`agy -i "/ct-exec T####"`）。
 
@@ -1513,13 +1516,13 @@ $n = if ($env:BAT_HELPER_NODE) { $env:BAT_HELPER_NODE } else { 'node' }
   任一不符就**取消**這次換新、不清對話，CT 不會收到通知；使用者之後再說一次 `*clear` 即可。這只讓換新更保守，CT 不用改。
 - `bat_contract` 不升（仍是 `2`）、`inbox_features` 不加值、`--set-role` 不加能力行：支援與否只看第 1 點的鍵。
 
-**5. Known unverified**
+**5. 驗證狀態（v6.7.0 記載）**
 
 - BAT `0.8.2-pre.5` 起支援這個功能；BAT 端（換新流程、Worker 通知保留、打字或按「取消」可取消、門檻欄位）已以自動化測試驗證。CT 端（塔台在 `*clear` 全過後呼叫、
-  依 exit code 回覆、讀 BAT 門檻）**沒有在塔台實機跑過**。較舊的 BAT 沒有 `towerAutoNewConversation` 鍵、BAT 設定沒開時 `enabled` 不是 `true`，
+  依 exit code 回覆、讀 BAT 門檻）6.6.0 發佈後已在塔台實機跑過：排程 → `/clear` → `/control-tower` → 新塔台宣告後完成；門檻提醒依 BAT 的門檻值出現。較舊的 BAT 沒有 `towerAutoNewConversation` 鍵、BAT 設定沒開時 `enabled` 不是 `true`，
   CT 都走手動兩行，結果正確。
 - BAT 之後若改了鍵名、`enabled` 的位置、旗標或 exit code，會先通知 CT；以 BAT 的通知為準修正本小節（CT 下一版）。
-- `contextThresholdPct`（第 6 點）BAT 隨同一版發佈；CT 端同樣沒有實機讀過。
+- `contextThresholdPct`（第 6 點）BAT 隨同一版發佈；CT 端已在塔台實機讀過（同上）。
 
 **6. BAT 的 context 門檻值（`contextThresholdPct`，v6.6.0+）**
 
@@ -1534,7 +1537,7 @@ CT 自己的設定鍵 `clear_threshold_pct` 只寫在 [tower-config.md](tower-co
 - **優先順序**：`clear_threshold_pct` 是 `0`（使用者明確關閉）→ 不提醒，BAT 的值也不用；否則 BAT 有有效值 → 用 BAT 的（訊息與 `*config` 寫「BAT 設定」）；
   否則用 `clear_threshold_pct` 的生效值（寫「CT 設定」）。
 - 鍵不存在（舊 BAT、尚未支援、分頁沒宣告為塔台）、不在 BAT 內、BAT MCP 不可用 → 用 CT 的值；都不是錯誤，不提示。
-- **Known unverified**：BAT 端已以自動化測試驗證這個欄位（改值後讀得到新值）；CT 端沒有實機讀過（見上方第 5 點）。
+- **驗證**：BAT 端已以自動化測試驗證這個欄位（改值後讀得到新值）；CT 端已在塔台實機讀過（見上方第 5 點）。
 
 ### 對使用者描述分頁（v5.2.5+）
 
@@ -1752,6 +1755,10 @@ stdout **最後**多一行 `started:`；塔台取 stdout 中最後一個符合 `
   `T#### 的 Worker 分頁已建立，但 30 秒內未確認啟動，請到「Claude CLI · Worker · T####」分頁查看`（標題寫法見 § 對使用者描述分頁）。
 - 要不要重派由使用者決定；塔台不自動重派，也不替使用者在該分頁輸入任何東西。使用者決定重派時，派工前先照
   [work-order-system.md](work-order-system.md) § 回報處理流程 › 重派前回收舊 Worker 分頁（v5.12.0+）回收這個分頁。
+- claude Worker 常見的原因（v6.7.0 記載）：Claude Code 第一次在某個資料夾啟動時，會先問「是否信任此資料夾」（預設選項是離開），
+  Worker 停在這個畫面、`SessionStart` 還沒執行，所以期限到時 exit `8`；`bat_read_output` 看得到這個畫面。處理照上方：不重派、不代按，
+  請使用者到那個 Worker 分頁選信任；同一個資料夾信任一次之後就不再問。agy Worker 不會遇到（BAT 帶 `trustedWorkspaces` 信任參數，例外見下方 Antigravity CLI 那一點）；
+  codex Worker 見下方 codex 那一點。
 - 可能是誤報：專案設定（`<cwd>/.claude/settings[.local].json`）、MDM／server-managed policy 等 BAT 讀不到的 hooks 關閉，會讓
   `agentStarted` 永遠 `false`、期限到時 exit `8`，但 Worker 其實正常執行（BAT 已知限制）。這正是 exit `8` 不能重派的另一個原因。
 - codex Worker（v5.8.0+）最常見的 exit `8` 原因是 codex 卡在啟動前畫面：未信任的 git repo 的「Trust this folder?」（BAT `0.8.2-pre.3` 起塔台派的 Worker 不再出現，

@@ -159,6 +159,8 @@ BMAD 是內建、預設的 adapter；**什麼都不設，行為與 5.x 相同**�
 
 圖：`diagrams.md` 的「5 層 × adapter 疊加圖」與「三種引入方式」。
 
+**BMAD v7**（6.7.0 起）：上面講的 BMAD 都是 v6（adapter `bmad`）。BMAD-METHOD v7 另有內建 adapter `bmad7`，預設仍是 v6（`auto` 不會選 `bmad7`），為什麼要分兩份、怎麼改用 v7、`built` 與 `done` 由誰寫，見 `preview-bmad7.md`。
+
 ---
 
 ## Level 3：mem0 REST

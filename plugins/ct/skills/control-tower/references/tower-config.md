@@ -168,6 +168,13 @@ Worker 不讀這組鍵（[methodology-adapters.md](methodology-adapters.md) § W
   methodology_adapters_path    （空）     預設      （空）
   ```
 
+- BMAD v7 專案（v6.7.0+）：值域不變，`bmad7` 是一般的 adapter id；`auto` 不會選它，要明寫（[methodology-adapters.md](methodology-adapters.md) § 抽換 › BMAD v6 與 v7 並存）：
+
+  ```
+  *config methodology bmad7 --save project
+  ✅ methodology = bmad7（project）已設定。解析結果：bmad7（偵測到 bmad7-guide）
+  ```
+
 - `*config methodology_<layer> <值>`、`--save project`／`--save global`、`*config reset <option>` 與其他選項相同（§ 寫入行為）：
   不帶 `--save` 只改 session；`--save` 只合併被改的那一個鍵（欄位級覆蓋），不會把其他 `methodology*` 鍵一起寫進去。
 - 設定變更不影響**已派出**的工單。已建立但**尚未派出**（`PENDING`）的工單，派工前會依當下設定重新解析一次，有差異就在派工摘要列出、以新值為準
@@ -308,6 +315,10 @@ control-tower:
   methodology_guard: warn            # warn / block / off
   methodology_adapters_path: ""      # 空 = 不加額外搜尋路徑
 ```
+
+**兩種寫法（v6.7.0 記載）**：project 與 global 設定檔可以把鍵包在 `control-tower:` 底下（上例），也可以直接寫成頂層扁平鍵
+（例：檔案第一行就是 `methodology: bmad7`）。兩種讀法相同。**同一個檔不要混用**：同一個鍵同時出現在頂層與 `control-tower:` 底下時，讀法沒有定義。
+`*config --save` 寫回時保留檔案原本的寫法；新建的檔寫 `control-tower:` 格式。其他工具直接改這些檔時也照這個規則（扁平的維持扁平、有 `control-tower:` 的放進它底下、新檔寫 `control-tower:`；遇到已經混用的檔不自動改結構）。
 
 ### 啟動時載入流程
 

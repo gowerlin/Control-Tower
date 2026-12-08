@@ -5,18 +5,36 @@ This file defines how the `bmad-guide` knowledge base checks the official BMad-M
 ## Passive Version Detection
 
 1. Read `current_version` in `SKILL.md`.
-2. Resolve the official latest version through this fallback chain:
+2. Resolve two values, read-only. **Latest 6.x** decides the `*update` hint; **upstream newest version** decides only the v7 hint.
 
-| Priority | Method | Query / URL |
-|----------|--------|-------------|
-| 1 | GitHub release/tag | `https://github.com/bmad-code-org/bmad-method/releases/latest` or tag lookup |
-| 2 | npm registry | `https://registry.npmjs.org/bmad-method/latest` |
-| 3 | Web search | `bmad-method latest version bmad-code-org` |
+**Latest 6.x** — fallback chain:
+
+| Priority | Method | Query / URL | Pick |
+|----------|--------|-------------|------|
+| 1 | GitHub tags | `https://api.github.com/repos/bmad-code-org/BMAD-METHOD/git/matching-refs/tags/v6.` | Highest tag that is exactly `v6.<n>.<n>` (drops `-alpha` / `-beta`), by version number, not list order |
+| 2 | npm registry | `https://registry.npmjs.org/bmad-method` (full document; about 2.4 MB, or about 0.8 MB with header `Accept: application/vnd.npm.install-v1+json`) | Highest key of `versions` that is exactly `6.<n>.<n>` (drops `-next.N`) |
+
+**Upstream newest version**: the highest `v<n>.<n>.<n>` tag from `https://api.github.com/repos/bmad-code-org/BMAD-METHOD/git/matching-refs/tags/v`, or `dist-tags.latest` of the npm document above.
+
+Do not use `https://github.com/bmad-code-org/bmad-method/releases/latest`, the `releases/latest` API, or npm `latest` to decide whether to suggest `*update`: since v7.0.0 they all point at the v7 line, so every v6 user would be told to update to a version `*update` refuses (Phase 1, step 5).
+
+Example commands, verified 2026-12-08 (result then: latest 6.x `v6.12.4`, upstream newest `v7.2.1`):
+
+```bash
+# GitHub tags (preferred); gh users can run: gh api repos/bmad-code-org/BMAD-METHOD/git/matching-refs/tags/v --jq '.[].ref'
+curl -s https://api.github.com/repos/bmad-code-org/BMAD-METHOD/git/matching-refs/tags/v \
+  | grep -oE '"refs/tags/v[0-9]+\.[0-9]+\.[0-9]+"' | tr -d '"' | sed 's#refs/tags/##' | sort -V \
+  | awk '/^v6\./{v6=$0} {all=$0} END{print "v6=" v6, "newest=" all}'
+
+# npm (fallback)
+curl -s -H "Accept: application/vnd.npm.install-v1+json" https://registry.npmjs.org/bmad-method | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const v=Object.keys(JSON.parse(s).versions).filter(x=>/^\d+\.\d+\.\d+$/.test(x));const k=x=>x.split('.').map(Number);v.sort((a,b)=>{a=k(a);b=k(b);return a[0]-b[0]||a[1]-b[1]||a[2]-b[2]});console.log('v6='+v.filter(x=>x.startsWith('6.')).pop(),'newest='+v.pop())})"
+```
 
 3. Compare:
-   - Same version: continue silently.
-   - Different version: show a one-time update hint.
-   - Detection failure: continue silently.
+   - Latest 6.x equals local: no update hint.
+   - Latest 6.x newer than local: show a one-time `*update` hint (wording in `SKILL.md` § Startup Version Check).
+   - Upstream newest version is 7.x or later: show the v7 hint once per check — v7 is a new product line, this guide covers v6.12, use `bmad7-guide` for v7. Never suggest `*update` for it.
+   - Detection failure (either value): continue silently.
 
 The guide must never block normal help because version detection failed.
 
@@ -27,7 +45,7 @@ Triggered by `*update` or `*update --force`.
 ### Phase 1: Version Resolution
 
 1. Detect `--force`.
-2. Resolve latest version through the fallback chain. Use npm `latest`, never the npm `next` dist-tag: `next` is a 6.x prerelease (for example `6.12.3-next.1`), not the v7 line, and must not be read as evidence of v7 either way.
+2. Resolve the latest 6.x through the **Latest 6.x** fallback chain in Passive Version Detection above. Do not use npm `latest` or `next` dist-tags: since v7.0.0 both point at the v7 line (checked 2026-12-08: `latest` = `7.2.1`, `next` = `7.2.0`).
 3. If detection fails and not force mode, stop with a clear network/version-resolution error.
 4. If the version matches and not force mode, say the guide is current.
 5. Stop and report instead of regenerating when **either** signal says the target is the v7 line:
@@ -35,6 +53,8 @@ Triggered by `*update` or `*update --force`.
    - the snapshot at the resolved ref has no `package.json` and ships a top-level `skills/` with `skills/bmod-*/bmod.toml` module records.
 
    **The v7 line does not announce itself through its version number.** Through the v7 preview its module records read `version = "6.13.0-next"` (`skills/bmod-method/bmod.toml`), a string that is never published to npm and never tagged, so the tag and npm chain above never resolves to it. This guide's file layout and every source path below assume the v6 repository structure (see Phase 2).
+
+   When stopping here, tell the user that v7 is a new product line this guide does not cover, and that v7 teaching is in `bmad7-guide` (use it instead, if installed).
 6. Otherwise continue.
 
 ### Phase 2: Source Snapshot

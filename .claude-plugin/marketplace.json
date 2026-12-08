@@ -4,7 +4,7 @@
     "name": "BMad Control Tower"
   },
   "metadata": {
-    "description": "BMad Control Tower skills for Claude Code and Codex: file-driven work order orchestration (Tower / Worker), its learning guide, and the BMad-Method learning guide."
+    "description": "BMad Control Tower skills for Claude Code and Codex: file-driven work order orchestration (Tower / Worker), its learning guide, and the BMad-Method learning guides (v6 and v7)."
   },
   "plugins": [
     {
@@ -21,6 +21,11 @@
       "name": "bmad-guide",
       "source": "./plugins/bmad-guide",
       "description": "Interactive learning guide for BMad-Method: lifecycle phases, workflows and which bmad-* skill to run next (bmad-guide). Versioned with BMad-Method."
+    },
+    {
+      "name": "bmad7-guide",
+      "source": "./plugins/bmad7-guide",
+      "description": "Traditional Chinese learning guide for the BMad-Method v7 line: activities, ticket tree, build routes, built versus done, and the v6-to-v7 migration map (bmad7-guide). Versioned with BMad-Method v7."
     }
   ]
 }

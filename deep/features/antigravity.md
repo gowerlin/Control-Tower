@@ -43,7 +43,7 @@ agy --settings {"trustedWorkspaces":["<工作目錄>"]} <你的自訂參數> -i 
 | 向塔台提問 | 和其他 Worker 相同，題目寫在工單、從檔案送出；agy Worker 不用 `ask_question` 問你（見 [Worker 向塔台提問](./worker-questions)） |
 | 收單補記 session id | BAT 回傳有 `agentSessionId` 鍵就讀它（`null` 跳過），沒有這個鍵才讀 `claudeSessionId` |
 | Workflow 授權工單 | Workflow 只有 Claude Code 有，`default` 可能解析成 Codex 或 agy，所以這種工單派工改送 `--agent claude-cli` |
-| 方法論 | 內建 `bmad` 支援 agy（`/{workflow}`、偵測 `~/.gemini/config/skills/bmad-guide/`）；pstack 不支援，pstack 負責某一層的工單不派給 agy |
+| 方法論 | 內建 `bmad` 支援 agy（`/{workflow}`、偵測 `~/.gemini/config/skills/bmad-guide/`）；6.7.0 起的 `bmad7` 也支援 agy（偵測 `~/.gemini/config/skills/bmad7-guide/`；planning 層已實測，execution、review 層派給 agy 時派工摘要提示未驗證，見 [BMAD v7](/features#bmad7)）；pstack 不支援，pstack 負責某一層的工單不派給 agy |
 | agy 的內建功能 | 工單內不用 agy 的 `/learn`（會改寫 `GEMINI.md`／`AGENTS.md`）、`/swarm`、`run_workflow`；`invoke_subagent` 只能唯讀並記錄 |
 | 不在 BAT 裡 | `CT_AGENT_CMD=agy`，寫法 `agy -i "/ct-exec T####"` |
 

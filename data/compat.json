@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.6.0",
+  "ctVersion": "6.7.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -276,6 +276,12 @@
       "bat": ">= 0.8.2-pre.5",
       "note": "MINOR。只有 Claude Code 塔台，而且要在 BAT 設定開啟自動換新（預設關）；塔台不比較版號，看 bat_whoami 有沒有 towerAutoNewConversation 鍵與它的 enabled。門檻值不看開關：BAT 回報了 5～95 的整數就以 BAT 為準（clear_threshold_pct: 0 仍是關閉）。倒數期間在塔台分頁打任何字或按倒數橫幅的「取消」都會取消（/clear 送出之後打字不會取消）；送 /clear 前塔台在等你回答、選單開著、輸入框有草稿等，BAT 取消這次換新、不清對話。換新期間的 Worker 通知由 BAT 保留到新塔台宣告。CT 只分已排程、已在排程與其他，其他一律印手動兩行、不重試。較舊的 BAT 或沒開時：*clear 全過後印手動兩行（/clear、/control-tower），門檻用 CT 的 clear_threshold_pct。其他最低版本都不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7。",
       "source": "CHANGELOG.md [6.6.0]；auto-session.md § 塔台換新對話（--new-conversation）（第 1～6 點）、§ 依賴的 BAT 基礎設施；session-wrapup.md § 換新"
+    },
+    {
+      "feature": "BMAD v7 方法論轉接：內建 adapter bmad7（與 v6 的 bmad 並列，要明寫 methodology: bmad7 才用；auto 遇到 v7 專案（含 v6→v7 遷移中）時該工單不帶方法論；v7 的 built 由塔台收單後回寫 done；blocked 之後重派前塔台先清掉 blocked）",
+      "ct": "v6.7.0",
+      "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.6.0 相同（契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5）。要另裝 bmad7-guide（v7.2.1）並由你先在專案跑過 bmad setup。方法論契約仍是 ct-methodology-adapter/v1（只加選填欄位）；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。同版另有兩項小改動，也不需要 BAT：收尾清單在不是 git repo 的專案改列寫過的塔台檔與驗證證據（仍是擋住項），決策編號寫成三位以上數字。",
+      "source": "CHANGELOG.md [6.7.0]；methodology-adapters.md § 抽換 › BMAD v6 與 v7 並存；adapters/bmad7.yaml；work-order-system.md § 回報處理流程、§ 重派前回收舊 Worker 分頁；session-wrapup.md § C6：專案不是 git repo"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

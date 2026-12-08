@@ -109,7 +109,7 @@ Level 2 的責任是：找到可用的方法論 adapter，派工時依它的 `ro
    （v6.0.0-beta.8+），第一個成功的 probe 決定 skill 根目錄與版本（**同一個 runtime 內**手動安裝的 `kind: skill` probe 排在 plugin probe 前面
    = 手動優先），讀 `version_marker` 比對 `min_version`／`upstream.version_range`。
    試的順序與 probe 怎麼解析 skill 根目錄（含 plugin 安裝）見權威檔 § 描述檔格式 › probe 怎麼解析 skill 根目錄（v6.0.0-beta.6+）。
-4. `methodology: auto` → 內建 bmad adapter 可用（= 外部 `bmad-guide` skill 已安裝——手動安裝或 plugin 皆可——且 `references/workflow-map.md` 讀得到）就是 `bmad`，否則 `none`。這與 v5.12.6 的 Level 2 行為相同。
+4. `methodology: auto` → 內建 bmad adapter 可用（= 外部 `bmad-guide` skill 已安裝——手動安裝或 plugin 皆可——且 `references/workflow-map.md` 讀得到）就是 `bmad`，否則 `none`。這與 v5.12.6 的 Level 2 行為相同。`auto` 永遠不會選 BMAD v7 的 `bmad7`；`auto` 得到 `bmad` 而本單 repo 有 v7 標記時（只有 v7，或 v6→v7 遷移中兩種標記都在），派工摘要警告一次、本單不帶方法論（v6.7.0+，規則 R-1～R-6 只定義在 [methodology-adapters.md](methodology-adapters.md) § 抽換 › BMAD v6 與 v7 並存）。
 
 內建 bmad adapter 的偵測細節（去哪裡找 `bmad-guide`：Claude、Codex 各自的手動安裝 `skills/` 與 plugin，四個 probe 依 runtime 歸類；`current_version` marker、`required_files`；**唯一權威**，其他檔不另寫路徑）與路由（各需求類型查 bmad-guide 哪份 reference、
 `bmad-build`／`bmad-build-auto` 的選用、`### Autonomous Contract`、退役名稱替代）都在 [adapters/bmad.yaml](adapters/bmad.yaml)。

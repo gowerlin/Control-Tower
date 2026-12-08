@@ -32,7 +32,7 @@ const betaFiles = [
 # RC：方法論轉接（v6.0.0-rc.1）
 
 ::: tip 已納入正式版 6.0.0
-本章內容已納入正式版 6.0.0，保留作為預發行期間的歷史參考。現行的說明見[功能總覽 › 方法論轉接](../features#methodology)，下載與升級見[安裝](../install)（從 5.15.0 升級見[升級到 6.0.0](../install#upgrade-600)），6.0.0 改了什麼見[更版紀錄](../versions/releases#v6-0-0)。下面的 Beta／RC 標示、「穩定版 v5.15.0」、下載連結與已知未驗清單，都是預發行期間的狀態。
+本章內容已納入正式版 6.0.0，保留作為預發行期間的歷史參考。現行的說明見[功能總覽 › 方法論轉接](../features#methodology)，下載與升級見[安裝](../install)（從 5.15.0 升級見[升級到 6.0.0](../install#upgrade-600)），6.0.0 改了什麼見[演進史 › 版本一覽](../versions/evolution#all-versions)。下面的 Beta／RC 標示、「穩定版 v5.15.0」、下載連結與已知未驗清單，都是預發行期間的狀態。
 :::
 
 ::: warning RC（正式版候選），與穩定版並行、不取代
@@ -226,7 +226,7 @@ beta.9 只做一件事：移植穩定版 v5.15.0 的「yolo 下 Worker 一次問
 | 同一批的重複通知只做最少檢查：塔台只查一次 BAT 題目列表、一次工單，沒有新題就回一行結束；已經請你決定的題不會重複跳 `⏸ YOLO PAUSED` | [多題、晚退回與備援](../deep/features/worker-questions#edge-cases) |
 | 多題等待的租約逐題計算：每一題從送出起 120 秒內都要被等到，每次等待的逾時是 `min(45, floor(90 / K))` 秒（一併修正：原本 4 題以上時先問的題可能過期） | [多題、晚退回與備援](../deep/features/worker-questions#edge-cases) |
 | 斷點 A 看通知字串的結尾：兩則通知黏在一起（例 `T0042 提問T0042 提問`）時照結尾那一則處理，不再誤觸斷點 A（一併修正） | [yolo 模式 › 斷點 A](../deep/features/yolo#a) |
-| 本版完整的變更清單（v5.15.0） | [更版紀錄 v5.15.0](../versions/releases#v5-15-0) |
+| 本版完整的變更清單（v5.15.0） | [演進史 › 版本一覽 v5.15.0](../versions/evolution#all-versions) |
 
 只跟 Beta 有關的幾點：
 
@@ -242,8 +242,8 @@ beta.8 做兩件事：移植穩定版 v5.14.4 的「找方法論 skill 依 runti
 | 主題 | 穩定版的說明 |
 |---|---|
 | 塔台先找自己所在 agent（Claude Code 或 Codex）的安裝：這個 agent 的手動安裝 → 這個 agent 的 plugin → 另一個 agent 的安裝只拿來讀檔，第一次用到時註明一次、不會擋住你；同一個 agent 裡手動與 plugin 並存時用手動那份 | [BMad Guide Skill › 用 plugin 安裝](../guide/bmad-guide#install-plugin)、[相容版本對照 › bmad-guide](../versions/compatibility#bmad-guide) |
-| Claude Code 的 plugin 位置只有一處：`${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}`；只設 `CLAUDE_CONFIG_DIR` 時 plugin 目錄跟著搬（實機驗證過） | [更版紀錄 v5.14.4](../versions/releases#v5-14-4) |
-| 本版完整的變更清單（v5.14.4） | [更版紀錄 v5.14.4](../versions/releases#v5-14-4) |
+| Claude Code 的 plugin 位置只有一處：`${CLAUDE_CODE_PLUGIN_CACHE_DIR:-${CLAUDE_CONFIG_DIR:-~/.claude}/plugins}`；只設 `CLAUDE_CONFIG_DIR` 時 plugin 目錄跟著搬（實機驗證過） | [演進史 › 版本一覽 v5.14.4](../versions/evolution#all-versions) |
+| 本版完整的變更清單（v5.14.4） | [演進史 › 版本一覽 v5.14.4](../versions/evolution#all-versions) |
 
 **只在 v6 的部分：probe 的選填欄位 `runtime`。** v6 的 bmad-guide 偵測寫在 [adapter](#adapter) 的 probe；beta.7 把 Claude Code 與 Codex 的 `skills/` 寫在同一個 probe 裡、照列出順序試，所以 v5.14.4 修掉的問題在 v6 一樣存在：Claude Code 只裝 plugin、Codex 用 zip 時，Claude Code 的塔台會先讀到 Codex 那份。beta.8 讓 adapter 契約本身懂 runtime，任何方法論的 adapter 都用得上：
 
@@ -267,7 +267,7 @@ beta.7 只做一件事：移植穩定版 v5.14.3 的「一個塔台、多個巢�
 |---|---|
 | 上層目錄底下有好幾個各自獨立的 git repo（通常跟團隊共用），用一個塔台管全部工單：上層 `git init` 並排除子 repo、工單集中在上層、Worker 在上層執行、子 repo 用 `git -C` commit；不能用 worktree 隔離。隊友也用 CT 或要用 worktree 隔離時，改成每個 repo 一個塔台 | [一個塔台管多個共用 repo](../deep/features/multi-tower#nested-repos) |
 | 這種配置下的落點檢查：`repo` 填上層的目錄名，C-0 只驗上層，子 repo 是不是對的 clone 要寫進工單步驟 | [落點檢查 › C-0](../deep/features/landing-check#c0) |
-| 本版完整的變更清單（v5.14.3） | [更版紀錄 v5.14.3](../versions/releases#v5-14-3) |
+| 本版完整的變更清單（v5.14.3） | [演進史 › 版本一覽 v5.14.3](../versions/evolution#all-versions) |
 
 只跟 Beta 有關的幾點：
 
@@ -285,7 +285,7 @@ beta.6 做兩件事：把穩定版 v5.14.1、v5.14.2 的規則移植進 v6，並
 | Codex 搭配 BAT 派工依 BAT 版本：BAT `0.7.2-pre.1` 起依 Codex 端的安裝方式送 `$ct-exec` 或 `$ct:ct-exec`，更舊的 BAT 只支援 zip（v5.14.2） | [用 plugin marketplace 安裝](../install#plugin)、[BAT 派工](../deep/features/dispatch#bat) |
 | 塔台端的派工與回收範本用完整工單 ID（`<工單 ID>`，例 `--workorder CP-T0113`）（v5.14.1） | [BAT 派工](../deep/features/dispatch#bat) |
 | 工單 ID 範例更正：`PROJ-T0001`（前綴 4 字元）合法，非法例改成 `PROJX-T0001`（v5.14.2） | [工單 ID：一個權威正則](../deep/features/work-orders#id) |
-| 專案上下文改指 `AGENTS.md` 的區塊；設了 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 時，plugin 安裝清單也在它指的目錄（v5.14.1） | [更版紀錄 v5.14.1](../versions/releases#v5-14-1) |
+| 專案上下文改指 `AGENTS.md` 的區塊；設了 `CLAUDE_CODE_PLUGIN_CACHE_DIR` 時，plugin 安裝清單也在它指的目錄（v5.14.1） | [演進史 › 版本一覽 v5.14.1](../versions/evolution#all-versions) |
 
 **只在 v6 的部分：adapter 偵測得到 plugin 安裝的方法論。** 穩定版 v5.14.1 是在 Level 2 加一張搜尋順序；v6 的 Level 2 偵測由 [adapter](#adapter) 負責，所以 beta.6 改的是 adapter 契約本身，任何方法論的 adapter 都用得上：
 

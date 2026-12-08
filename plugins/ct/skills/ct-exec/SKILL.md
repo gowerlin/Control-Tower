@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.6.0 -->
+<!-- ct-exec-version: 6.7.0 -->
 
 # ct-exec
 
@@ -550,6 +550,9 @@ needs the work order to say the user authorized it.
 inside the contract's § 狀態對應總則 (methodology "done" with a failing gate is never `DONE`) and fill the adapter's `required_report` items
 in `### 方法論執行紀錄`. With `methodology.writeback`, or a main methodology tracker sync the work order's steps ask for, write back as the
 adapter's `handoff.writeback` / `tracker` says (the target is in `affects_files`) and record what changed in `### 方法論狀態回寫`.
+An adapter whose `handoff.writeback.by` is `tower-closeout` (v6.7.0+, for example `bmad7`) is the exception: the Worker never runs the
+writeback; it writes 「由塔台收單回寫」 and the item's ref there, and Tower writes it back after accepting the work order. A BMAD v7 `built` is not
+`done`: the Worker never writes `done`.
 
 **Report sections.** Fill `### 方法論執行紀錄` and `### 方法論狀態回寫` when the work order has them. When the self-check or a methodology
 skill call requires `### 方法論執行紀錄` and the work order lacks it, add it after `### 遭遇問題`. A work order whose report still has the

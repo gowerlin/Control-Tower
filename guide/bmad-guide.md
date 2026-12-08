@@ -45,6 +45,14 @@ const refRows = [
 
 本站內容以 **bmad-guide v{{ bmadGuide.version }}**（BMad-Method v{{ bmadGuide.bmadMethodVersion }}）為準。它和 [CT Guide](./ct-guide) 是兩個不同的 skill，分工見[專區首頁](./)。
 
+::: tip v6 專案看本頁、v7 專案看 bmad7-guide
+BMad-Method v7 是全面重建，教 v7 的是另一個 skill [bmad7-guide](./bmad7-guide)（BMad-Method v7.2.1，和本 skill 可以同時安裝）。**專案用 v6（6.12 以前）看本頁**，CT 用 v6 的 adapter `bmad`；**專案用 v7 看 [bmad7-guide](./bmad7-guide)**，CT 6.7.0 起用 adapter `bmad7`（要明寫 `methodology: bmad7`）。專案的 skill 目錄裡有 `bmod-method`、`bmod-core-tools` 資料夾（或 `bmod.toml`）就是 v7。
+:::
+
+::: info 6.12.4 已就地補正（版號不變）
+bmad-guide 6.12.4 已就地補正兩件事，版號仍是 6.12.4：啟動版本檢查改成只比對上游**最新的 6.x**（上游最新版已是 v7，不會再因此提示 `*update`）；偵測到 v7 時轉介 [bmad7-guide](./bmad7-guide)（見[偵測 v7](#v7)、[啟動版本檢查](#update)）。zip 已換成補正版（同名、同 Release）；用 plugin 安裝的，plugin 版號是 `6.12.4{{ bmadGuide.pluginVersionSuffix }}`，照常更新 plugin 即可拿到。
+:::
+
 ## 它是什麼 {#what}
 
 - **回答 BMad-Method 的問題**：生命週期各階段、workflow、產出物、Agent 角色、指令路由。回答用繁體中文，skill ID、檔案路徑、指令名稱保留原文。
@@ -104,23 +112,31 @@ v6.12.0 起，舊 ID 只在**有安裝 shim** 的環境還能用：新安裝預�
 
 - 這份指南教的是 v6.12，v7 preview 在安裝方式、產出物與 skill 名稱上都不同；
 - 安裝、狀態、更新、遷移與「下一步」這類問題，改問已安裝的 `bmad` skill；
-- 不推薦 `bmod-*/retired.toml` 列在 `removed` 底下的 skill（例如 `bmad-create-epics-and-stories`、`bmad-sprint-planning`），也不用這份指南描述 v7 的流程。
+- 不推薦 `bmod-*/retired.toml` 列在 `removed` 底下的 skill（例如 `bmad-create-epics-and-stories`、`bmad-sprint-planning`），也不用這份指南描述 v7 的流程；
+- 要學 v7，有裝 [bmad7-guide](./bmad7-guide) 就改用它。
 
 要注意的是，v6.12.2 起 v6 安裝程式的開頭與結尾訊息會宣傳 v7 preview 的安裝指令。照著那行指令裝的是 v7，不是 v6.12。
 
 ## 啟動版本檢查與 `*update` {#update}
 
-**每次啟動先比對版本**：讀 `SKILL.md` 裡的 `current_version`，再查 BMad-Method 官方最新版，先查 GitHub release／tag，查不到改查 npm registry 的 `latest`（`references/update-protocol.md` 另列網頁搜尋為第三順位）。
+**每次啟動先比對版本**：讀 `SKILL.md` 裡的 `current_version`，再唯讀查上游的兩個值（6.12.4 就地補正後的做法）：
 
-- 版本相同：不出聲，直接回答。
-- 版本不同：提示一次「bmad-guide 知識庫版本 v{local}，官方最新 v{remote}。輸入 \*update 可更新知識庫。」
-- 查不到：不出聲，照常回答。
+- **最新的 6.x**：只有它決定要不要提示 `*update`。先查 GitHub 上 `v6.` 開頭的 tag，只取正好是 `v6.<數字>.<數字>` 的（去掉 alpha、beta），依版號取最大；查不到改查 npm registry 文件裡沒有預發行後綴的最大 `6.x.y`。
+- **上游最新版**：只用來決定要不要提示 v7。
+- 不用 GitHub 的 `releases/latest` 或 npm 的 `latest` 判斷要不要提示 `*update`：v7.0.0 起這兩個都指向 v7。
+
+比對結果：
+
+- 最新的 6.x 與本機相同：不出聲，直接回答。
+- 最新的 6.x 比本機新：提示一次「bmad-guide 知識庫版本 v{local}，v6 最新 v{remote6}。輸入 \*update 可更新知識庫。」
+- 上游最新版已是 7.x 以上：另起一行提示一次「BMad-Method v{remote7} 是新的產品線，本 Guide 涵蓋 v6.12；v7 教學請用 bmad7-guide。」，不會叫你用 `*update` 換到 v7。
+- 查不到（任一個值）：不出聲，照常回答。
 
 版本檢查**絕不擋住回答**。
 
 **`*update`** 是 bmad-guide 自己的指令（不是 CT 塔台的 `*` 命令）：照 `references/update-protocol.md` 把知識庫更新到 BMad-Method 最新版，依序是版本解析、取得上游原始碼快照、重新產生 references、合併、驗證、輸出摘要。`*update --force` 則是版本號已經相同也重新讀一次上游、重新產生 references。幾條安全規則：
 
-- 只用 npm 的 `latest`，不用 `next`（`next` 是 6.x 的預覽版，不代表 v7）。
+- 目標版本照上面「最新的 6.x」的查法決定，不用 npm 的 `latest`、`next`（v7.0.0 起兩個都指向 v7）。
 - 目標是新的 major（v7 以後），或上游快照已經是 v7 的 skills 結構時，停下來回報，不重新產生。
 - 在已安裝的 skill 裡只寫 `bmad-guide` 自己的目錄；覆寫前先備份，而且備份放在 skill 目錄**之外**（例如 `~/.claude/skill-backups/`）。放在 `~/.claude/skills/` 底下、根層帶 `SKILL.md` 的備份會被當成一個 skill 註冊，可能用舊內容搶走路由。
 - 打包與安裝都排除 `.` 開頭的路徑（例如編輯器或掃描工具的快取目錄）。
@@ -186,6 +202,8 @@ bmad-guide.zip
 - **版號跟 BMad-Method 走，不跟 CT。** bmad-guide 的版號就是它所教的 BMad-Method 版號；CT 發版時它不會跟著出新版，BMad-Method 發版後才用 `*update` 更新。這和 CT Guide 永遠與 CT 同號正好相反。
 - 版號寫在 `SKILL.md` 正文的 `current_version` 標記，skill 的說明與標題也帶著同一個版號；啟動版本檢查比對的就是這個標記。
 - bmad-guide 每發一版，本頁的版本資料同一輪更新。plugin `bmad-guide@control-tower` 的版號由同一份版本資料產生，公開站重推時跟著更新。
+- 版號沒變、內容就地補正時，plugin 的版號另加後綴（目前 `6.12.4{{ bmadGuide.pluginVersionSuffix }}`），Claude Code 才會判斷成新版；skill 本身的 `current_version` 仍是 v{{ bmadGuide.version }}。下一個版號發布時拿掉後綴。
+- BMad-Method v7 的教學與版本見 [bmad7-guide](./bmad7-guide#version)。
 - CT 需要哪一版 bmad-guide、版本太舊時塔台怎麼做，見[相容版本對照 › bmad-guide](/versions/compatibility#bmad-guide)。
 
 ## 延伸閱讀 {#further}

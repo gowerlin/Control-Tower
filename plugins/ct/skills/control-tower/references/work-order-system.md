@@ -226,6 +226,18 @@ PENDING 工單派工前重新解析、結果與工單不同時，方法論行用
    🔄 重新解析：execution team-x → pstack（建單後 session 改了 methodology_execution）；review 為工單覆寫，保留
 ```
 
+BMAD v7（`bmad7`，v6.7.0+）的方法論行與 v6／v7 並存的警告（規則 R-4、R-5 只定義在 [methodology-adapters.md](methodology-adapters.md) § 抽換 › BMAD v6 與 v7 並存）：
+
+```
+   # 明寫 methodology: bmad7，本單 execution 層派給 Antigravity CLI Worker（只有 planning 層時不寫這個警告）
+   方法論：execution → bmad7/bmad-build-auto（bmad7-guide v7.2.1 / adapter 0.1.2，來源：內建）
+   ⚠️ bmad7 的 execution／review 層在 Antigravity CLI 上未驗證；bmad-build-auto 需要同步子代理（〈方法論子代理授權〉）
+   # methodology: auto、本單 repo 是純 v7（R-4 ①）：本單不帶方法論
+   ⚠️ 這個 repo 是 BMAD v7（.claude/skills/bmod-method/bmod.toml），CT 預設仍用 v6 的 bmad；本單不帶方法論，要用 v7 請設 methodology: bmad7
+   # methodology: auto、v6 與 v7 標記都在（R-4 ②，同樣不帶方法論）
+   ⚠️ v6→v7 遷移中：repo 同時有 v7（.claude/skills/bmod-method/bmod.toml）與 v6（_bmad/_config/manifest.yaml）標記；同名 skill（例 bmad-build）已被換成 v7 版，照 v6 路由會叫到 v7 的 skill；本單不帶方法論，要用 v7 請設 methodology: bmad7
+```
+
 5. **更新進度表**
 6. **更新 _tower-state.md**（最大工單編號、進度快照）
 
@@ -234,6 +246,7 @@ PENDING 工單派工前重新解析、結果與工單不同時，方法論行用
 各方法論 workflow 的派發限制（退役／改名、必要段落、CT 覆寫規則）不寫在本檔，以該 adapter 描述檔為準。
 bmad 見 [adapters/bmad.yaml](adapters/bmad.yaml)：`retired_names`（舊名 → 新名）、`workorder.required_when`
 （例：`bmad-build-auto` 要加 `### Autonomous Contract`）、`worker.ct_overrides`（例：`bmad-loop` 不當一般工單 workflow 派發）。
+BMAD v7 見 [adapters/bmad7.yaml](adapters/bmad7.yaml)（同樣的欄位；v7 的 build 停在 `built`，`done` 由塔台收單回寫，見 § 回報處理流程 第 2.5 步）。
 workflow 名稱查不到時的處理見 [methodology-adapters.md](methodology-adapters.md) § 降級。
 
 ## 派發前 overlap check（v4.4.0+）
@@ -342,6 +355,23 @@ T0106（即將派發）affects_files：
 0. **對工單**：用回報的 ID 找熱區工單；找不到完全相同的，照下方 § 回報 ID 對不上時
 1. **讀取工單檔案**回報區：完成狀態、產出摘要、遭遇問題；有 `### 方法論執行紀錄` 時一併看 `methodology_ambient` 與方法論 skill 使用表（工單沒宣告卻用了方法論 skill → 記入決策日誌，之後同類工單確認有邊界段；格式見 [methodology-adapters.md](methodology-adapters.md) § 工單欄位）
 2. **複查主方法論 tracker**（bmad 時為 `sprint-status.yaml`；位置見 adapter `tracker`）與 `### 方法論狀態回寫`：該回寫沒回寫則塔台補更新；主方法論沒有 `tracker` 就跳過（§ 主方法論 tracker 同步）
+2.5. **方法論回寫 `done`**（`handoff.writeback.by: tower-closeout`，v6.7.0+；塔台回寫的步驟只定義在這裡）：本單某層的生效 adapter
+   （frontmatter `methodology.layers.<層>.adapter`）的 `handoff.writeback.by` 是 `tower-closeout`、回報區有方法論工作項 ref（例：BMAD v7 的票證 ref `2.3`）、
+   且塔台判本單 `DONE` → 塔台在**本單 `repo` 的根目錄**跑該 adapter 的 `writeback.command`，`{ref}` 換成 ref、`{project-root}` 換成該根目錄，每個 ref 跑**一次**：
+   - **回寫前確認**（v6.7.0+，adapter 有 `writeback.precheck` 時）：先在同一個目錄跑 `precheck.command`（佔位字同上），讀 stdout 的 JSON 物件取
+     `precheck.json_path` 的值；值在 `precheck.expect` 裡才跑回寫。指令 exit 非 `0`、stdout 不是 JSON 物件、取不到該鍵、或值不在 `expect` 裡 → **不回寫、不重試**，
+     收單確認寫「未回寫（<ref>，<原因一句>：例 狀態是 in-progress 不是 built／檢查指令 exit 2）」並告知使用者；**收單狀態不受影響**
+   - exit `0` → 收單確認的「方法論狀態回寫」行寫「已回寫 <ref> → done（<adapter>）」
+   - exit 非 `0`（例：`bmad7` 的專案改用外部 tracker 時 `tickets.py mark` exit `2`）→ **不重試**；收單確認寫「未回寫（<ref>，exit <n>，<原因一句>）」並告知使用者
+     （外部 tracker 要在 tracker 上改）；**收單狀態不受影響**
+   - **回寫後提交**（v6.7.0+，adapter 的 `writeback.commit_after: true` 且回寫 exit `0`）：塔台在本單 `repo` 只提交回寫改動的那一個檔，不 push。
+     檔案路徑取自回寫指令的 stdout（JSON 物件的 `writeback.commit_path_json` 鍵，例 `tickets.py mark` 的 `plan`）；取不到時看 `git status --porcelain`，
+     只有一個檔變動就用那個檔，否則不提交，收單確認寫「已回寫、未提交（變動檔不只一個）」。提交指令：檔案未追蹤時先 `git -C <repo> add -- <檔>`，
+     再 `git -C <repo> commit --only -m "<工單 ID> writeback <ref> done" -- <檔>`（訊息含工單號與 ref）。commit 失敗 → 不重試，
+     收單確認寫「已回寫、未提交（<原因一句>）」並告知使用者（下一張要求乾淨 tree 的工單會因這個檔停下）。成功 → 收單確認寫「已回寫並提交 <ref>（<短 SHA>）」
+   - 本單 `PARTIAL`／`BLOCKED`／`FAILED`，或回報區沒有 ref → 不回寫（沒有 ref 時收單確認寫「未回寫（回報區沒有 ref）」）
+   - 結果另在工單 `### 方法論狀態回寫` 段末補一行「塔台回寫：<結果>」。Worker 不跑回寫指令，該段只寫「由塔台收單回寫」與 ref
+     （[methodology-adapters.md](methodology-adapters.md) § 工單欄位 › 內文段落）；`writeback.by` 的值與 `command` 的格式見同檔欄位表 `handoff`
 3. **品質閘門檢查**：若為審查類工單且回報包含 CRITICAL/HIGH 發現 → 強制派發修正工單
 4. **更新進度表**
 4.5. **待使用者執行的項目**（v6.1.0+，BAT ↔ CT 契約 v2）：回報區列出的「待實機／待使用者執行」項目（實機驗收、要使用者自己跑的指令、手動設定），
@@ -543,6 +573,18 @@ python -X utf8 -I -B "<ct-insights>/scripts/ct-session-stats.py" --workorders-di
 | `4`（`NOT_OWNER`）/ `1` / 其他 | 一行提示，繼續派工。`1` 時本塔台 session 記為「不支援 `--close-worker`」：之後重派前回收與上一節收單回收都不再嘗試（與上一節 exit `1` 的「同一 session 不再重試」是同一個旗標） |
 
 stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 exit code 表。回收結果不寫進工單，也不改變重派的決定。
+
+**重派前的方法論準備**（v6.7.0+；不論是否在 BAT 內、不論上面回收是否適用都照做）：要再派同一張工單，或另開工單接手同一個方法論工作項 ref 時，
+本單某層的生效 adapter 有 `handoff.redispatch`（欄位見 [methodology-adapters.md](methodology-adapters.md) 欄位表 `handoff`）→ **塔台在派工前**照做；adapter 有宣告時，做不到就不重派、告知使用者。
+上一次停下的原因（例：working tree 有本單以外的檔）要先排除；排除原因屬使用者或另一張工單的事，塔台不代刪、不代提交本單以外的檔。
+
+1. 在本單 `repo` 的根目錄跑 `redispatch.check.command`（`{ref}` 換成回報區記的 ref、`{project-root}` 換成該根目錄），讀 stdout 的 JSON 物件取 `check.json_path` 的值
+   - 值**不在** `check.when` 裡 → 不需要處理，照常重派
+   - 指令 exit 非 `0`、stdout 不是 JSON 物件、取不到該鍵 → **不重派**，告知使用者「重派前無法確認 <ref> 的狀態（<原因一句>）」
+2. 值在 `check.when` 裡 → 跑 `redispatch.command`（佔位字同上）。exit 非 `0` → **不重派、不重試**，告知使用者（例：外部 tracker 時 exit `2`，要在 tracker 上改）
+3. `redispatch.commit_after: true` 且第 2 步 exit `0` → 照 § 回報處理流程 第 2.5 步〈回寫後提交〉的同一套做法只提交那一個檔
+   （路徑取 `redispatch.commit_path_json`；訊息 `"<工單 ID> redispatch <ref> reset"`）。提交失敗或變動檔不只一個 → **不重派**，告知使用者（不提交的話新 Worker 會因 tree 不乾淨再停一次）
+4. 結果寫進派工紀錄一行（例「重派前：<ref> blocked → draft（<短 SHA>）」），然後照上面的回收與派工規則重派
 
 ### PARTIAL 當下收尾（含 resolved `PARTIAL` 補正）
 
