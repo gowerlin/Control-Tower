@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.1），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.8.0**（2026-12-08）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 75 版（v2.1.1 ～ v6.1.0）請看[演進史](./evolution)。
+目前版本 **v6.8.1**（2026-12-09）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 76 版（v2.1.1 ～ v6.1.1）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0。
 
@@ -16,6 +16,65 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.0），�
 :::
 
 ::: v-pre
+
+## 6.8.1 <small>2026-12-09</small> {#v6-8-1}
+
+
+> **行為不變的 PATCH：依實測改寫 6.8.0 的〈Known unverified〉，加一句長形提醒。** 6.8.0 留下的三項都已實測：Antigravity CLI 塔台的 `ask_question` 題目寫長形（通過）、
+> 同一則回覆混用短形與長形（Claude Code 塔台沒有意外混用，Codex 塔台偶爾漏寫前綴）、空清單寫成 `[]`（實測 0 次）。
+> 針對 Codex 塔台漏寫的地方，`memory-protocol.md`〈專案前綴〉與 `SKILL.md` 各補一句：工具呼叫之間的進度文字、收尾或總結句、決策日誌記回答的那一筆，也寫長形。只改措辭，規則不變。
+> **從 6.8.0 只換 skill 檔**：不需要遷移、不需要改設定；狀態檔格式、設定鍵、命令、`check-frontmatter.py` 的檢查與代碼都不變。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.8.0 相同。
+> **需要的 BAT**：與 6.8.0 相同（待辦分頁顯示長形 `XX-U-48` 需要 BAT `0.8.2-pre.9` 以上；契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）。
+> **plugin**：6.8.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.8.1），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.8.1`（Latest）；6.8.0 成為上一個穩定版，Release `ct-v6.8.0` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.8.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.8.1"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。措辭有改的是 `control-tower`（`SKILL.md`、`references/memory-protocol.md`、`references/version-governance.md`、
+  `adapters/bmad.yaml` 的註解）；其餘 7 個只改版號。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.8.1。
+- 新的提醒從換版後新開的 session 起生效；已開著的塔台 session 照舊，規則本身沒有變。
+
+### Changed
+
+- **長形提醒**（`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉第 9 點，唯一權威）：補一句「長形也適用於工具呼叫之間的進度文字、收尾或總結句裡提到的編號、
+  決策日誌記回答那一筆的標題與內文（`D###` 本身照舊；引用使用者原文的部分照原文）」，並註明 Codex 塔台實測最容易漏在這幾處。
+  第 7 點原本就要求給人看的文字一律寫長形，這句只把容易漏的地方點出來，規則不變。
+- `SKILL.md` § Output Style 的專案前綴那一條：補同義半句（進度文字、收尾或總結句、決策日誌記回答的那一筆也寫長形），指回 `memory-protocol.md`〈專案前綴〉第 9 點
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.8.1 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.8.1（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：新增 § 2.80 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值（含 `prefix`）、`--set-role`、`menu_open` 的形狀與語意不變
+- `next_ids` 的鍵與值、`awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、工單 `waiting_user` 的格式不變；決策日誌 `_decision-log.md` 的格式與決策編號不變
+- 設定鍵、命令、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
+- 方法論轉接不變（adapter 只改版號註解）；Worker 端 skill 只改版號
+- 歷史段落（本檔 `[6.8.0]` 以前的段落、版號表舊列、安裝指南 § 2.79 以前的章節）與「v6.8.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+- **Antigravity CLI 塔台寫長形**：BAT 自動化實測兩輪（agy 1.5.25、1.5.26；設了前綴的暫存專案；隔離的 BAT 實例）都通過：`ask_question` 的題目、確認行、
+  選單被關掉之後回的那一句、決策日誌記回答的那一筆都寫長形 `XX-U-n`；狀態檔的機器欄位（`awaiting_user[].id`、`menu_open.ids`、`next_ids`）照舊短形；
+  頂層 `id_prefix` 每次寫入都在；清單變空時省略這個鍵（3 次都沒有寫成 `[]`）。
+- **同一則回覆混用短形與長形**（量測）：Claude Code 塔台 7 回合、50 則給人看的文字，沒有意外混用（唯一一則同時出現兩種寫法的，是刻意說明 `XX-U-3：A` 與 `U-3：A` 都收）；
+  Codex 塔台 2 回合都有短形漏寫，出現在最終回覆、工具呼叫之間的進度文字、決策日誌記回答那一筆的內文，回答照常可用。這版針對這幾處補了提醒（見〈Changed〉）。
+- **空清單寫成 `[]`**：6.8.0 實測清單變空 9 次（Claude Code 6 次、Codex 3 次），都省略了這個鍵，寫成 `[]` 0 次。
+
+### Known unverified
+
+1. 塔台是模型照規則寫文字，Codex 塔台偶爾漏寫前綴（同一則回覆混用短形與長形）：這版已補提醒，但仍是模型行為；兩種寫法都能回答、指同一題，影響只在觀感（`check-frontmatter.py` 只檢查機器欄位）。
+2. 塔台偶爾可能把沒有項目的清單寫成空清單 `[]`（規則是不寫這個鍵）：6.8.0 實測清單變空 9 次、寫成 `[]` 0 次，但仍是模型行為；BAT 新舊版讀 `[]` 都當成沒有項目，讀者不受影響；`check-frontmatter.py` 會提示 `v2-empty-list`。
+3. Antigravity CLI 塔台開工時，agy 的沙箱可能擋下 `bat-terminal.mjs --set-role`（helper 在 agy 工作區外）：實測時 agy 塔台自行以略過沙箱的方式重試成功；安裝版 BAT（helper 在 BAT 的安裝目錄下）是否同樣被擋未驗。只記錄，規則不變。
+4. Antigravity CLI 塔台在 `auto_commit: on` 的專案沒有 commit（Codex 塔台先前也看過）：`auto_commit` 的適用範圍待釐清。只記錄，規則不變。
+
+6.8.0 的三項：1（Antigravity CLI 塔台 `ask_question` 題目長形）不再成立，見〈實機驗證〉；2（同一則回覆混用）改寫成上方 1；3（空清單 `[]`）改寫成上方 2。
+`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
 ## 6.8.0 <small>2026-12-08</small> {#v6-8-0}
 
@@ -1027,71 +1086,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.0），�
 5. 連續 FAILED／BLOCKED 計數器的新標籤：驗收期間沒有連續失敗到寫出計數器
 6. `pending_reminder: on-change` 在對話被壓縮之後的行為（已知限制：可能多提醒一次）：驗收回合少，沒有發生壓縮
 
-## 6.1.1 <small>2026-11-25</small> {#v6-1-1}
-
-
-> **修正：設了 `CLAUDE_CONFIG_DIR` 時，收單的用量快照讀不到資料。** Claude Code 設了 `CLAUDE_CONFIG_DIR` 時，對話紀錄（`projects/`）、使用者設定與 `.claude.json`
-> 都放在那個目錄下；`ct-session-stats.py` 的三個預設讀取位置卻寫死在家目錄（`~/.claude/projects`、`~/.claude`、`~/.claude.json`），
-> 所以在隔離設定目錄裡的塔台每次收單寫快照都回 exit `4`（資料不可用），只能照規則跳過。本版讓三個預設跟著 `CLAUDE_CONFIG_DIR` 走。
-> 另把 6.1.0 實機驗收時塔台已經做對、但規格沒有寫明的兩件事補進規格：決策日誌還不存在時怎麼記契約 v2 的回答，以及 `A-n：失敗` 的回報與塔台複查結果不符時怎麼辦。
-> **契約 v2 欄位不變**；BAT 最低版本不變（契約 v2 需要 BAT ≥ 0.8.0-pre.3，其餘功能 `>= 0.7.0-pre.7`）；沒有新設定鍵或命令。
-> **plugin**：6.1.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.1.1）；zip 手動安裝照舊支援。
-> **下載**：GitHub Release `ct-v6.1.1`（Latest）；6.1.0 成為上一個穩定版，Release `ct-v6.1.0` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.1.0` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單、舊快照與 `_tower-state.md` 照常。
-
-- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。程式有改的是 `ct-insights`（`ct-session-stats.py` 預設路徑與說明）；規則有改的是 `control-tower`
-  （`decision-log-system.md`、`memory-protocol.md` 各補一句）；其餘 6 個只改版號。
-- 沒設 `CLAUDE_CONFIG_DIR` 的人行為不變：預設仍讀 `~/.claude/projects`、`~/.claude`、`~/.claude.json`，快照結果與 6.1.0 相同。
-- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker session 仍照舊版規則。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.1.1（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-### Fixed
-
-- **設了 `CLAUDE_CONFIG_DIR` 時用量快照讀不到資料**：`ct-insights/scripts/ct-session-stats.py` 的三個預設讀取位置改成跟隨 `CLAUDE_CONFIG_DIR`：
-  - 有值（去掉前後空白後非空）時：`--projects-dir` = `$CLAUDE_CONFIG_DIR/projects`、`--claude-home` = `$CLAUDE_CONFIG_DIR`、`--claude-json` = `$CLAUDE_CONFIG_DIR/.claude.json`
-  - 沒有值或只有空白時：維持 `~/.claude/projects`、`~/.claude`、`~/.claude.json`
-  - 命令列明確給的值一律優先
-  - 影響收單快照、`*insights sessions` 與 `*insights tools`（`--tools` 讀設定來源的位置也一併跟隨）；`--help` 與 `ct-insights/references/analysis-rules.md` 的參數說明同步改寫
-  - 位置依 Claude Code 官方文件：設了 `CLAUDE_CONFIG_DIR` 時，`~/.claude` 下的路徑都改在該目錄下，`.claude.json` 也一樣
-
-### Changed
-
-- `decision-log-system.md` § 注意事項：「塔台不主動建立 `_decision-log.md`」後補一條例外——契約 v2 要求記一筆（使用者回答 `U-n`／`A-n`）而決策日誌還不存在時，
-  塔台直接以初始模板建立再記，不另問使用者；`memory-protocol.md` § 契約 v2 欄位 › 誰寫、誰清 的「決策日誌記一筆」加上指向這條例外的連結
-- `memory-protocol.md` § 契約 v2 欄位 › 誰寫、誰清：`A-n：失敗 <說明>` 的處理補一句——塔台複查後若與回報不符（例：回報失敗，但塔台看到的實況是成功），
-  不開 BUG、不重開工單，改發一筆 `awaiting_user`（`source: "tower-question"`，選項至少含「不處理」「開 BUG 追查」「再發一筆 A-n 重驗」），決策日誌寫明比對結果
-- 上面兩句都是把 6.1.0 實機驗收時塔台已經採取、且判定合理的做法寫進規格，沒有新增欄位或改變既有欄位的語意
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.1.1 列）、`methodology-adapters.md` 版本歷史（加 6.1.1 列，契約不變）、
-  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.1.1（`adapter_version` 仍 0.2.6）
-- 安裝指南：新增 § 2.70 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 14 `*insights` 與 `*insights tools` 兩列補「預設跟隨 `CLAUDE_CONFIG_DIR`」
-
-### Unchanged
-
-- **BAT ↔ CT 契約 v2** 的欄位、型別、寫入／移除規則、回答格式與開工宣告；契約 v1 欄位與 `summary_version`
-- BAT 最低版本（契約 v2 需要 BAT ≥ 0.8.0-pre.3；其餘功能 `>= 0.7.0-pre.7`）、BAT helper 的參數與 exit code
-- 設定鍵與預設值、狀態值、frontmatter 欄位、命令、派工命令
-- `ct-session-stats.py` 的輸出格式、歸屬規則、隱私自檢與 exit code（`generator` 版號仍 `0.2.0`）；報告裡顯示的設定位置字串（例 `~/.claude/settings.json`）照舊
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；plugin 規則
-- 歷史段落（本檔 `[6.1.0]` 以前的段落、版號表舊列、安裝指南 § 2.69 以前的章節）與「v6.1.0+」等引入標記不改
-
-### Known unverified（已知未驗）
-
-`[6.1.0]` 的 7 項不變。本版另有：
-
-- 在設了 `CLAUDE_CONFIG_DIR` 的真實塔台 session 裡收單、寫出用量快照：發版前只用單元測試與指令實跑驗過（設定目錄指到有紀錄的目錄能讀到、指到空目錄回 exit `4`），尚未在隔離設定目錄的塔台實機觀察
-- 兩處規格補句在新塔台 session 的實際行為：規格依 6.1.0 驗收時的實況寫成，換上 6.1.1 後尚未再觀察
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 85 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 86 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 75 版與九個世代
+- [演進史](./evolution)：更早的 76 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

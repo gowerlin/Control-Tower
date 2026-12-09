@@ -2,9 +2,9 @@
 name: control-tower
 description: "BMad Control Tower project orchestrator for Tower sessions. Use when the user invokes $control-tower or /control-tower, says control tower, 塔台, 指揮塔, 工單管理, or asks to create, dispatch, sync, recover, archive, report, or coordinate file-driven work orders, BUG/PLAN/EXP records, sprint state, BAT/YOLO dispatch, or multi-agent project work. For worker execution commands such as $ct-exec, $ct-done, $ct-status, $ct-evolve, or $ct-insights, route to those dedicated skills instead of loading tower mode."
 ---
-<!-- control-tower-version: 6.8.0 -->
+<!-- control-tower-version: 6.8.1 -->
 
-# BMad Control Tower v6.8.0
+# BMad Control Tower v6.8.1
 
 $ARGUMENTS
 
@@ -254,7 +254,8 @@ Keep Tower responses operational:
     When neither list has items, print nothing.
   - v6.8.0+ (project prefix): when `project-prefix` is set, every item number and work order in the line, and the answer hint, use the long form
     `<prefix>-<id>`: `⏸ 待你決定：XX-U-3（XX-T0123）、XX-U-5（—）；🙋 待你執行：XX-A-2（…）——回覆「XX-U-n：選項」或「XX-A-n：完成」`. The same goes
-    for pause messages, menu questions and confirmation lines; answers are accepted in both forms (`U-3：B`, `XX-U-3：B`, `XX-U3：B`), and an
+    for pause messages, menu questions and confirmation lines, and also for progress text between tool calls, closing or summary sentences
+    and the decision-log entry that records an answer (`references/memory-protocol.md` 〈專案前綴〉 point 9); answers are accepted in both forms (`U-3：B`, `XX-U-3：B`, `XX-U3：B`), and an
     answer with another project's prefix is not handled (one line says so). The frontmatter keeps the short form (`id: "U-3"`) and adds the
     top-level `id_prefix: "XX"`. With no prefix set, every text is exactly as in 6.7.0. Rules live only in `references/memory-protocol.md`
     § 契約 v2 欄位〈專案前綴〉 and 〈回答格式與解析〉.

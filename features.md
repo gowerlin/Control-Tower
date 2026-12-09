@@ -154,7 +154,7 @@ BMAD-METHOD v7 是全面重建：很多 skill 名稱沒變、意思卻變了（`
 
 - `control-tower/SKILL.md` § Built-In Commands、§ Hard Boundaries
 - `ct-help/SKILL.md` § Command Families
-- CT 安裝與使用指南 § 4.3 Skill 架構（v6.8.0）、§ 5. 四級能力等級、§ 13. Config 速查表（v6.8.0）、§ 14. 命令速查表（v6.8.0）、§ 2.65 v6.0.0（正式版）、§ 2.66 v6.0.1（正式版 PATCH）、§ 2.67 v6.0.2（正式版 PATCH）、§ 2.69 v6.1.0（正式版）、§ 2.70 v6.1.1（正式版 PATCH）、§ 2.71 v6.2.0（正式版 MINOR）、§ 2.72 v6.3.0（正式版 MINOR）、§ 2.73 v6.4.0（正式版 MINOR）、§ 2.74 v6.5.0（正式版 MINOR）、§ 2.75 v6.5.1（正式版 PATCH）、§ 2.76 v6.5.2（正式版 PATCH）、§ 2.77 v6.6.0（正式版 MINOR）、§ 2.78 v6.7.0（正式版 MINOR）、§ 2.79 v6.8.0（正式版 MINOR）
+- CT 安裝與使用指南 § 4.3 Skill 架構（v6.8.1）、§ 5. 四級能力等級、§ 13. Config 速查表（v6.8.1）、§ 14. 命令速查表（v6.8.1）、§ 2.65 v6.0.0（正式版）、§ 2.66 v6.0.1（正式版 PATCH）、§ 2.67 v6.0.2（正式版 PATCH）、§ 2.69 v6.1.0（正式版）、§ 2.70 v6.1.1（正式版 PATCH）、§ 2.71 v6.2.0（正式版 MINOR）、§ 2.72 v6.3.0（正式版 MINOR）、§ 2.73 v6.4.0（正式版 MINOR）、§ 2.74 v6.5.0（正式版 MINOR）、§ 2.75 v6.5.1（正式版 PATCH）、§ 2.76 v6.5.2（正式版 PATCH）、§ 2.77 v6.6.0（正式版 MINOR）、§ 2.78 v6.7.0（正式版 MINOR）、§ 2.79 v6.8.0（正式版 MINOR）、§ 2.80 v6.8.1（正式版 PATCH）
 - CT Guide `references/ecosystem.md` § 八個 Skill 元件、§ 三軌前綴：`*`、`/`、`$`、§ 能力等級（Level 0-3）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項、§ 作用域與持久化
 

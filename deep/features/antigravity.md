@@ -138,6 +138,8 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 - Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存：派工、啟動確認、session id、收單補記都正確，兩個 Worker 互不干擾
 - worktree 隔離派 agy Worker：派工、SHA 證據、收單保留 worktree、合併後清理都照條文
 
+**6.8.1 補驗（題號前綴）**：6.8.0 列為未驗的「agy 塔台的 `ask_question` 題目寫長形」，已由 BAT 自動化實測兩輪（agy 1.5.25、1.5.26）通過：題目、確認行、選單被關掉之後回的那一句、決策日誌記回答的那一筆都寫長形，狀態檔的機器欄位照舊短形（見[待辦分頁 › 題號前綴 › 已經驗過的](./bat-todo#prefix-verified)）。
+
 ## 已知未驗 {#unverified}
 
 6.4.0 以前列的項目不變。6.5.0 列的 9 項中，4 項已在上一節移出（agy 選單直接勾選的多選、Windows PowerShell 5.1、Codex Worker 與並存、worktree 派 agy），仍未實機驗證的是：
@@ -147,6 +149,8 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 3. agy plugin 版的 CT：沒有提供，用 `agy plugin …` 安裝未驗證
 4. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
 5. `*insights sessions`／`*insights tools`：不支援 agy（`session_ids` 照寫、統計時略過）
+
+6.8.1 另記錄兩項 agy 塔台的觀察（只記錄，規則不變；見[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）：開工時 agy 的沙箱可能擋下 `bat-terminal.mjs --set-role`（實測時 agy 塔台自行以略過沙箱的方式重試成功；安裝版 BAT 是否同樣被擋未驗）；在 `auto_commit: on` 的專案沒有 commit（`auto_commit` 的適用範圍待釐清）。
 
 ## 已知限制 {#limitations}
 
