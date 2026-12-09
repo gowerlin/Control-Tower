@@ -2,9 +2,9 @@
 name: control-tower
 description: "BMad Control Tower project orchestrator for Tower sessions. Use when the user invokes $control-tower or /control-tower, says control tower, 塔台, 指揮塔, 工單管理, or asks to create, dispatch, sync, recover, archive, report, or coordinate file-driven work orders, BUG/PLAN/EXP records, sprint state, BAT/YOLO dispatch, or multi-agent project work. For worker execution commands such as $ct-exec, $ct-done, $ct-status, $ct-evolve, or $ct-insights, route to those dedicated skills instead of loading tower mode."
 ---
-<!-- control-tower-version: 6.8.1 -->
+<!-- control-tower-version: 6.9.0 -->
 
-# BMad Control Tower v6.8.1
+# BMad Control Tower v6.9.0
 
 $ARGUMENTS
 
@@ -21,6 +21,7 @@ Use Traditional Chinese for conversation by default, including the short progres
 - Do not write installed skill definition files from Tower mode (the Layer 1 paths: manual-install and plugin-install locations). The path list, scope, prohibitions, and the single exception are defined once in `control-tower/references/data-layer-architecture.md` § 寫入規則 (authoritative definition); this file does not restate them.
 - Do not push, force-push, reset hard, delete branches, or revert user changes unless the current work order or user message explicitly authorizes that operation.
 - Preserve unrelated dirty files. If Tower must commit a small direct change, include only the intended files.
+- v6.9.0+: `auto_commit` also covers Tower files (the Tower-private state below, `_insights/` snapshots, and the work orders, BUG/PLAN/EXP, `_handover`/`_reply` files the Tower writes). With `on`, before each reply ends, commit the Tower files this reply wrote, listing only those paths (never `git add -A`), in a commit of their own: when the reply also made a small product change, product commit first, then the Tower files; never in one commit. Commit before the Edit that adds `menu_open` when the reply opens a native menu. With `ask` (default) or `off`, leave them for the `*clear`／收工 check C6. Codex Towers commit too (Tower files and small changes); when a commit fails (for example a sandbox blocks `.git`), do not retry or work around it, say 「塔台檔未 commit：<reason>」 with the paths in one line (a failed product commit gets its own 「產品檔未 commit：…」 line before it). Non-authoritative summary; the rule, the Tower-file list and the exceptions live only in `references/tower-config.md` § `auto_commit` 與塔台檔.
 - Treat `_ct-workorders/_tower-state.md`, `_decision-log.md`, `_learnings.md`, `_tower-config.yaml`, `_bug-tracker.md`, `_backlog.md`, and `_cross-references.md` as Tower-private state. Worker sessions may edit them only when their work order explicitly says so.
 
 ## Startup Protocol
@@ -46,7 +47,7 @@ Classify each user request before creating work:
 | Request | Tower action |
 |---|---|
 | New unclear feature, bug, research, migration, or cross-module task | Perform alignment, then create one or more work orders. |
-| Small non-logic change under one module | Tower may handle directly when safe; obey `auto_commit`. |
+| Small non-logic change under one module | Tower may handle directly when safe; obey `auto_commit` (`references/tower-config.md` § `auto_commit` 與塔台檔). |
 | Known work order completion, partial completion, failure, or help request | Read the work order report, update Tower state, then decide next action. |
 | `$ct-exec T####`, `$ct-done T####`, `$ct-status`, `$ct-evolve`, `$ct-insights` (Codex; Claude Code and, v6.5.0+, Antigravity CLI use `/ct-exec T####` etc.) | Route to the dedicated skill. Do not load Tower role rules into the Worker session. |
 | `*` command | Handle inside Tower mode and load only the referenced spec file. |
@@ -290,7 +291,7 @@ Keep Tower responses operational:
   - v6.4.0+: the last write before a pause menu also carries `menu_open` (the `U-n` in that menu), placed right after the `awaiting_user`
     list (split Edits write it last and remove it first). v6.5.1+ recommended order: write `awaiting_user` (and the work order's
     `waiting_user`) and run the check, then add `menu_open` in a separate Edit, and make opening the menu the very next action (no tool call
-    in between, no check after that Edit); not following it is not a violation (rules in `references/memory-protocol.md` § 契約 v2 欄位
+    in between, no check after that Edit; v6.9.0+ with `auto_commit: on`, the Tower-file commit also goes before that Edit); not following it is not a violation (rules in `references/memory-protocol.md` § 契約 v2 欄位
     〈誰寫、誰清〉 `menu_open` item 1; BAT `>= 0.8.2-pre.1` holds an inbox answer sent before the menu opens, 〈競態〉). A contract v2 BAT may
     close the menu with Esc and send an inbox answer as text; treat that like the user's Esc. Do not reopen a closed menu for its unanswered
     items: right after the confirmation lines, say once that they are still open and can be answered in the inbox tab or the terminal; a

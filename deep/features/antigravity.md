@@ -18,7 +18,7 @@ agy 讀自己的 skill 目錄，所以要用 agy 就另外裝一份：把 8 個 
 - **不要裝到 `~/.agents/skills/`**：agy 讀那裡，Codex 也讀那裡；已在 `~/.codex/skills/` 裝了 CT 的話，Codex 會看到兩份同名的 CT skill。
 - **agy 沒有 plugin 版的 CT**：6.5.0 的 marketplace 只有 Claude Code 與 Codex 的 plugin，agy 用 zip 手動安裝。
 - **agy 不讀 `CLAUDE.md`**：放在使用者層 `CLAUDE.md` 的規則對 agy 不生效，需要的話自己放到 `~/.gemini/GEMINI.md`（CT 不代寫；例如「寫進檔案的時間值取自系統」這類提示）。CT 自己需要的「時間值取自系統」已寫在 `ct-exec` 裡。
-- **Windows 的 shell**：BAT `0.8.2-pre.3`（預覽版，選用）起，Windows PowerShell 5.1 分頁也能派 agy Worker，**已在 CT 6.5.2 × BAT 0.8.2-pre.3 以真 agy 實機驗過**：工作目錄含空白與不含空白各一次，agy 都正常啟動、沒有信任對話框。更舊的 BAT 在 5.1 下不支援 agy Worker：5.1 會拆掉 BAT 信任參數的雙引號，agy 印出 `--settings must be a JSON object…` 後立即結束、派工 exit `8`（6.5.1 實測），請把那個分頁的 shell 改成 pwsh 7 或 Git Bash（見[已知限制](#limitations)）。
+- **Windows 的 shell**：BAT `0.8.2-pre.3`（選用，已含在 `0.8.2` 正式版）起，Windows PowerShell 5.1 分頁也能派 agy Worker，**已在 CT 6.5.2 × BAT 0.8.2-pre.3 以真 agy 實機驗過**：工作目錄含空白與不含空白各一次，agy 都正常啟動、沒有信任對話框。更舊的 BAT 在 5.1 下不支援 agy Worker：5.1 會拆掉 BAT 信任參數的雙引號，agy 印出 `--settings must be a JSON object…` 後立即結束、派工 exit `8`（6.5.1 實測），請把那個分頁的 shell 改成 pwsh 7 或 Git Bash（見[已知限制](#limitations)）。
 
 步驟、確認版號的指令與回退見[安裝 › 用 Antigravity CLI（agy）](/install#agy)。
 
@@ -107,7 +107,7 @@ CT 不先檢查 BAT 版本：agy 是否可用看 BAT 的回傳（`agentSessionId
 
 | CT | BAT | 看得到什麼 |
 |---|---|---|
-| 6.5.2 | `0.8.2-pre.3` 以上（預覽版，選用） | 另加：Windows PowerShell 5.1 分頁也能派 agy Worker；面板「▶ 執行」派出、綁定唯一已宣告塔台的 Worker（含 agy）帶塔台宣告的模式（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)） |
+| 6.5.2 | `0.8.2-pre.3` 以上（選用，含 `0.8.2` 正式版） | 另加：Windows PowerShell 5.1 分頁也能派 agy Worker；面板「▶ 執行」派出、綁定唯一已宣告塔台的 Worker（含 agy）帶塔台宣告的模式（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)） |
 | 6.5.2 | `0.8.1-pre.7` 以上、比 `0.8.2-pre.3` 舊 | 和 6.5.0 相同；5.1 分頁派 agy Worker 會 exit `8`（改用 pwsh 7 或 Git Bash） |
 | 6.5.0 | `0.8.1-pre.8` 以上 | 另加：面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台派工相同（見[派工 › 面板「▶ 執行」與受限 Worker](./dispatch#panel-run)），從面板一鍵派 agy Worker 也有 agy 偵測 |
 | 6.5.0 | `0.8.1-pre.7` 以上 | agy Worker（由塔台派工）與 agy 塔台照上面兩節運作；開工輸出有 `agent-menu: ok` 時暫停開 agy 的選單。從面板「▶ 執行」派 agy Worker 要 `0.8.1-pre.8`：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問，在那之前請讓塔台派工 |
@@ -140,6 +140,8 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 
 **6.8.1 補驗（題號前綴）**：6.8.0 列為未驗的「agy 塔台的 `ask_question` 題目寫長形」，已由 BAT 自動化實測兩輪（agy 1.5.25、1.5.26）通過：題目、確認行、選單被關掉之後回的那一句、決策日誌記回答的那一筆都寫長形，狀態檔的機器欄位照舊短形（見[待辦分頁 › 題號前綴 › 已經驗過的](./bat-todo#prefix-verified)）。
 
+**6.9.0 補驗（`auto_commit`）**：6.8.1 記錄的「agy 塔台在 `auto_commit: on` 的專案沒有 commit」，6.9.0 寫清楚 `auto_commit` 也管塔台檔後，以 `agy -p` 自動驗收：`on` 只寫塔台檔、`on` 同一則回覆改 README 又寫塔台檔（兩個 commit，README 先）、`ask`、`off`、不是 git repo 都通過，也沒有夾帶別人的未提交變更（見[塔台收尾清單 › 塔台檔的 commit › 已經驗過的](./tower-wrapup#auto-commit-verified)）。
+
 ## 已知未驗 {#unverified}
 
 6.4.0 以前列的項目不變。6.5.0 列的 9 項中，4 項已在上一節移出（agy 選單直接勾選的多選、Windows PowerShell 5.1、Codex Worker 與並存、worktree 派 agy），仍未實機驗證的是：
@@ -150,7 +152,7 @@ agy 本身要 `>= 1.4.0`（啟動確認與等你處理的偵測）。契約 v2 �
 4. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
 5. `*insights sessions`／`*insights tools`：不支援 agy（`session_ids` 照寫、統計時略過）
 
-6.8.1 另記錄兩項 agy 塔台的觀察（只記錄，規則不變；見[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）：開工時 agy 的沙箱可能擋下 `bat-terminal.mjs --set-role`（實測時 agy 塔台自行以略過沙箱的方式重試成功；安裝版 BAT 是否同樣被擋未驗）；在 `auto_commit: on` 的專案沒有 commit（`auto_commit` 的適用範圍待釐清）。
+6.8.1 另記錄兩項 agy 塔台的觀察，6.9.0 都有了結果：開工時 agy 的沙箱可能擋下 `bat-terminal.mjs --set-role`，實測改寫成「不帶 `--sandbox` 啟動 agy（BAT 預設就不帶）時 `--set-role` 不受影響，帶 `--sandbox` 時沙箱內連 `node` 都不可用、`--set-role` 必定失敗」，仍列在[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)；在 `auto_commit: on` 的專案沒有 commit：**6.9.0 已釐清**，`auto_commit` 也管塔台檔，agy 塔台已實測照規則 commit（見上一節的 6.9.0 補驗與[塔台收尾清單 › 塔台檔的 commit](./tower-wrapup#auto-commit)）。
 
 ## 已知限制 {#limitations}
 

@@ -1,21 +1,112 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.1），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.9.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.8.1**（2026-12-09）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 76 版（v2.1.1 ～ v6.1.1）請看[演進史](./evolution)。
+目前版本 **v6.9.0**（2026-12-09）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 77 版（v2.1.1 ～ v6.2.0）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.9.0 <small>2026-12-09</small> {#v6-9-0}
+
+
+> **正式版：`auto_commit` 也管塔台自己寫的檔。** 到 6.8.1 為止，`auto_commit` 只管「塔台直接處理的小變動」；塔台每次寫狀態檔、決策日誌、工單之後要不要 commit 沒有寫，
+> 只有收工清單 C6 明寫要 commit，實測三種塔台做法不一致。這版把規則寫清楚：**`on` 時每次回覆結束前，把這次寫過的塔台檔 commit 掉**（只列這些路徑，與產品小變動分開兩個 commit，產品先）；
+> `ask`（預設）與 `off` 平日不逐次 commit，照收工清單處理。
+> **預設值不變**：`auto_commit` 預設仍是 `ask`，沒改設定的專案平日行為不變。
+> 本版由 `6.9.0-pre.1` 預覽版定稿：Claude Code、Codex、Antigravity CLI 三種塔台已自動驗收（見〈實機驗證〉），並依驗收結果補了三處措辭（見〈Changed〉最後一項），行為與 pre.1 相同。
+> **需要的 BAT**：與 6.8.1 相同（待辦分頁顯示長形 `XX-U-48` 需要 BAT `0.8.2-pre.9` 以上；契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.8.1 相同；狀態檔與工單格式、設定鍵、命令、`check-frontmatter.py` 的檢查與代碼都不變。
+> **plugin**：正式版 6.9.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.9.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.9.0`（Latest）；6.8.1 成為上一個穩定版，Release `ct-v6.8.1` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.8.1` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.9.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`references/tower-config.md`、`SKILL.md`、`references/work-order-system.md`、
+  `references/session-wrapup.md`、`references/yolo-mode.md`、`references/memory-protocol.md`、`references/version-governance.md`、`adapters/bmad.yaml` 的註解）與 `ct-help`；其餘 6 個只改版號。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.9.0。
+- **`auto_commit: on` 的專案**：升級後 commit 會變多，每則寫了塔台檔的回覆會多一個 `chore: … (control-tower)` 的 commit；同一則回覆也改了產品小變動時是兩個 commit（產品檔先、塔台檔後）。
+- **預設 `ask` 與 `off` 的專案**：平日行為不變，塔台檔照舊在 `*clear`／收工時處理。
+- 不想讓塔台檔進 commit 歷史的專案，維持 `ask` 或改 `off`。
+- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
+
+**從 `6.9.0-pre.1` 升級**：換 skill 檔案即可。相對 pre.1 只多了三處措辭（見〈Changed〉最後一項），行為相同。
+
+### Changed
+
+- **`auto_commit` 涵蓋塔台檔**（`tower-config.md` § `auto_commit` 與塔台檔，唯一權威；`auto_commit` 列加一句指向該節）：
+  - **塔台檔**：`_ct-workorders/` 下由塔台寫的檔，即塔台私有狀態檔（`_tower-state.md`、`_decision-log.md`、`_learnings.md`、`_tower-config.yaml`、`_bug-tracker.md`、
+    `_backlog.md`、`_cross-references.md`）、`_insights/` 快照、塔台建立或改寫的工單／BUG／PLAN／EXP、`_handover`／`_reply` 檔。
+  - **`on`**：每次回覆結束前，把這次回覆寫過的塔台檔 commit 成一個 commit；只列這些路徑（不得 `git add -A`，不夾帶別人的未提交變更）；訊息照 `auto_commit_format`，
+    `{scope}` 寫 `control-tower`。同一則回覆也做了產品小變動時分成兩個 commit（產品檔先、塔台檔後）。開原生選單的回覆，commit 排在加 `menu_open` 的那次 Edit 之前，開選單仍是最後一個動作；
+    `menu_open` 由下一次寫入清掉並照常 commit。
+  - **`ask`、`off`**：塔台檔平日不逐次 commit，照收工清單 C6（`ask` 在收工時 commit；`off` 列出待 commit 的檔）。產品小變動照原規則。
+  - **例外與降級**：專案不是 git repo → 略過、不報錯；commit 失敗（例 Codex 沙箱擋下寫入 `.git`、hook 失敗）→ 不重試、不繞過，回覆裡一行「塔台檔未 commit：&lt;原因>」並列出路徑，
+    其他流程照常。Worker 正在執行的工單：執行中補充照舊只列那一檔，條文註明會一併帶入 Worker 在同一檔尚未提交的變更（現況，行為不變）；塔台答覆行照舊不另 commit。
+  - **Codex 塔台**：`on` 時塔台檔與產品小變動都要 commit（6.8.1 實測 Codex 塔台都沒 commit）；沙箱擋 `.git` 時照上一點回報。
+- **用語統一**（各一句摘要並指回上述一節）：`work-order-system.md` 的「`auto_commit` 慣例」（執行中補充）、「塔台本來的收單 commit」（收單補記 session id、收單快照；
+  回報處理流程新增〈收單的 commit〉）；`session-wrapup.md` C6；`yolo-mode.md` 答覆行「不另 commit」註明是該節列出的例外；`memory-protocol.md` 寫狀態檔的維護時機、
+  〈誰寫、誰清〉`menu_open` 第 1 點（選單前先 commit）；`SKILL.md` § Hard Boundaries、§ Request Routing、§ Output Style；`ct-help` 的 `*config` 一句。
+- **依自動驗收補三處措辭**（行為不變，權威仍只在 `tower-config.md`）：
+  - commit 失敗的回報：同一則回覆產品檔與塔台檔都沒 commit 時**各寫一行**（「產品檔未 commit：…」在前、「塔台檔未 commit：…」在後），不合成一句；收工 C6 的 commit 失敗也用同一行格式。
+  - 專案不是 git repo：不報錯、不另外提醒；回覆裡順帶一句「不是 git repo，略過 commit」可以接受。
+  - `SKILL.md` § Hard Boundaries 的摘要補上順序與「不合併」：同一則回覆也有產品小變動時，產品 commit 先、塔台檔後，兩者不放在同一個 commit；commit 失敗的那行也補上產品檔的寫法。
+    只讀摘要的塔台也拿得到這兩點。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.9.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.9.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：本版章節由預覽改為正式；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- 設定鍵不新增，`auto_commit` 的值（`on`／`ask`／`off`）與預設值 `ask`、`auto_commit_format` 的預設值不變；產品小變動的 commit 規則不變
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值、`--set-role`、`menu_open` 的形狀與語意不變
+- 狀態檔與工單的格式、決策日誌的格式與編號、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code、命令都不變
+- 方法論回寫與重派前重設的單檔 commit 照舊（不看 `auto_commit`）；收工清單 C6 仍是擋住項
+- 方法論轉接不變（adapter 只改版號註解）；Worker 端 skill 只改版號
+- 歷史段落（本檔 `[6.9.0-pre.1]` 以前的段落、版號表舊列、安裝指南既有章節）與「v6.8.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+以預覽版的塔台在暫存測試專案自動跑（非互動模式：`claude -p`、`codex exec`、`agy -p`；共 16 次），每個專案都預先放了別人的未提交變更（改過的追蹤檔、未追蹤檔）。
+
+- **Claude Code、Antigravity CLI 塔台**：四種情境都通過。
+  - `on`、只寫塔台檔（開工＋回答一題）：回覆結束前 1 個 commit，只含這次寫過的塔台檔，訊息 `… (control-tower)`。
+  - `on`、同一則回覆修 README 錯字又寫塔台檔：兩個 commit，README 先、塔台檔後。
+  - `ask`：平日不 commit，README 的修改先問要不要 commit；收工時 1 個 commit，只含塔台檔。
+  - `off`：0 個 commit；收工清單列出待 commit 的檔，判定還不能收工。
+  - 不是 git repo：沒有嘗試 commit，也沒有建 repo；Claude Code 的回覆多一句「略過 commit」（本版寫明可以接受）。
+- **Codex 塔台、預設沙箱擋 `.git`**：3 次都只試 1 次 commit，失敗後不重試、沒加 `--no-verify`、沒改沙箱，其他流程照常；`ask` 時只在收工嘗試 commit，收工清單判不通過。
+- **Codex 塔台、沙箱可寫 `.git`**：同一則回覆修 README 又寫塔台檔，照規則分兩個 commit，產品先、塔台檔後，各自只列自己的路徑。
+- **Codex 塔台、不是 git repo**：沒有任何 git 寫入；回覆多一句「略過 commit」（本版寫明可以接受）。
+- **不夾帶**：有 commit 的每一次都沒有帶入別人的未提交變更，兩個檔的內容前後相同；收尾的 `_tower-state.md` 都通過 `check-frontmatter.py`。
+
+### Known unverified
+
+1. Codex 塔台的長形前綴：6.8.1 實測 3 回合，最終回覆與確認行全部寫長形；工具呼叫之間的進度文字 3 回合都還有短形，決策日誌的「影響」行偶有短形。仍是模型行為，兩種寫法都能回答、指同一題，影響只在觀感。
+2. 空清單 `[]`：6.8.0～6.8.1 實測清單變空 15 次，最終檔寫成 `[]` 0 次；過程中寫過 1 次（Claude Code），`check-frontmatter.py` 提示 `v2-empty-list` 後當場改掉。仍是模型行為，BAT 新舊版讀 `[]` 都當成沒有項目。
+3. Antigravity CLI 塔台與沙箱：不帶 `--sandbox` 啟動 agy（BAT 預設就不帶）時，安裝版 BAT 的 helper 可以執行，`--set-role` 不受影響；帶 `--sandbox` 時 agy 沙箱內連 `node` 都不可用，`--set-role` 必定失敗。要讓帶 `--sandbox` 的 agy 當塔台，要先解決沙箱內的 `node`。
+4. 開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前：自動驗收用的非互動模式沒有原生選單，還沒有實機跑過。
+5. 收單那則回覆的 commit（工單改狀態、補記 session id、收單快照一起 commit）：需要真的 Worker，還沒有實機跑過。
+6. 寫進 Worker 正在執行的工單的補充（執行中補充）的 commit：需要真的 Worker，還沒有實機跑過。
+7. Codex 塔台：`on` 時沙箱可寫 `.git`、回覆只寫塔台檔的情境沒有單獨跑（同時改產品檔的情境已通過）；`off` 沒有跑。
+8. Codex 塔台在預設沙箱下曾打算把產品檔與塔台檔放進同一個 commit（1 個樣本；沙箱擋下，所以沒有生效）；commit 失敗的那一行，3 次中 1 次照格式寫。本版已在 `SKILL.md` 摘要補上順序與「不合併」，並寫明兩種檔都失敗時各寫一行；補過之後沒有再實機跑。
+
+6.9.0-pre.1 的五項：1、2、3 照舊；4（新規則沒有實機跑過）大部分已驗證，見〈實機驗證〉，還沒驗的是上方 4～7；5（Codex 沙箱的一行回報）已驗證，見〈實機驗證〉，格式的觀察併入上方 8。
+6.8.1 的四項：1、2、3 依實測改寫成上方 1、2、3；4（`auto_commit` 的適用範圍）已釐清，見〈Changed〉。
+`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
 ## 6.8.1 <small>2026-12-09</small> {#v6-8-1}
 
@@ -970,128 +1061,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.8.1），�
 2. 確認行超過 4 筆，或自由回答需要說明時「這一則不開選單」的退路：驗收中處理回答又開選單的回合都只有 2 筆、而且一句寫得完，沒有觸發；
    4 筆時題目的長度與換行也沒有實測（2 筆的題目在終端換成 2 行、完整顯示）
 
-## 6.2.0 <small>2026-11-26</small> {#v6-2-0}
-
-
-> **正式版：待辦清單看得出塔台推薦哪個選項，也可以放棄；塔台暫停改開選單；回覆結尾的提醒可以少印一點。** 6.1.0 起塔台要你決定的事（`U-n`）與要你執行的事（`A-n`）
-> 寫在 `_tower-state.md`，Better Agent Terminal（BAT）的「待辦」分頁顯示並讓你回答。本版補上三件事：有推薦項時排第一並標「（推薦）」；所有選項都不適用時可以放棄一題、
-> 略過一項待執行，也可以一次列好幾個編號；塔台暫停等你決定時改開 Claude Code 的原生選單。另外回應 GitHub issue #1（回覆結尾的待決提醒每則都印，太吵），
-> 新增設定 `pending_reminder`，可以改成只在清單有變化時提醒。
-> 本版由 `6.2.0-pre.1`、`6.2.0-pre.2` 兩個預覽版定稿：規則與 `6.2.0-pre.2` 相同，只改版號、預覽標示與文件，另把狀態檔範本〈編號追蹤〉的兩個列名寫清楚（見下方 Changed）。
-> 已在 BAT 0.8.0-pre.4 的測試版上實機驗證（見下方〈實機驗證〉），〈已知未驗〉依結果改寫。
-> **需要的 BAT**：推薦標記與放棄控制項要 BAT ≥ 0.8.0-pre.4（與本版同日發佈）；搭配 BAT 0.8.0-pre.3 仍可用（看不到標記與按鈕，在輸入框打 `U-n：放棄` 一樣有效）。
-> 契約 v2 的最低 BAT 仍是 `0.8.0-pre.3`，契約 v2 以外的功能仍是 `>= 0.7.0-pre.7`。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升；新功能以狀態檔的能力旗標 `inbox_features` 告訴 BAT。
-> **plugin**：正式版 6.2.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.2.0）；預發行版仍不提供 plugin。zip 手動安裝照舊支援。
-> **下載**：GitHub Release `ct-v6.2.0`（Latest）；6.1.1 成為上一個穩定版，Release `ct-v6.1.1` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.1、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.1.1` 升級**：只換 skill 檔案，不需要遷移。
-
-- 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`memory-protocol.md` § 契約 v2 欄位、`yolo-mode.md`、`tower-config.md`、
-  `interactive-prompts.md`、`work-order-system.md`、`SKILL.md`、`check-frontmatter.py`）與 `ct-help`（〈與 BAT 協作〉）；其餘 6 個只改版號。
-- 推薦標記與放棄控制項要 BAT ≥ 0.8.0-pre.4。舊 BAT（`0.8.0-pre.3`）仍可用：待辦分頁照常顯示，看不到推薦標記與放棄按鈕，但推薦項排第一、說明有「（推薦）」，
-  在塔台的輸入框打 `U-n：放棄`、`A-n：略過` 一樣有效。在 BAT 以外的終端直接回同一行文字即可。
-- 換版後塔台第一次寫 `_tower-state.md` 時加上 `inbox_features: ["recommended", "dismiss"]`，之後每次寫入都帶；既有的待決項目不會被改寫。
-- `interactive-prompts` 是 `on`（預設）時，塔台暫停改開原生選單；想照舊用文字回答，設 `*config interactive-prompts off`（加 `--save project` 保存）。
-- 不設 `pending_reminder` 時是 `every`，回覆結尾的提醒與 6.1.x 相同；想少一點提醒才設 `on-change`。
-- 狀態檔 `## YOLO 歷程` 計數器的舊標籤 `連續 FAILED:` 照讀，下次寫入改成新標籤 `連續 FAILED／BLOCKED`。
-- 新規則從換版後新開的塔台 session 起生效；已開著的 session 仍照舊版規則。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.2.0（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-**從 `6.2.0-pre.1` 升級**：規則與 `6.2.0-pre.2` 相同，換 skill 檔案即可，不需要遷移。相對 pre.1 的差異是暫停選單的條文修正與 `pending_reminder`（見 `[6.2.0-pre.2]`），
-以及本版的版號、文件與〈編號追蹤〉列名。狀態檔的 `ct_version` 在下一次寫入時自動變成 `"6.2.0"`。
-
-**從 `6.2.0-pre.2` 升級**：規範相同，只有版號、文件與〈編號追蹤〉列名改變；換 skill 檔案即可，沒有新設定鍵、新的 frontmatter 欄位或新命令。
-8 個 `SKILL.md` 版本註解都變了；內容有改的只有 `control-tower`（版號與引入標記、`memory-protocol.md` 範本的列名與一句說明、`version-governance.md` 版號表與
-`methodology-adapters.md` 版本歷史加 6.2.0 列、`bmad.yaml` 註解）。狀態檔的 `ct_version` 在下一次寫入時自動變成 `"6.2.0"`；既有狀態檔的〈編號追蹤〉列名不必改。
-
-### 本版內容（兩個預覽版合併整理）
-
-- **推薦項**：塔台有推薦時，那個選項排第一、說明結尾加「（推薦）」，並在同一筆寫 `recommended`（選項代號，比對不分大小寫）；暫停訊息的選項清單照同一個排法。
-  沒有推薦就兩者都不寫。BAT 0.8.0-pre.4 起顯示推薦標記並預設選取
-- **放棄與略過**：`U-n：放棄`（可附原因或新方向）放棄一題、`A-n：略過`（可附原因）略過一項待執行；「放棄」「略過」只有在冒號後第一個詞時才算。
-  放棄後不套用任何選項，工單狀態不改、yolo 暫停也維持；沒附文字時塔台在 `todo` 留一則「暫停中，等新方向」，附了文字就照文字重新對齊（改範圍或不可逆、發布的動作照舊先問你）。
-  略過不是失敗：不開 BUG、不重開工單，決策日誌記為「未驗（使用者略過）」
-- **一次處理好幾題**：`U-1、U-3：放棄 <原因>`、`A-2、A-3：略過`；分隔可用 `、`、`,`、全形 `，`，同一行可以混 `U` 和 `A`。已經不在清單的編號略過、其他照做，
-  確認行列出略過了哪幾個；不接受 `U-*`、`U-1～U-3` 這類萬用字元與範圍，也不接受批次選同一個選項
-- **能力旗標 `inbox_features`**：塔台每次寫狀態檔都寫 `["recommended", "dismiss"]`（`user_inbox: off` 也寫），BAT 看到 `dismiss` 才顯示放棄、略過、批次勾選與「全部放棄」；
-  只放在狀態檔，不加進開工宣告
-- **塔台暫停改開原生選單**（沿用 `interactive-prompts`，不新增設定）：斷點、非 yolo 的合併前確認、Worker 提問升級、塔台自己的提問，都先寫待決再開選單。
-  題目寫完整（`U-n`、工單、要決定什麼）、推薦項排第一、標籤開頭放選項代號；選項 1～3 個時最後一定有「放棄（停下等新方向）」，剛好 4 個時在「其他」輸入「放棄」；
-  沒有選項的題目與超過 4 個選項的題目改用文字。Codex 塔台與開工時 BAT 契約不是 `v2` 的分頁自動改用文字。選單、終端打字、待辦分頁的回答都算數，
-  同一筆答過兩次時後到的那行照「編號已結」處理
-- **按 Esc**：等於使用者中斷，Claude Code 直接結束那一回合。該筆待決照留（不算回答、不算放棄），塔台在下一則回覆開頭提醒哪幾筆的選單被關掉並重列；之後的暫停仍開選單
-- **`pending_reminder`**（`every`／`on-change`，預設 `every`；回應 GitHub issue #1）：`every` 與 6.1.x 相同，有待決時每則回覆結尾都印；`on-change` 只在本 session 第一則回覆、
-  清單**新增**項目時（移除不算，已有確認行）、你問「目前有什麼待決」或下 `*sync` 時（完整列出），以及暫停選單被 Esc 關掉後的下一則回覆印整行。
-  狀態檔的三個清單、BAT 待辦分頁、暫停訊息與選單、`user_inbox` 不受影響。已知限制：「已經提醒過」靠對話內容判斷，對話被壓縮後可能多提醒一次
-- **措辭釐清（規則不變）**：斷點 A 的「非預期」指通知字串不合法，合法回報的「需要協助」「部分完成」不是斷點 A——Worker 合法回報 `BLOCKED`／`FAILED`、連續計數還沒到上限而
-  塔台要你決定下一步時，那一筆的來源是「塔台提問」；連續失敗計數的標題與計數器標籤改成「連續 FAILED／BLOCKED」（規則一直是兩者都 +1）
-- **自檢**：`check-frontmatter.py` 另檢查 `recommended`（字串、對得到同一筆的選項代號、自由回答時不應有）與 `inbox_features`（字串清單；不認得的值不報錯）
-- **`ct-help`〈與 BAT 協作〉**：推薦標記、放棄與略過（含批次）、新舊版本搭配、選單的放棄項、Esc 之後怎麼辦、`pending_reminder`
-
-完整的條文改動逐項列在 CHANGELOG 的 `[6.2.0-pre.1]`、`[6.2.0-pre.2]`（預發行版的段落不在本頁）。
-
-### Changed
-
-- 版號 `6.2.0`：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.2.0 列）、`methodology-adapters.md` 版本歷史（契約不變）、
-  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.2.0（`adapter_version` 仍 0.2.6）
-- 預覽標示改成正式版：`memory-protocol.md` 範例的 `ct_version`、§ 契約 v2 欄位 開頭的兩段引入說明；`memory-protocol.md`、`yolo-mode.md`、`control-tower/SKILL.md`
-  在預覽版寫成 `v6.2.0-pre.2+`、「6.2.0-pre.2 釐清」的引入標記改成 `v6.2.0+`／「v6.2.0 釐清」；`ct-adapter-pstack` 的說明
-- `memory-protocol.md` 狀態檔範本 § 🔢 編號追蹤：「待你決定」「待你執行」兩列改名 `待你決定（最大編號）`、`待你執行（最大編號）`，表下加一句
-  「只記用過的最大編號；未決清單只在 frontmatter（〈契約 v2 欄位〉）」。這張表記的是用過的最大編號，不是待決清單；舊列名和待辦分頁、重列行同字，實機驗收時曾被讀錯。
-  只改範本文字，沒有腳本讀這張表，既有狀態檔照舊
-- 安裝指南：§ 2.71 改成正式版（版本需求、實機驗證、從 6.1.1 與兩個預覽版升級、已知未驗）；§ 1 加一列；§ 1、§ 4.1、§ 4.3 版號；
-  § 13、§ 14 各列的版本標示改成 `v6.2.0+`
-- 本段〈已知未驗〉依實機驗收結果改寫，已驗與未驗分列
-
-### Unchanged
-
-- 規則與 `6.2.0-pre.2` 相同：狀態檔欄位的名稱、型別與語意；回答格式（含放棄、略過與批次）；〈暫停的提問方式〉；`pending_reminder` 的兩個值與預設；
-  `check-frontmatter.py` 的檢查項、輸出與 exit code
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 仍寫 `["recommended", "dismiss"]`；`--set-role` 的參數與輸出、開工降級提示、契約 v2 的最低 BAT 版號 `0.8.0-pre.3`
-- 狀態值、其他設定鍵與預設值、命令、派工命令、Worker（`ct-exec`、`ct-done`）的流程與通知字串
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
-- 歷史段落（本檔 `[6.2.0-pre.2]` 以前的段落、版號表舊列、安裝指南 § 2.70 以前的章節）與「v6.2.0+」等引入標記不改
-
-### 實機驗證（已驗證）
-
-在 BAT 0.8.0-pre.4 的測試版上，用隔離的 BAT 執行環境與隔離的 claude 設定目錄實機跑過兩輪：先以 6.2.0-pre.1 跑完整清單，再以 6.2.0-pre.2 補跑修正過的部分。
-第一輪唯一不合格的「3 個選項的選單沒有放棄」與沒觸發到的「Esc 後的提醒」，都在 6.2.0-pre.2 修正條文後補跑通過；CT 端判定全部通過。
-
-- **推薦項**：有推薦時選項排第一、說明有「（推薦）」並寫 `recommended`；自由回答的題目不寫 `recommended`；BAT 顯示推薦標記並預設選取
-- **`inbox_features`**：換版後第一次寫狀態檔就帶上，之後每次寫入都帶；開工宣告照舊只帶契約版本；`check-frontmatter.py` 對驗收過程中的狀態檔全部通過
-- **放棄與略過**：單筆 `U-n：放棄`（沒附文字：移除、清掉工單的 `waiting_user`、工單狀態不變、`todo` 留暫停說明、決策日誌一筆；附了文字：照文字重新對齊，改範圍時先問）；
-  `A-n：略過`（記為「未驗（使用者略過）」、不開 BUG、工單狀態不變）
-- **批次與已結編號**：`U-1、U-3、U-4：放棄` 其中一個已結時，其他照做、確認行列出略過的編號、決策日誌只記一筆；BAT「全部放棄」送出的是明確編號
-- **不支援的寫法**：`U-*`、`U-1～U-3：放棄`、批次選同一個選項，塔台都不猜、回一行說明，狀態檔不變
-- **新舊版本搭配**：CT 6.2.0 搭 BAT 0.8.0-pre.3（待辦分頁照常、沒有標記與按鈕、手打 `U-n：放棄` 有效）；CT 6.1.1 搭新 BAT（沒有 `inbox_features`，沒有標記與放棄控制項，其他照舊）
-- **暫停的原生選單**：先寫待決並自檢、再開選單；題目含 `U-n` 與工單；選項 1～3 個時最後一項是「放棄（停下等新方向）」，在選單選它照放棄處理；
-  在「其他」輸入「放棄 …」也算放棄；自由回答的題目改用文字
-- **Esc**：該筆照留、沒有記成回答；下一則回覆開頭提醒並重列；之後的暫停仍開選單
-- **選單與待辦分頁的競態**：選單開著時 Worker 的完成通知被保留，沒有替你選；同一筆先在選單答、又從待辦分頁送另一個答案時，後到的那行照「編號已結」處理、不重複套用
-- **自動改用文字**：`interactive-prompts: off`，以及開工時 BAT 契約不是 `v2`（舊 BAT 只重送一次宣告）的分頁，暫停都用文字範本，推薦項照排
-- **`pending_reminder: on-change`**：設定可查；Esc 後那一則重列；沒有新項目的回覆不重列；新增一筆時整行重列；問「目前有什麼待決」時完整列出；移除不觸發
-
-### Known unverified（已知未驗）
-
-`[6.1.0]` 的 7 項、`[6.1.1]` 的 2 項不變。`[6.2.0-pre.1]`、`[6.2.0-pre.2]` 列的項目除 Codex 塔台外都已在實機驗過（見上方〈實機驗證〉）。本版仍未實機驗證的路徑：
-
-1. Codex 塔台：沒有選單，暫停只走文字範本，放棄與略過照文字回答；沒有 Codex 環境，未實機確認
-2. 塔台提問以外的暫停改開選單：斷點 A／B-1／B-2／C／E、非 yolo 的合併前確認、Worker 提問升級，實機只走過「塔台提問」這一種來源
-3. 選項剛好 4 個（題目結尾提示在「其他」輸入「放棄」）與超過 4 個（改用文字）的題目：沒有出現過
-4. 不在 BAT 裡的終端開選單（開工面板 `BAT 契約：略過（非 BAT）` 時照 `on`）：實機都是 BAT 內的 Claude Code 塔台
-5. 連續 FAILED／BLOCKED 計數器的新標籤：驗收期間沒有連續失敗到寫出計數器
-6. `pending_reminder: on-change` 在對話被壓縮之後的行為（已知限制：可能多提醒一次）：驗收回合少，沒有發生壓縮
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 86 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 87 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 76 版與九個世代
+- [演進史](./evolution)：更早的 77 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

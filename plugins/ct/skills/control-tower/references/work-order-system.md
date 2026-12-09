@@ -398,6 +398,10 @@ T0106（即將派發）affects_files：
    下一步：準備派發 T0002-create-prd
 ```
 
+**收單的 commit**（v6.9.0+）：收單那則回覆寫的工單檔（狀態、`session_ids`）、`_tower-state.md`、`_decision-log.md`、`_learnings.md`、
+`_insights/` 快照都是塔台檔，照 [tower-config.md](tower-config.md) § `auto_commit` 與塔台檔 commit：`on` 時在這則回覆結束前只列這些路徑一起 commit；
+`ask`、`off` 不逐次 commit，留到收工 C6。下方 § 收單補記 session id、§ 收單快照 說的「收單那則回覆的塔台檔」就是指這裡。
+
 **收單之後的 context 門檻提醒**（v6.6.0+，只有 Claude Code 塔台）：確認區塊與下方 § 收單補記 session id、§ 收單快照、
 § 收單後回收 Worker 分頁（有做的話）都做完後，照 [session-wrapup.md](session-wrapup.md) § context 門檻提醒 查一次 context 用量；
 只建議、不換新，讀不到就不提示，不影響收單結果。
@@ -431,7 +435,7 @@ T0106（即將派發）affects_files：
    （codex Worker 一律 `null`；claude Worker 與 `claudeSessionId` 同值；agy Worker 是 agy 的 conversation id），不再讀 `claudeSessionId`；
    **沒有這個鍵**才照舊取 `claudeSessionId`（BAT `>= 0.7.1-pre.1` 才有這個鍵；它只會是 Claude 的值）。兩個鍵的語意見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool。
 3. **寫入**：值符合 `^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`、而且不在工單 frontmatter `session_ids` 裡 → 追加到清單末尾
-   （YAML block list、加引號；清單只有 `unavailable` 時換掉它；沒有這個欄位就新增）。只改 frontmatter，不改回報區（回報區由 Worker 填）；隨塔台本來的收單 commit 一起提交。寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢（v6.0.1+）。
+   （YAML block list、加引號；清單只有 `unavailable` 時換掉它；沒有這個欄位就新增）。只改 frontmatter，不改回報區（回報區由 Worker 填）；與收單那則回覆的塔台檔一起 commit（上方 § 回報處理流程〈收單的 commit〉，v6.9.0+）。寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢（v6.0.1+）。
 4. **跳過**（都不是錯誤、不提示、不重試）：不在 BAT（`BAT_SESSION` 不是 `1`）、MCP 不可用或回錯誤、`agentSessionId` 與 `claudeSessionId` 鍵都不存在（舊 BAT）、
    讀到的值是 `null`（🔴 不代表沒有 session：還沒回報、hooks 或 agy plugin 沒裝或被關、headless 重開、codex）、值不是 UUID。
 - 只用 MCP 讀，不用 helper CLI（helper 沒有對應查詢，也不要為此讀 `bat-scripts.log`，它不是契約，D517）。
@@ -464,7 +468,7 @@ python -X utf8 -I -B "<ct-insights>/scripts/ct-session-stats.py" --workorders-di
 | `3`（隱私自檢不通過，未寫檔） | 跳過，確認區塊加一句「session 快照：自檢不通過，未寫」；不手動改快照 |
 | 其他、找不到 Python 3 | 跳過，確認區塊加一句「session 快照：腳本不可用」 |
 
-🔴 快照失敗不影響收單結果、工單狀態與下一步判斷，也不重試。快照檔隨塔台本來的收單 commit 一起提交（只有數字）。
+🔴 快照失敗不影響收單結果、工單狀態與下一步判斷，也不重試。快照檔是塔台檔，與收單那則回覆的塔台檔一起 commit（只有數字；上方 § 回報處理流程〈收單的 commit〉，v6.9.0+）。
 
 ### 收單後回收 Worker 分頁（`worker_auto_close`，v5.1.0+）
 
@@ -657,8 +661,9 @@ stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 ex
 - **只寫自己的段落**：不改回報區、不改 Worker 已寫的內容。Worker 可能同時在寫回報區，塔台寫完後不要再反覆改同一段；要再補就加下一個 `#N`。
 
 **commit**：Worker 讀的是工作目錄裡的工單檔，**可見性不依賴 commit**——塔台寫完存檔，Worker 下一個檢查節點就看得到，不 commit 也一樣。
-塔台照 `auto_commit` 慣例 commit 這張工單檔即可，只 commit 該檔（`git commit --only _ct-workorders/<file>`）。Worker 收尾 commit 同一檔時會一併帶入塔台已寫、
-未 commit 的段落，屬預期行為（同 [yolo-mode.md](yolo-mode.md) § Worker 端 3-B 對答覆行的說明）。隔離工單的工單檔本來就只在主 checkout
+要不要、什麼時候 commit 照 [tower-config.md](tower-config.md) § `auto_commit` 與塔台檔（v6.9.0+）：`on` 時在這則回覆結束前 commit，
+這張工單檔以 `git commit --only` 列出路徑（`--only _ct-workorders/<file>`），**會一併帶入 Worker 在同一檔尚未提交的變更**（例 寫到一半的回報區），這是現況、屬預期；
+`ask`、`off` 時不逐次 commit。塔台沒 commit 時，Worker 收尾 commit 同一檔會一併帶入塔台已寫、未 commit 的段落，屬預期行為（同 [yolo-mode.md](yolo-mode.md) § Worker 端 3-B 對答覆行的說明）。隔離工單的工單檔本來就只在主 checkout
 （`ct-exec/SKILL.md` § Worktree Isolation 第 1 點），塔台照常改主 checkout 的那一份，不碰 worktree 裡的副本。
 
 **Worker 什麼時候讀到**：Worker 在**驗證前、產品 commit 前、寫回報前**三個節點各 grep 一次段落標題，發現開工後新增的 `## 塔台補充（…）` 段才讀

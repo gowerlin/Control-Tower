@@ -211,7 +211,7 @@ v5.14.1 起 zip 手動安裝與 plugin 安裝的 bmad-guide 都偵測得到（�
 | `auto_archive_prompt` | `on` / `off` | `off` | `*sync` 結束後是否提示歸檔候選數量 |
 | `research_interaction` | `true` / `false` | `true` | 研究型工單是否允許 Worker 互動；yolo 下不適用（Worker 一律改問塔台，v5.5.0） |
 | `research_max_questions` | `1` - `5` | `3` | 研究型工單 Worker 每次提問的上限 |
-| `auto_commit` | `on` / `ask` / `off` | `ask` | 塔台直接處理小變動後的 commit 行為；只對「小且無邏輯變動」的修改生效 |
+| `auto_commit` | `on` / `ask` / `off` | `ask` | 塔台直接處理小變動後的 commit 行為；只對「小且無邏輯變動」的修改生效。6.9.0 起也管塔台檔（`on` 每次回覆結束前 commit；見 `preview-auto-commit-tower-files.md`） |
 | `auto_commit_format` | 字串模板 | `"chore: {description} ({scope})"` | 塔台自主 commit 的訊息模板 |
 | `worker_max_retries` | `1` - `10` | `3` | Worker 熔斷計數上限，同一問題連續失敗達此次數即三振 |
 | `worker_strikeout_action` | `block` / `warn` | `block` | 三振後：`block` 禁止再試、強制收尾回報；`warn` 警告但由使用者決定；yolo 下 `warn` 照 `block` 處理（v5.5.1） |

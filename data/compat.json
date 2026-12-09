@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.8.0",
+  "ctVersion": "6.9.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -247,14 +247,14 @@
       "feature": "menu_open 的建議寫入順序改成兩步（先寫 awaiting_user 並自檢，再另寫 menu_open，下一個動作就開選單；沒照做不算違規）；選單開出來之前從待辦分頁送出的回答，BAT 在條件內先保留、等選單開出來再送",
       "ct": "v6.5.1",
       "bat": ">= 0.8.1-pre.4",
-      "note": "PATCH，最低版本不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。BAT 0.8.2-pre.1（預覽版，選用）：選單開出來之前從待辦分頁送出的回答會先保留，等選單開出來再送（回答的是 menu_open.ids 裡的 U-n、塔台這一回合還在進行、opened_at 在 5 分鐘內；Claude Code 與 agy 塔台都適用）。較舊的 BAT 照舊運作：回答變成排隊訊息，塔台當一般回答處理。兩步寫法是 CT 這一側的改動，舊塔台的一次寫完 BAT 也讀得懂。",
+      "note": "PATCH，最低版本不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。BAT 0.8.2-pre.1（選用，已含在 0.8.2 正式版）：選單開出來之前從待辦分頁送出的回答會先保留，等選單開出來再送（回答的是 menu_open.ids 裡的 U-n、塔台這一回合還在進行、opened_at 在 5 分鐘內；Claude Code 與 agy 塔台都適用）。較舊的 BAT 照舊運作：回答變成排隊訊息，塔台當一般回答處理。兩步寫法是 CT 這一側的改動，舊塔台的一次寫完 BAT 也讀得懂。",
       "source": "CHANGELOG.md [6.5.1]；memory-protocol.md § 契約 v2 欄位〈誰寫、誰清〉（menu_open 第 1 點）、〈暫停的提問方式〉〈競態〉；yolo-mode.md；ct-help/SKILL.md〈與 BAT 協作〉"
     },
     {
       "feature": "面板「▶ 執行」派出、綁定唯一已宣告塔台的 Worker 帶塔台宣告的模式；Windows PowerShell 5.1 分頁派 agy Worker；塔台派出的 Codex Worker 不再停在「Trust this folder?」",
       "ct": "v6.5.2",
       "bat": ">= 0.8.2-pre.3",
-      "note": "PATCH，選用（BAT 0.8.2-pre.3 是預覽版）；最低版本都不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。BAT 0.8.2-pre.3 起：面板 Worker 帶塔台 --set-role --mode 宣告的模式（yolo 另帶不互動的旗標，收尾自動送出）；Windows PowerShell 5.1 分頁可以派 agy Worker（CT 6.5.2 × BAT 0.8.2-pre.3 以真 agy 實機驗過，工作目錄含空白與不含空白各一次）；塔台派出的 Codex Worker 不再停在「Trust this folder?」（BAT 只對那次 codex session 的工作資料夾設定信任、不寫進 Codex 設定檔；手動開的分頁與 resume 照舊會問；CT 的派工命令不變；5.1 分頁的工作目錄含 ' 時可能失效，屬 BAT 已知限制）。較舊的 BAT 照舊運作：面板 Worker 沒有模式，照 ask 收尾（有通知變數就把完成訊息預填到塔台輸入框，要你按 Enter）；5.1 分頁派 agy Worker 時 agy 印 --settings must be a JSON object… 後結束、派工 exit 8，改用 pwsh 7 或 Git Bash。",
+      "note": "PATCH，選用（BAT 0.8.2-pre.3 起，已含在 0.8.2 正式版）；最低版本都不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。BAT 0.8.2-pre.3 起：面板 Worker 帶塔台 --set-role --mode 宣告的模式（yolo 另帶不互動的旗標，收尾自動送出）；Windows PowerShell 5.1 分頁可以派 agy Worker（CT 6.5.2 × BAT 0.8.2-pre.3 以真 agy 實機驗過，工作目錄含空白與不含空白各一次）；塔台派出的 Codex Worker 不再停在「Trust this folder?」（BAT 只對那次 codex session 的工作資料夾設定信任、不寫進 Codex 設定檔；手動開的分頁與 resume 照舊會問；CT 的派工命令不變；5.1 分頁的工作目錄含 ' 時可能失效，屬 BAT 已知限制）。較舊的 BAT 照舊運作：面板 Worker 沒有模式，照 ask 收尾（有通知變數就把完成訊息預填到塔台輸入框，要你按 Enter）；5.1 分頁派 agy Worker 時 agy 印 --settings must be a JSON object… 後結束、派工 exit 8，改用 pwsh 7 或 Git Bash。",
       "source": "CHANGELOG.md [6.5.2]；auto-session.md § 範圍權杖與分頁角色（第 3 點）、§ Antigravity CLI Worker（第 1、3 點）、§ Worker 啟動確認（第 2、4 點）；ct-exec/SKILL.md § BAT Notify And Fallback（第 4 點）"
     },
     {

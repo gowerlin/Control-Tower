@@ -128,3 +128,4 @@ BAT 為什麼繼續送短形：待辦分頁的回答一律送進該專案自己�
 - Antigravity CLI 塔台在 `auto_commit: on` 的專案沒有 commit（Codex 塔台先前也看過）：`auto_commit` 的適用範圍待釐清（只記錄）
 
 6.8.0 的「Antigravity CLI 塔台 `ask_question` 題目長形」已不再是未驗（見〈已經驗過的〉）
+6.9.0（6.9.0-pre.1 預覽起）：前三項依 6.8.1 的實測改寫成量到的結果，第四項（`auto_commit` 的適用範圍）已釐清，見 `preview-auto-commit-tower-files.md` 與 CT `CHANGELOG.md` [6.9.0]。

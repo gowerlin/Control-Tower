@@ -83,7 +83,7 @@ const FEATURES: Feature[] = [
   { title: 'worktree 隔離與合併', body: '隔離派工時 Worker 的規則、直接合併判準與三種合併模式。', link: '/deep/features/worktree-merge' },
   { title: '落點檢查', body: 'Worker 動手前怎麼確認自己在對的 repo。', link: '/deep/features/landing-check' },
   { title: '中斷、Renew 與補救收尾', body: 'HOTFIX 插隊、Renew，以及 ct-done 和重派 ct-exec 的分界。', link: '/deep/features/recovery' },
-  { title: '塔台收尾清單 *clear 與 context 門檻提醒', body: '6.6.0 起換新對話或收工前照固定清單逐項查、補齊、commit，全過才說可以 clear；選用的門檻提醒與 BAT 自動換新。', link: '/deep/features/tower-wrapup' },
+  { title: '塔台收尾清單 *clear 與 context 門檻提醒', body: '6.6.0 起換新對話或收工前照固定清單逐項查、補齊、commit，全過才說可以 clear；選用的門檻提醒與 BAT 自動換新；6.9.0 起 auto_commit 也管塔台檔。', link: '/deep/features/tower-wrapup' },
   { title: 'BUG／PLAN／EXP 與研究型工單', body: '多種單據的狀態機與跨類型關聯。', link: '/deep/features/record-types' },
   { title: '自我學習、Playbook 與 Workflow', body: '學習紀錄、Playbook 引擎，以及 Skill／Playbook／Workflow 的分工。', link: '/deep/features/learning-playbook-workflow' },
   { title: '跨塔台與跨專案協作', body: '五種協調類型、工單前綴與跨 session 選收件人。', link: '/deep/features/multi-tower' },

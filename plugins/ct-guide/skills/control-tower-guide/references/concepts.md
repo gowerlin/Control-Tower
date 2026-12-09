@@ -78,7 +78,7 @@ Worker 讀到的就不是塔台派工時的意圖。把模式從「磁碟上的�
 | 6 | `_tower-state.md`、`_decision-log.md`、`_learnings.md`、`_tower-config.yaml`、`_bug-tracker.md`、`_backlog.md`、`_cross-references.md` 是**塔台私有狀態** | Worker 只有在工單明文授權時才能改 |
 
 **唯一的直接處理例外**：單一模組內、**不涉邏輯**的小變動（例如修錯字），塔台可在安全時直接處理，commit 行為依 `auto_commit`。
-涉及邏輯、跨模組、或使用者禁止時，一律派工單。
+涉及邏輯、跨模組、或使用者禁止時，一律派工單。6.9.0 起，`auto_commit` 也決定塔台自己寫的檔什麼時候 commit（見 `preview-auto-commit-tower-files.md`）。
 
 ### 為什麼這麼嚴格？
 

@@ -247,8 +247,8 @@ const towerRows = [
   | `customer_acceptance_gate` | `on`／`off` | `off` | v5.13.0 起。客戶驗收不回歸閘：`on` 時會改程式或資料的工單多一段〈相關通過案例〉，Worker 動工前逐案判定，會改變通過案例就停下交你決定。專案進入客戶驗收、有驗收案例表時才開 |
   | `research_interaction` | `true`／`false` | `true` | 研究型工單是否允許 Worker 互動；yolo 下一律不互動、改問塔台 |
   | `research_max_questions` | `1`–`5` | `3` | 研究型工單 Worker 每次提問的上限 |
-  | `auto_commit` | `on`／`ask`／`off` | `ask` | 塔台直接處理小變動後的 commit 行為；只對「小且無邏輯變動」的修改生效 |
-  | `auto_commit_format` | 字串模板 | `"chore: {description} ({scope})"` | 塔台自主 commit 的訊息格式 |
+  | `auto_commit` | `on`／`ask`／`off` | `ask` | 塔台直接處理小變動後的 commit 行為；只對「小且無邏輯變動」的修改生效。v6.9.0 起也管塔台檔（狀態檔、決策日誌、塔台寫的工單等）：`on` 每次回覆結束前 commit 這次寫的塔台檔，`ask`、`off` 平日不逐次 commit、照收工 C6（見[塔台收尾清單 › 塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)） |
+  | `auto_commit_format` | 字串模板 | `"chore: {description} ({scope})"` | 塔台自主 commit 的訊息格式。v6.9.0 起塔台檔的 commit `{scope}` 寫 `control-tower` |
   | `worker_max_retries` | `1`–`10` | `3` | Worker 熔斷上限，同一問題連續失敗達此次數即三振 |
   | `worker_strikeout_action` | `block`／`warn` | `block` | 三振後：`block` 強制收尾回報；`warn` 警告、由你決定（yolo 下照 `block`） |
   | `worker_commit` | `required`／`recommended`／`off` | `required` | Worker 收尾的 commit 政策；`ct-done` 也依此檢查 |
@@ -308,9 +308,10 @@ const towerRows = [
 - **做什麼**：換新對話或收工前的收尾清單。C0～C6 擋住（你的前置條件、背景子代理與 Workflow 都已回報、決策與待決落檔、交接回查正本、討論到一半的方向與口頭偏好落檔、`_tower-state.md` 更新並自檢、塔台檔 commit），W1～W4 只提示（進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數、context 用量）；每一項一行「✅／❌＋證據」，塔台能補的先補再重跑。擋住項全過才說「可以 clear」（下面接 `/clear`、`/control-tower` 兩行；Codex、Antigravity CLI 塔台是開新對話後輸入啟動指令）或「可以收工」（不印 `/clear`、不呼叫 BAT）。前置條件還沒滿足時只回一行、不跑後面任何一項。
 - **在 BAT 裡**：Claude Code 塔台、BAT `0.8.2-pre.5` 以上並在 BAT 設定開啟自動換新時，清單全過後交給 BAT 倒數換新（`--new-conversation --now`）；倒數期間在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消。其他情況一律印手動兩行、不重試。
 - **不是 git repo 的專案**（6.7.0 起）：專案資料夾不是 git repo 時，C6 改成列出本次寫過的塔台檔（路徑＋大小或修改時間）與驗證證據，仍是擋住項，列不出來就不通過；W3 寫「不是 git repo」，收工出口不 push（見[不是 git repo 的專案](/deep/features/tower-wrapup#non-git)）。
+- **塔台檔的 commit**（6.9.0 起）：平日的塔台檔 commit 由 `auto_commit` 管。`on` 時每則回覆結束前已經 commit，C6 通常只剩收尾這次寫的檔；`ask` 在 C6 一起 commit（不另外再問）；`off` 在 C6 列出待 commit 的檔、不通過。commit 失敗不重試，一行照實回報（見[塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)）。
 - **專案擴充**：`_ct-workorders/_local-rules.md` 可以加「收尾檢查」條目（額外的檢查項、專案自訂的待決清單），只能加、不能取消或放寬 C0～C6。6.7.0 起：本地規則裡含「收工」字樣的流程是外層，CT 清單放在它的最後一步。
 - **不做**：塔台自己覺得該換新時只說「適合換新對話，說 *clear 我就收尾」，不跑清單、不說「可以 clear」；context 門檻提醒也只建議、不換新。
-- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起；不是 git repo 的專案、收工流程外層：6.7.0）
+- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起；不是 git repo 的專案、收工流程外層：6.7.0；塔台檔的 commit 歸 `auto_commit`：6.9.0）
 - **權威出處**：`control-tower/references/session-wrapup.md`（唯一權威）；BAT 自動換新 `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）
 - **相關**：[塔台收尾清單 `*clear` 與 context 門檻提醒](/deep/features/tower-wrapup)、[`*sync`](#sync)、[`*config`](#config)
 
@@ -526,7 +527,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.8.1）、§ 14. 命令速查表（v6.8.1）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.9.0）、§ 14. 命令速查表（v6.9.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

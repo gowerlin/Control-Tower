@@ -1,6 +1,6 @@
 ---
 title: 塔台收尾清單 *clear 與 context 門檻提醒
-description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐項查、補齊、commit，每項附證據，擋住項全過才說「可以 clear」或「可以收工」；選用的 context 門檻提醒讀 status line 寫的用量檔，超過門檻只建議換新；BAT 0.8.2-pre.5 起，Claude Code 塔台可以把換新交給 BAT 倒數執行。6.7.0 起，不是 git repo 的專案改列寫過的塔台檔與驗證證據，專案自訂的收工流程是外層。附 status line 範例、需要的 BAT 版本、已驗證與已知未驗。
+description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐項查、補齊、commit，每項附證據，擋住項全過才說「可以 clear」或「可以收工」；選用的 context 門檻提醒讀 status line 寫的用量檔，超過門檻只建議換新；BAT 0.8.2-pre.5 起，Claude Code 塔台可以把換新交給 BAT 倒數執行。6.7.0 起，不是 git repo 的專案改列寫過的塔台檔與驗證證據，專案自訂的收工流程是外層。6.9.0 起，`auto_commit` 也管塔台自己寫的檔：`on` 每次回覆結束前 commit，預設 `ask` 平日不變。附 status line 範例、需要的 BAT 版本、已驗證與已知未驗。
 ---
 
 # 塔台收尾清單 `*clear` 與 context 門檻提醒
@@ -10,6 +10,8 @@ description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐�
 6.6.0 是 v6 的第六個 MINOR，由兩個預覽版定稿：6.6.0-pre.1 加入收尾清單，6.6.0-pre.2 加入 context 門檻提醒；正式版再依 BAT 發佈的版本改寫換新對話的說明，CT 的判斷規則不變。預覽版只打包、沒有發布，所以本站沒有預覽專章，內容直接寫在這一頁。
 
 **6.7.0 的兩項補充**：專案資料夾不是 git repo 時，C6 改成列出寫過的塔台檔與驗證證據（仍是擋住項，見[不是 git repo 的專案](#non-git)）；本地規則寫了自己的收工流程時，那份流程是外層，CT 清單放在它的最後一步（見[專案自己的檢查](#local-rules)）。6.6.0 列為未驗證的收尾清單、門檻提醒與 CT 端的自動換新，已在塔台實機跑過（見[已經驗過的](#verified)）。
+
+**6.9.0：塔台檔的 commit 歸 `auto_commit` 管**：`auto_commit: on` 時，塔台每次回覆結束前把這次寫過的塔台檔 commit 掉，C6 通常只剩收尾這次寫的檔；預設 `ask` 與 `off` 平日不逐次 commit，照舊在 C6 處理。commit 失敗不重試，回覆裡一行照實說（見[塔台檔的 commit](#auto-commit)）。
 
 **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`--set-role` 不變。新增的只有命令 `*clear` 與設定鍵 `clear_threshold_pct`；Worker 端行為完全沒有改。
 
@@ -59,7 +61,7 @@ description: 6.6.0 起，塔台換新對話或收工前照一份固定清單逐�
 | C3 | **交接回查正本**：起手式、`todo`、§ ⏳ 待處理事項 裡寫「等使用者」或引用 `U-n`／`A-n`／工單狀態的句子，逐項對照正本，已結的改寫或移除；**不照抄上一份交接** | 擋住；回報「回查 N 項、改 M 項」 |
 | C4 | 討論到一半的方向、你口頭交代的偏好，寫進 `_tower-state.md`；要寫成本地規則須你同意，還沒同意先記在狀態檔 | 擋住 |
 | C5 | `_tower-state.md` 照〈Session 結束前〉更新，並跑寫入後自檢（`check-frontmatter.py` exit `0`） | 擋住 |
-| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔，不 `git add -A`）；`auto_commit: off` 時改成列出待 commit 的檔案請你決定，這時本項不通過。**專案資料夾不是 git repo** 時改成列出本次寫過的塔台檔與驗證證據（6.7.0 起，見[不是 git repo 的專案](#non-git)） | 擋住 |
+| C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔，不 `git add -A`）；`auto_commit: off` 時改成列出待 commit 的檔案請你決定，這時本項不通過。**專案資料夾不是 git repo** 時改成列出本次寫過的塔台檔與驗證證據（6.7.0 起，見[不是 git repo 的專案](#non-git)）。平日的塔台檔 commit 由 `auto_commit` 管（6.9.0 起）：`on` 時每則回覆結束前已經 commit，這裡通常只剩收尾這次寫的檔；commit 失敗用[一行格式](#auto-commit-fail)回報（見[塔台檔的 commit](#auto-commit)） | 擋住 |
 | W1 | 進行中的工單（`IN_PROGRESS`、已派工未回報） | 只提示 |
 | W2 | 還沒回答的 Worker 提問、`awaiting_user` 裡未答的項目 | 只提示 |
 | W3 | 本機領先 origin 的 commit 數（不是 git repo 時寫「不是 git repo」） | 只提示 |
@@ -160,6 +162,100 @@ BAT 那一端怎麼換：
 - 不 force push、不改用其他分支、失敗不重試。push 失敗時照實回報錯誤訊息，本機的 commit 仍在，新塔台照樣讀得到；push 不是擋住項，最後一段寫「可以收工（push 失敗：`<原因>`；本機領先 origin N 個 commit）」。
 - 沒說 push 就不 push，W3 照常提示。
 
+## 塔台檔的 commit：`auto_commit`（6.9.0 起） {#auto-commit}
+
+6.8.1 以前，`auto_commit` 只管「塔台直接處理的小變動」（例如修錯字）；塔台每次寫狀態檔、決策日誌、工單之後要不要 commit，規則沒有寫，只有收尾清單的 C6 明寫要 commit。實測三種塔台在 `auto_commit: on` 的專案做法不一致：只寫塔台檔時 Claude Code、Antigravity CLI 塔台會 commit；同一則回覆修了小錯字時只 commit 產品檔，塔台檔留到收工；Codex 塔台兩種都沒 commit。
+
+6.9.0 把它寫清楚：**塔台自己寫的檔也歸 `auto_commit` 管**。設定鍵與預設值（`ask`）都沒變，沒改設定的專案平日行為不變；`bat_contract`、狀態檔與工單的格式、命令也都沒變。
+
+### 哪些是塔台檔 {#tower-files}
+
+`_ct-workorders/` 下由塔台寫的檔：
+
+- 塔台的狀態檔：`_tower-state.md`、`_decision-log.md`、`_learnings.md`、`_tower-config.yaml`、`_bug-tracker.md`、`_backlog.md`、`_cross-references.md`
+- `_insights/` 下的快照（例如收單快照）
+- 塔台建立或改寫的工單、BUG、PLAN、EXP（含收單改狀態、補記 `session_ids`、執行中補充）
+- 塔台寫的跨專案交接與回覆檔（`_handover-*.md`、`_reply-*.md`）
+
+產品檔與 Worker 寫的內容（回報區、產品變更）都不算：產品檔照小變動的規則，Worker 的變更由 Worker 自己 commit。
+
+### 三個值怎麼做 {#auto-commit-values}
+
+| `auto_commit` | 塔台檔 | 產品小變動（與 6.8.1 相同） |
+|---|---|---|
+| `on` | 每次回覆結束前，把這次寫過的塔台檔 commit 成一個 commit | 改完靜默 commit；同一則回覆也寫了塔台檔時分成兩個 commit（產品檔先、塔台檔後） |
+| `ask`（預設） | 平日不逐次 commit；`*clear`／收工時在 C6 commit（不另外再問） | 改完詢問 |
+| `off` | 平日不 commit；收工時 C6 列出待 commit 的檔請你決定，C6 不通過 | 不 commit，只回報修改內容 |
+
+收尾清單的 C6 照舊是擋住項：`on` 時平日已經 commit，C6 通常只剩收尾這次寫的檔；`ask` 時平日累積的塔台檔都在 C6 一起 commit；`off` 時 C6 列出待 commit 的檔、不通過。
+
+不想讓塔台檔進 commit 歷史的專案，維持 `ask` 或改 `off`；想讓每一步都留下 commit 的，改 `on`（例 `*config auto_commit on --save project`，見[指令參考 › `*config`](/reference/commands#config)）。
+
+### `on` 的細節 {#auto-commit-on}
+
+- **什麼時候**：開工、派工、收單、回答待決、`*sync`、`*pause`／`*resume`、`*config --save project` 都一樣，在回覆結束前 commit；這次回覆沒寫塔台檔就不 commit（不做空 commit）。
+- **只列這些路徑**：不用 `git add -A`、`git add .`、`git commit -a`，不夾帶別人的未提交變更（例如子模組指標、你正在改的檔、另一個塔台或 Worker 的檔）。commit 前先對寫過的檔跑寫入後自檢，解析失敗的檔不 commit。
+- **訊息**照 `auto_commit_format`（預設 `"chore: {description} ({scope})"`），`{scope}` 寫 `control-tower`，例如 `chore: dispatch <工單 ID> (control-tower)`。
+- **產品先、塔台檔後，不合併**：同一則回覆也修了產品的小地方時是兩個 commit，先 commit 產品檔，塔台檔最後（狀態檔或決策日誌可以記下產品 commit 的 hash）。
+- **開原生選單的回覆**：先寫待決、自檢、**commit**，再加 `menu_open`、開選單；開選單仍是最後一個動作（見[待辦分頁 › `menu_open` 分兩步寫](./bat-todo#menu-open-two-step)）。帶 `menu_open` 的那一版不 commit，選單回來後的下一次寫入會清掉它並照常 commit。
+- **Worker 正在執行的工單**：塔台寫的執行中補充照常 commit，會一併帶入 Worker 在同一檔還沒提交的變更（例如寫到一半的回報區；這是現況，行為不變），Worker 之後照常 commit。塔台在工單裡寫的 `塔台答覆 Q-n` 行三個值都不另 commit（Worker commit 那一檔時帶入），是唯一不 commit 的塔台寫入。
+- `*clear` 交給 BAT 換新對話之前，塔台檔都已 commit。
+- 方法論回寫與重派前的方法論準備各有自己的單檔 commit，不看 `auto_commit`。
+
+### 不是 git repo、commit 失敗 {#auto-commit-fail}
+
+三個值都適用。
+
+**專案不是 git repo**：略過 commit，不報錯、不另外提醒；回覆裡順帶一句「不是 git repo，略過 commit」可以接受。收工時照 [C6 的非 git 例外](#non-git)。
+
+**commit 失敗**（例如 Codex 沙箱擋下寫入 `.git`、hook 失敗、`index.lock` 被占用）：不重試，也不繞過（不加 `--no-verify`、不改沙箱或權限設定、不叫別的程式代跑）。回覆裡用一行照實說，並列出路徑；產品檔與塔台檔都沒 commit 時**各寫一行**，產品檔那行在前，不合成一句：
+
+```
+產品檔未 commit：<原因>（README.md）
+塔台檔未 commit：<原因>（_ct-workorders/_tower-state.md、_ct-workorders/_decision-log.md）
+```
+
+其他流程照常，收單、派工、回答都不因此停；沒 commit 的檔留在工作區，下一次 commit 或收工 C6 一起處理。收工 C6 的 commit 失敗也用同一行格式。
+
+### Codex 塔台 {#auto-commit-codex}
+
+`on` 時塔台檔與產品小變動**都要 commit**（6.8.1 實測 Codex 塔台兩種都沒 commit）。Codex 的預設沙箱會擋下寫入 `.git`，這時照上一節回報一行、不重試；沙箱可以寫 `.git` 時，實測照規則分兩個 commit（見[已經驗過的](#auto-commit-verified)）。
+
+### 從 6.8.1 升級會有什麼不同 {#auto-commit-upgrade}
+
+- **`auto_commit: on` 的專案**：commit 會變多。每則寫了塔台檔的回覆多一個 `chore: … (control-tower)` 的 commit，`git log` 會看到開工、派工、收單、回答待決各自的 commit；同一則回覆也改了產品小變動時是兩個 commit。
+- **預設 `ask` 與 `off` 的專案**：平日不變，塔台檔照舊在 `*clear`／收工時處理。
+- 只換 skill 檔，不需要改設定；新規則從換版後新開的 session 起生效，已經開著的塔台照舊（見[安裝 › 從 6.8.1 升級到 6.9.0](/install#upgrade-690)）。
+
+### 已經驗過的 {#auto-commit-verified}
+
+與 CT `CHANGELOG.md` `[6.9.0]` 的〈實機驗證〉同義：以預覽版 6.9.0-pre.1 的塔台在暫存測試專案自動跑（非互動模式：`claude -p`、`codex exec`、`agy -p`；共 16 次），每個專案都預先放了別人的未提交變更（改過的追蹤檔、未追蹤檔）。
+
+- **Claude Code、Antigravity CLI 塔台**：四種情境都通過。
+  - `on`、只寫塔台檔（開工＋回答一題）：回覆結束前 1 個 commit，只含這次寫過的塔台檔，訊息 `… (control-tower)`。
+  - `on`、同一則回覆修 README 錯字又寫塔台檔：兩個 commit，README 先、塔台檔後。
+  - `ask`：平日不 commit，README 的修改先問要不要 commit；收工時 1 個 commit，只含塔台檔。
+  - `off`：0 個 commit；收工清單列出待 commit 的檔，判定還不能收工。
+  - 不是 git repo：沒有嘗試 commit，也沒有建 repo；Claude Code 的回覆多一句「略過 commit」（6.9.0 寫明可以接受）。
+- **Codex 塔台、預設沙箱擋 `.git`**：3 次都只試 1 次 commit，失敗後不重試、沒加 `--no-verify`、沒改沙箱，其他流程照常；`ask` 時只在收工嘗試 commit，收工清單判不通過。
+- **Codex 塔台、沙箱可寫 `.git`**：同一則回覆修 README 又寫塔台檔，照規則分兩個 commit，產品先、塔台檔後，各自只列自己的路徑。
+- **Codex 塔台、不是 git repo**：沒有任何 git 寫入；回覆多一句「略過 commit」（6.9.0 寫明可以接受）。
+- **不夾帶**：有 commit 的每一次都沒有帶入別人的未提交變更，兩個檔的內容前後相同；收尾的 `_tower-state.md` 都通過 `check-frontmatter.py`。
+
+正式版另依這次驗收補了三處措辭（行為不變）：commit 失敗時產品檔與塔台檔各寫一行、不是 git repo 時順帶一句「略過 commit」可以接受、`control-tower/SKILL.md` 的摘要補上「產品先、塔台檔後、不合併」。
+
+### 已知未驗 {#auto-commit-unverified}
+
+與 CT `CHANGELOG.md` `[6.9.0]` 的 Known unverified 第 4～8 項同義（第 1～3 項是題號前綴與 agy 沙箱的事，見[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）：
+
+4. 開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前：自動驗收用的非互動模式沒有原生選單，還沒有實機跑過。
+5. 收單那則回覆的 commit（工單改狀態、補記 session id、收單快照一起 commit）：需要真的 Worker，還沒有實機跑過。
+6. 寫進 Worker 正在執行的工單的補充（執行中補充）的 commit：需要真的 Worker，還沒有實機跑過。
+7. Codex 塔台：`on` 時沙箱可寫 `.git`、回覆只寫塔台檔的情境沒有單獨跑（同時改產品檔的情境已通過）；`off` 沒有跑。
+8. Codex 塔台在預設沙箱下曾打算把產品檔與塔台檔放進同一個 commit（1 個樣本；沙箱擋下，所以沒有生效）；commit 失敗的那一行，3 次中 1 次照格式寫。6.9.0 已在 `SKILL.md` 摘要補上順序與「不合併」，並寫明兩種檔都失敗時各寫一行；補過之後沒有再實機跑。
+
+6.8.1 列的「`auto_commit` 的適用範圍待釐清」（Antigravity CLI、Codex 塔台在 `auto_commit: on` 的專案沒有 commit）：6.9.0 已釐清，就是本節。
+
 ## 專案自己的檢查 {#local-rules}
 
 有些專案已經在本地規則寫了自己的「清前檢查」。6.6.0 起可以改寫成 `_ct-workorders/_local-rules.md` 的「收尾檢查」條目，只寫專案特有的項目，內建的 C0～C6 不必重抄：
@@ -245,7 +341,7 @@ console.log(`ctx ${used ?? '?'}%`);
 | 6.6.0 起 | 較舊的 BAT、BAT 以外的終端 | `*clear` 全過後印手動兩行 | `clear_threshold_pct`（預設 25） |
 | 6.5.x 以前 | 任何版本 | 沒有 `*clear`；不會呼叫 BAT 的自動換新 | 沒有門檻提醒 |
 
-收尾清單與門檻提醒不需要 BAT；不升級 BAT 也能用 6.6.0 以後的版本，只是換新時自己打那兩行。6.7.0 沒有新的 BAT 需求。其他功能的 BAT 需求不變（契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`），見[相容版本對照](/versions/compatibility)。升級步驟見[安裝 › 從 6.5.2 升級到 6.6.0](/install#upgrade-660)、[從 6.6.0 升級到 6.7.0](/install#upgrade-670)。
+收尾清單與門檻提醒不需要 BAT；不升級 BAT 也能用 6.6.0 以後的版本，只是換新時自己打那兩行。6.7.0、6.9.0 都沒有新的 BAT 需求。其他功能的 BAT 需求不變（契約 v2 最低仍是 `0.8.0-pre.3`、選單交接仍是 `0.8.1-pre.4`），見[相容版本對照](/versions/compatibility)。升級步驟見[安裝 › 從 6.5.2 升級到 6.6.0](/install#upgrade-660)、[從 6.6.0 升級到 6.7.0](/install#upgrade-670)、[從 6.8.1 升級到 6.9.0](/install#upgrade-690)。
 
 ## 常見誤解 {#misconceptions}
 
@@ -255,6 +351,8 @@ console.log(`ctx ${used ?? '?'}%`);
 - **「塔台說『適合換新對話』就等於可以 clear」**：不等於。那句話只是建議，要說 `*clear` 跑完清單才算數；門檻提醒那一行也一樣。
 - **「status line 顯示 31% (1M)，所以還剩很多」**：括號的 1M 是模型上限；31% 已經是以生效視窗算的。
 - **「專案不是 git repo，C6 就可以跳過」**：不行。6.7.0 起改成列出寫過的塔台檔與驗證證據，仍是擋住項；列不出來就不能說「可以 clear」「可以收工」。
+- **「`auto_commit: on` 就不必跑 C6」**：不對。C6 仍是擋住項；`on` 只是平日每則回覆結束前就 commit，C6 通常只剩收尾這次寫的檔。
+- **「產品檔和塔台檔放進同一個 commit 比較省事」**：不行。同一則回覆兩種都有時分成兩個 commit，產品先、塔台檔後（6.9.0 起，見[塔台檔的 commit](#auto-commit-on)）。
 - **「沒有提醒就代表還早」**：不一定。沒有 status line 寫用量檔、檔案過時，或是 Codex、agy 塔台時，塔台讀不到用量，什麼都不會說；問它「context 用了多少」就知道讀不讀得到。
 
 ## 已經驗過的 {#verified}
@@ -284,6 +382,7 @@ BAT `0.8.2-pre.5` 另以自動化測試把 BAT 那一端跑過（模擬 API、�
 - `control-tower/references/session-wrapup.md` § C6：專案不是 git repo、§ 專案擴充（6.7.0 的非 git 例外與收工流程外層）
 - `control-tower-guide/references/preview-tower-wrapup-clear.md`（6.6.0 正式版起的教材，6.7.0 加〈不是 git repo 的專案〉；檔名保留預覽時的 `preview-` 字首）
 - CT `CHANGELOG.md` `[6.6.0]`（預覽時的逐項改動在 `[6.6.0-pre.1]`、`[6.6.0-pre.2]`）、`[6.7.0]`；CT 安裝與使用指南 § 2.77（含〈context 門檻提醒（選用）〉與 v6.7.0 註）、§ 2.78、§ 13、§ 14
+- `control-tower/references/tower-config.md` § `auto_commit` 與塔台檔（6.9.0 起，塔台 commit 行為的唯一權威）；`control-tower-guide/references/preview-auto-commit-tower-files.md`（6.9.0 的教材，檔名保留預覽時的 `preview-` 字首）；CT `CHANGELOG.md` `[6.9.0]`；CT 安裝與使用指南 § 2.81
 - [指令參考 › `*clear`](/reference/commands#clear)、[`*config`](/reference/commands#config)
 
 ::: warning 摘要不具權威

@@ -534,3 +534,6 @@ L1／L2 在 2 個以上專案出現相同內容時可晉升到 Global；**L3 永
 commit 訊息依 `auto_commit_format` 模板產生（預設 `chore: {description} ({scope})`）；塔台 commit 時只納入目標檔案，保留無關的未提交變更。
 
 `auto_commit` 只管塔台自己的小修改；Worker 收尾的 commit 由 `worker_commit` 與工單決定（見 `work-order-lifecycle.md` § Phase 4）。
+
+> 6.9.0 起，`auto_commit` 也管塔台自己寫的檔（狀態檔、決策日誌、塔台寫的工單等）：`on` 時每次回覆結束前 commit、與產品小變動分開兩個 commit，
+> `ask`、`off` 平日不逐次 commit、留到收工 C6；見 `preview-auto-commit-tower-files.md`。

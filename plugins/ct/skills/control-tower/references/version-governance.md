@@ -12,7 +12,7 @@ Skill YAML frontmatter 僅放 runtime 需要的欄位，至少包含 `name` 與 
 版本事實來源改用 body 內第一個註解：
 
 ```markdown
-<!-- control-tower-version: 6.8.1 -->
+<!-- control-tower-version: 6.9.0 -->
 ```
 
 同步點：
@@ -342,6 +342,8 @@ codex plugin list --json         # ct@control-tower 的 version
 | v6.8.0-pre.1 | 2026-12-08（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.7.0 並行） | 預覽（MINOR，T0646；PLAN-028）：**待決／待執行編號的專案前綴**——`_tower-state.md` frontmatter 頂層新欄位 `id_prefix`（字串 `^[A-Z]{2,4}$`，取自 `project-prefix`，沒設不寫；與 `inbox_features` 同層、不在 `next_ids` 底下）與 `inbox_features` 的值 `prefix`；機器欄位（`awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、`next_ids`、工單 `waiting_user`）照舊短形，設了前綴時給人看的文字寫長形 `XX-U-48`／`XX-A-3`；回答收長形與短形（`XX-U-48`、`XX-U48`、不分大小寫），前綴不符的不處理、回一行說明；決策編號儲存不變，跨專案引用寫 `XX-D978`；`check-frontmatter.py` 新問題代碼 `v2-id-prefix`、`v2-id-prefix-misplaced`、提示 `v2-id-prefix-ignored`。權威：`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉。沒設 `project-prefix` 的專案文字與 6.7.0 相同。`bat_contract` 仍 2、`summary_version` 不升、不新增設定鍵；Worker 端 skill 只改版號 |
 | v6.8.0 | 2026-12-08（**正式版** MINOR，取代 6.7.0 成為穩定版） | MINOR（T0648／D1146；PLAN-028）：自 6.8.0-pre.1 定稿：待決／待執行編號的專案前綴（見 v6.8.0-pre.1 列）。依 BAT 的發佈與聯合驗收補上：BAT 待辦分頁顯示長形需要 BAT `>= 0.8.2-pre.9`（更舊的 BAT 顯示短形、照常能回答；CT 不看 BAT 版號，只依 `memory-protocol.md`〈專案前綴〉寫狀態檔），寫進 `memory-protocol.md`〈專案前綴〉第 4 點、`auto-session.md` § 依賴的 BAT 基礎設施、`ct-help`；`check-frontmatter.py` 新提示代碼 `v2-empty-list`（`awaiting_user`／`user_actions`／`reminders` 寫成空清單 `[]`，只提示、不影響 exit code；規則仍是沒有項目時不寫這個鍵）。其餘只改版號、預覽標示與文件。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值與 6.8.0-pre.1 相同（含 `prefix`）、不新增設定鍵；Worker 端 skill 只改版號 |
 | v6.8.1 | 2026-12-09（**正式版** PATCH，取代 6.8.0 成為穩定版） | PATCH（T0652／D1159；PLAN-029）：**行為不變**，只改措辭與記錄：`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉第 9 點補一句——長形也適用於工具呼叫之間的進度文字、收尾或總結句裡提到的編號、決策日誌記回答那一筆的標題與內文（引用使用者原文照原文）；`SKILL.md` § Output Style 前綴那一條補同義半句並指回該處；CHANGELOG 依實測改寫 6.8.0 的〈Known unverified〉並補〈實機驗證〉（Antigravity CLI 塔台 `ask_question` 長形已實測）。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值與 6.8.0 相同、`check-frontmatter.py` 的檢查與代碼不變、不新增設定鍵；Worker 端 skill 只改版號 |
+| v6.9.0-pre.1 | 2026-12-09（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.8.1 並行） | 預覽（MINOR，T0656；PLAN-030）：**`auto_commit` 也管塔台檔**——`on` 時每次回覆結束前 commit 這次寫的塔台檔（只列這些路徑，與產品小變動分開兩個 commit；開原生選單的回覆在加 `menu_open` 的 Edit 之前 commit），`ask`、`off` 日常不逐次 commit、照收工 C6；非 git 略過；commit 失敗不重試、一行回報「塔台檔未 commit」；Codex 塔台 `on` 時小變動也要 commit。權威只在 `tower-config.md` § `auto_commit` 與塔台檔；`work-order-system.md` 的「`auto_commit` 慣例」「塔台本來的收單 commit」、`session-wrapup.md` C6、`yolo-mode.md` 答覆行、`memory-protocol.md` 寫狀態檔時機與 `menu_open` 第 1 點都改成指回該節。設定鍵與預設值（`ask`）不變；`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值、狀態檔與工單格式、`check-frontmatter.py` 的檢查與代碼、命令都不變 |
+| v6.9.0 | 2026-12-09（**正式版** MINOR，取代 6.8.1 成為穩定版） | MINOR（T0658／D1176；PLAN-030）：自 6.9.0-pre.1 定稿：`auto_commit` 也管塔台檔（見 v6.9.0-pre.1 列）。依三種 runtime 的自動驗收補三處措辭（行為不變）：`tower-config.md` § `auto_commit` 與塔台檔〈commit 失敗〉——產品檔與塔台檔都沒 commit 時各寫一行（產品檔那行在前），收工 C6 的 commit 失敗也用同一行格式；〈專案不是 git repo〉——不報錯、不另外提醒，回覆順帶一句「不是 git repo，略過 commit」可以接受；`control-tower/SKILL.md` § Hard Boundaries 的摘要補「產品 commit 先、塔台檔後、不放在同一個 commit」。權威仍只在 `tower-config.md`。設定鍵與預設值（`ask`）不變；`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值、狀態檔與工單格式、`check-frontmatter.py` 的檢查與代碼、命令都不變；BAT 需求同 6.8.1 |
 
 > v4.x ~ v5.0.2 各列以 `docs/CHANGELOG.md` 對應版本段為準。
 >

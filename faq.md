@@ -165,7 +165,7 @@ CT 是在執行時去讀 `bmad-guide` 的 reference，不把它的內容寫死�
 2. **分開才能做更多輪**。塔台的壽命取決於 context 有多乾淨：分開之後，一個塔台 session 撐得過一整個 Sprint 的工單，每個 Worker 則是一張工單一個乾淨的 session，做完就丟。
 3. **結論比原始碼有價值**。塔台需要的是「做了什麼、證據是什麼、卡在哪」，不是程式碼本身。
 
-所以你把程式碼貼進塔台，正確的做法是讓塔台開一張分析工單；塔台的回覆裡出現程式碼片段，就是越界了。唯一的例外是單一模組內、不涉及邏輯的小變動（例如修錯字），塔台可以直接處理，commit 行為依 `auto_commit`。
+所以你把程式碼貼進塔台，正確的做法是讓塔台開一張分析工單；塔台的回覆裡出現程式碼片段，就是越界了。唯一的例外是單一模組內、不涉及邏輯的小變動（例如修錯字），塔台可以直接處理，commit 行為依 `auto_commit`。6.9.0 起 `auto_commit` 也管塔台自己寫的狀態檔、決策日誌與工單：`on` 時每次回覆結束前 commit，預設 `ask` 平日不逐次 commit、收工時一起處理（見[塔台收尾清單 › 塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)）。
 
 出處：〈CT 實戰補充（一-A）為什麼塔台不讀程式碼〉§ 為什麼要這樣設計、§ 一句話總結；`control-tower/SKILL.md` § Hard Boundaries。
 :::
@@ -189,7 +189,7 @@ CT 是在執行時去讀 `bmad-guide` 的 reference，不把它的內容寫死�
 ::: details 派工不是一個命令
 CT 沒有 `*dispatch`。派工是開單之後的一個步驟：塔台依 `auto-session` 設定自動派，或給你指令讓你自己開。舊版的 `*help roles`（職責速查卡）也已在 v5.0.3 刪除。完整的現行命令見[指令參考大全](/reference/commands)。
 
-出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.8.1）。
+出處：`control-tower/SKILL.md` § Built-In Commands；CT 安裝與使用指南 § 14. 命令速查表（v6.9.0）。
 :::
 
 ### 好幾個跟團隊共用的 repo，工單要放哪裡？ {#nested-repos}

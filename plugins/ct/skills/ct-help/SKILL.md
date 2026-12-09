@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.8.1 -->
+<!-- ct-help-version: 6.9.0 -->
 
 # ct-help
 
@@ -63,6 +63,9 @@ or open an Antigravity CLI tab by hand and type `/control-tower`.
 
 - `*sync`: rebuild/compare Tower indexes and status.
 - `*config`: view or change Tower settings.
+  `auto_commit` (CT 6.9.0+): besides small direct changes it now covers the Tower's own files (state, decision log, the work
+  orders it writes); `on` commits them at the end of every reply, `ask` (default) and `off` leave them for the `*clear`／收工 check
+  (`../control-tower/references/tower-config.md` § `auto_commit` 與塔台檔).
 - `*pause` / `*resume`: handle interruption.
 - `*bug`, `*plan`, `*exp`: create structured records.
 - `*archive`: move final records to cold storage.

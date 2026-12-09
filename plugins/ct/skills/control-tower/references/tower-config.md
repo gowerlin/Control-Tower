@@ -50,8 +50,8 @@
 | `customer_acceptance_gate` | `on` / `off` | `off` | v6.0.0-beta.3+。客戶驗收不回歸閘（可選規則）。`on` 時會改程式或資料的工單多一段〈相關通過案例〉，動工前逐案判定、會改變通過案例就停下交使用者。只在專案已進入客戶驗收、有驗收案例表時開。規則與為何預設 `off` 見 [work-order-template.md](work-order-template.md) § 撰寫〈相關通過案例〉 |
 | `research_interaction` | `true` / `false` | `true` | 研究型工單是否允許 Worker 互動。塔台派工時據此決定傳 `--interactive`／`--no-interactive`（v5.5.0+ yolo 不適用：一律 `--no-interactive`，Worker 改問塔台，見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問）；Worker 不讀此值決定互動（runtime `CT_INTERACTIVE` 優先，見 [auto-session.md](auto-session.md) § Mode 與互動旗標協定）。詳見 [research-workorder.md](research-workorder.md) |
 | `research_max_questions` | `1` - `5` | `3` | 研究型工單 Worker 每次提問的上限數量。詳見 [research-workorder.md](research-workorder.md) |
-| `auto_commit` | `on` / `ask` / `off` | `ask` | 塔台直接處理小變動後的 commit 行為。`on` = 靜默自主 commit；`ask` = 完成修改後詢問使用者；`off` = 不 commit，僅回報修改內容。僅對粒度判斷為「小」且無邏輯變動的修改生效。硬限制（邏輯變動、多模組、使用者禁止）不受此設定影響 |
-| `auto_commit_format` | 字串模板 | `"chore: {description} ({scope})"` | 自主 commit 訊息格式。可用變數：`{description}`（描述動作）、`{scope}`（影響範圍）。範例：`chore: fix typos in README (documentation)` |
+| `auto_commit` | `on` / `ask` / `off` | `ask` | 塔台直接處理小變動後的 commit 行為。`on` = 靜默自主 commit；`ask` = 完成修改後詢問使用者；`off` = 不 commit，僅回報修改內容。僅對粒度判斷為「小」且無邏輯變動的修改生效。硬限制（邏輯變動、多模組、使用者禁止）不受此設定影響。v6.9.0+：也管**塔台檔**（狀態檔、決策日誌、塔台寫的工單等）：`on` = 每次回覆結束前 commit 這次寫的塔台檔；`ask`、`off` = 日常不逐次 commit，照收工 C6。塔台檔範圍、選單前的順序、非 git、commit 失敗、Codex 只寫在下方 § `auto_commit` 與塔台檔 |
+| `auto_commit_format` | 字串模板 | `"chore: {description} ({scope})"` | 自主 commit 訊息格式。可用變數：`{description}`（描述動作）、`{scope}`（影響範圍）。範例：`chore: fix typos in README (documentation)`。v6.9.0+：塔台檔的 commit `{scope}` 寫 `control-tower`（例 `chore: close T0123 and record D045 (control-tower)`） |
 | `worker_max_retries` | `1` - `10` | `3` | Worker 熔斷計數器最大嘗試輪數。同一問題連續失敗達此次數觸發三振出局。詳見 [session-guardrails.md](../../ct-exec/references/session-guardrails.md) |
 | `worker_strikeout_action` | `block` / `warn` | `block` | 三振出局觸發後行為。`block` = 禁止繼續嘗試，強制收尾回報；`warn` = 警告但允許使用者決定（`CT_MODE=yolo` 時照 `block` 處理，v5.5.1+）。詳見 [session-guardrails.md](../../ct-exec/references/session-guardrails.md) |
 | `worker_commit` | `required` / `recommended` / `off` | `required` | Worker 收尾時 commit 行為。`required` = 必須 commit（失敗仍完成收尾）；`recommended` = 建議 commit，不阻斷；`off` = 不要求。ct-done 補救收尾時也依此檢查 |
@@ -75,6 +75,68 @@
 > 只寫在 [methodology-adapters.md](methodology-adapters.md)，本檔不複述。
 
 > `_tower-config.yaml` 另有 `gp-prefix`（Playbook 的 GP 編號前綴）：它不是 `*config` 選項，所以不列在上表。定義、設定位置與未設定時的 fallback 見 [multi-tower-protocol.md](multi-tower-protocol.md) § `gp-prefix` 設定（唯一權威定義）。
+
+### `auto_commit` 與塔台檔（v6.9.0+）
+
+> 本節是塔台 commit 行為的**唯一權威**：塔台直接處理的小變動，以及塔台自己寫的檔。其他檔只寫一句摘要並指回這裡。
+> 6.8.x 以前 `auto_commit` 只管小變動，塔台檔只有收工 C6 明寫要 commit；開工、回答待決、派工、收單之後要不要 commit 沒有寫，
+> 實測三種 runtime 的做法不一致，所以 6.9.0 起塔台檔也歸 `auto_commit` 管。設定鍵與預設值（`ask`）不變。
+
+**塔台檔**（本節的範圍）：`_ct-workorders/` 下由塔台寫的檔，也就是
+
+- `control-tower/SKILL.md` § Hard Boundaries 列的塔台私有狀態檔：`_tower-state.md`、`_decision-log.md`、`_learnings.md`、`_tower-config.yaml`、
+  `_bug-tracker.md`、`_backlog.md`、`_cross-references.md`；
+- `_insights/` 下的快照（例 收單快照 `_insights/session-stats/<YYYY-MM>.json`，[work-order-system.md](work-order-system.md) § 收單快照）；
+- 塔台建立或改寫的工單、BUG、PLAN、EXP（含收單改狀態、補記 `session_ids`、執行中補充）；
+- 塔台寫的 `_handover-*.md`、`_reply-*.md`（[cross-project-coordination.md](cross-project-coordination.md)）。
+
+產品檔、Worker 寫的內容（回報區、產品變更）都不是塔台檔：產品檔走下方〈小變動〉，Worker 的變更由 Worker 自己 commit。
+
+**`on`**：
+
+1. **每次回覆結束前**，把這次回覆寫過的塔台檔 commit 成一個 commit。開工、派工、收單、回答待決、`*sync`、`*pause`／`*resume`、`*config --save project`
+   都一樣；這次回覆沒有寫塔台檔就不 commit（不做空 commit）。
+2. **只列這些路徑**：`git commit --only -m "<訊息>" -- <路徑…>`（新檔先 `git add -- <新檔路徑…>`），或其他只帶這些路徑的等價做法。
+   🔴 不得 `git add -A`、`git add .`、`git commit -a`，不得夾帶別人的未提交變更（例 子模組指標、使用者正在改的檔、另一個塔台或 Worker 的檔）。
+   commit 前照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 對寫過的檔自檢，不 commit 解析失敗的檔。
+3. **訊息**照 `auto_commit_format`，`{scope}` 寫 `control-tower`，`{description}` 寫這次做了什麼（例 `chore: dispatch T0124 (control-tower)`）。
+4. **同一則回覆也做了產品小變動**：產品檔照下方〈小變動〉commit，塔台檔另一個 commit，**兩者不放在同一個 commit**。
+   先 commit 產品檔，塔台檔最後（狀態檔或決策日誌可以記下產品 commit 的 hash）。
+5. **開原生選單的回覆**（暫停選單、`tower-question` 等）：塔台檔的 commit 排在加 `menu_open` 的那次 Edit **之前**：
+   寫 `awaiting_user`（Edit ①）→ 自檢 → commit → 加 `menu_open`（Edit ②）→ 開選單。開選單仍是最後一個動作，Edit ② 與開選單之間不插任何工具呼叫
+   （[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈誰寫、誰清〉`menu_open` 第 1 點）。帶 `menu_open` 的那一版不 commit；
+   選單回來後的下一次寫入會清掉 `menu_open`，那次寫入照本點第 1 項 commit。
+6. `*clear` 的換新對話：呼叫 `--new-conversation` 前塔台檔都已 commit（[auto-session.md](auto-session.md) § 塔台換新對話（`--new-conversation`）），與本點一致。
+
+**`ask`（預設）、`off`**：塔台檔的日常寫入**不逐次 commit**，留到收工清單 C6（[session-wrapup.md](session-wrapup.md) § 檢查項）：
+`ask` 在 `*clear`／收工時 commit（使用者說收工就是要求收尾，不另外再問）；`off` 在 C6 列出待 commit 的檔、請使用者決定，C6 不通過。
+產品小變動照下方〈小變動〉。
+
+**小變動**（產品檔；行為與 6.8.x 相同）：只對粒度判斷為「小」且無邏輯變動的修改生效（`control-tower/SKILL.md` § Request Routing）。
+`on` = 改完靜默 commit，只含這次要的檔（`control-tower/SKILL.md` § Hard Boundaries）；`ask` = 改完詢問使用者；`off` = 不 commit，只回報修改內容。
+硬限制（邏輯變動、多模組、使用者禁止）不受此設定影響。
+
+**例外與降級**（三個值都適用）：
+
+- **專案不是 git repo**（`git rev-parse --is-inside-work-tree` 失敗）：略過 commit，不報錯、不另外提醒；回覆裡順帶一句
+  「不是 git repo，略過 commit」可以接受（不必刻意加）。收工時照 [session-wrapup.md](session-wrapup.md) § C6：專案不是 git repo。
+- **commit 失敗**（例 Codex `workspace-write` 沙箱擋下寫入 `.git`、hook 失敗、`index.lock` 被占用）：🔴 不重試，也不改用其他方式繞過
+  （不加 `--no-verify`、不改沙箱或權限設定、不叫子程序或其他工具代跑）。在這則回覆裡用一行照實說，並列出路徑：
+  `塔台檔未 commit：<原因>（<路徑>、<路徑>）`（小變動寫「產品檔未 commit：…」）。同一則回覆產品檔與塔台檔都沒 commit 時**各寫一行**，
+  產品檔那行在前（「產品檔未 commit：…」「塔台檔未 commit：…」），不合成一句；收工 C6 的 commit 失敗也用同一行格式
+  （C6 的判定照 [session-wrapup.md](session-wrapup.md) § 檢查項）。其他流程照常（收單、派工、回答都不因此停）；
+  沒 commit 的檔留在工作區，下一次 commit 或收工 C6 一起處理。
+- **Worker 正在執行（`IN_PROGRESS`）的工單檔**：
+  - 執行中補充（[work-order-system.md](work-order-system.md) § 執行中補充工單）：照本節 commit（`on` 時列進這則回覆的塔台檔 commit）。
+    `--only` 會連 Worker 在同一檔**尚未提交的變更**（例 寫到一半的回報區）一起帶入，這是現況、屬預期，行為不變；Worker 之後照常 commit。
+    `ask`、`off` 時不逐次 commit，Worker 收尾 commit 同一檔時帶入。
+  - `塔台答覆 Q-n` 行：三個值都**不另 commit**（[yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端 第 3 點；Worker 以工單檔為單位 commit 時帶入），是本節唯一不 commit 的塔台寫入。
+    同一則回覆寫的決策日誌、`_tower-state.md` 照本節 commit。
+- 方法論回寫（[work-order-system.md](work-order-system.md) § 回報處理流程 第 2.5 步〈回寫後提交〉）與重派前的方法論準備（同檔 § 重派前回收舊 Worker 分頁〈重派前的方法論準備〉第 3 步）
+  有自己的單檔 commit，照該處，不看 `auto_commit`。
+
+**runtime**：Claude Code、Codex、Antigravity CLI 塔台都照本節。Codex 塔台：`on` 時塔台檔與產品小變動**都要 commit**
+（6.8.1 實測 Codex 塔台兩種都沒 commit，小變動連 git 指令都沒下）；沙箱擋 `.git` 時照上方〈commit 失敗〉回報一行，不重試。
 
 ### experience-level 行為差異
 

@@ -1015,6 +1015,7 @@ Worker 有 `blocking` 的待答題時 `state: blocked`、`blockedReason: tower`�
    - **工單答覆**：在該題最後新增**一行**（只新增這一行；不改 Worker 寫的任何內容、不改工單其他區段）：
      `- **塔台答覆 Q-n**：<決策>——<一句理由>（<時間，取自系統>；塔台代決 / 使用者決定）`
      塔台寫完答覆行**不另 commit**（v5.8.1，D064）：Worker 之後以工單檔為單位 commit 時會一併帶入這行，屬預期行為。
+     v6.9.0+：`auto_commit` 三個值都一樣，這是 [tower-config.md](tower-config.md) § `auto_commit` 與塔台檔 列明的例外；同一則回覆寫的決策日誌、`_tower-state.md` 照該節 commit。
      Worker 不得改動答覆行，可在回報區註明該次 commit 帶入了塔台答覆行。
 4. 每題記入決策日誌（[decision-log-system.md](decision-log-system.md)），並寫 YOLO 歷程 `[提問]` 條目（兩種答覆都一樣）。
 5. 不另外通知 Worker、不對 Worker 分頁送任何按鍵或輸入：Worker 自己讀工單檔或從 BAT 等到答覆。

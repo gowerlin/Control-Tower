@@ -79,10 +79,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.8.1"
+ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.8.1）"
+session: "2026-10-25 17:48 塔台 session（CT v6.9.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -107,6 +107,7 @@ todo:
   v6.8.0+：每次寫入都依當下的 `project-prefix` 寫或不寫頂層 `id_prefix`（下方 § 契約 v2 欄位〈專案前綴〉）。
   v6.4.0+：`menu_open` **只**出現在開原生選單前的最後一次寫入；其他每一次寫入（含啟動、`*pause`、處理回答）都**不寫**這個鍵，
   上一次留下的就此清掉，不必另有清除步驟（下方 § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open`）。
+  v6.9.0+：這些寫入之後要不要 commit、什麼時候 commit，照 [tower-config.md](tower-config.md) § `auto_commit` 與塔台檔（`on` 每則回覆結束前 commit；`ask`、`off` 留到收工 C6）。
 - **Fast Path 恢復**：摘要只供外部顯示，塔台恢復狀態**以本文為準**。摘要與本文不一致（例：`next_ids` 不等於 § 🔢 編號追蹤 的最大編號 + 1、
   `todo` 過時）時以本文為準，並在這次寫入時依本文重寫摘要。
   例外（v6.1.0+）：`awaiting_user`、`user_actions`、`reminders` 三個清單**只存在 frontmatter**（本文不重抄），依本文重寫摘要時原樣保留，不得清掉。
@@ -237,7 +238,7 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.8.1"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.9.0"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定 |
 | `id_prefix` | 字串，選填（v6.8.0+），`^[A-Z]{2,4}$` | 專案前綴：待決、待執行編號給人看時寫成 `<id_prefix>-<id>`。**`_tower-state.md` frontmatter 頂層**的字串鍵，與 `inbox_features` 同層，**不在 `next_ids` 底下**。值取自設定 `project-prefix`；沒設或空字串時**不寫這個鍵**。讀者只在 `inbox_features` 有 `prefix` 時讀它。寫法、讀者規則與範例見下方〈專案前綴〉 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉）；v6.8.0+ 設了前綴也照舊短形 |
@@ -312,7 +313,7 @@ menu_open:
 
    ```yaml
    bat_contract: 2
-   ct_version: "6.8.1"
+   ct_version: "6.9.0"
    inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
    id_prefix: "XX"
    updated_at: "2026-12-08T14:30:00+0800"
@@ -398,6 +399,8 @@ menu_open:
        1. **Edit ①**：寫 `awaiting_user`（有工單時同時寫該工單的 `waiting_user`），然後對寫過的檔跑 `check-frontmatter.py`（下方 § YAML frontmatter 字串寫法與寫入後自檢）。
        2. **Edit ②**：在 `awaiting_user` 正後方加 `menu_open`。
        3. **下一個動作就是開原生選單**，中間不跑任何工具呼叫。自檢、讀檔、指令都排在 Edit ② 之前。
+          v6.9.0+ `auto_commit: on` 時，這次回覆寫過的塔台檔也在 Edit ② **之前** commit（Edit ① 與自檢之後）；帶 `menu_open` 的那一版不 commit，由下一次寫入清掉並照常 commit。
+          開選單仍是最後一個動作（[tower-config.md](tower-config.md) § `auto_commit` 與塔台檔 `on` 第 5 點）。
      - **自檢的例外**（6.5.1 起）：Edit ② 之後不跑自檢。選單回來後的那次寫入會清掉 `menu_open`（第 4 點），那次寫入照常自檢；commit 前的自檢也照舊。
        Edit ② 寫壞時，BAT 會把它當成沒有 `menu_open`，把回答保留到選單關閉，不會誤按 Esc（同本點最後的理由）。
      - **為什麼分兩步**（6.5.1 起）：寫 `menu_open` 和開選單之間只要有工具呼叫，空窗就會拉長（實例：寫完 `menu_open` 後又跑了兩次自檢，19 秒後才開選單）。
@@ -622,7 +625,7 @@ v6.8.0 起另檢查 `id_prefix`（上方〈專案前綴〉）：頂層 `id_prefi
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.8.1"
+ct_version: "6.9.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
