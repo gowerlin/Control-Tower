@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.9.0 -->
+<!-- ct-exec-version: 6.10.0 -->
 
 # ct-exec
 
@@ -634,6 +634,11 @@ Use reverse-order closeout to avoid watchers seeing terminal status before the r
    and the methodology sections when § Methodology requires them (v6.0.0-pre.1+).
 4. Only after the report is complete, update final metadata status and completion timestamps, and the frontmatter `session_ids`
    (v6.0.0-beta.10+, § Session id below; its mirror line goes into 〈完成狀態〉 in step 2).
+   In the same step write the frontmatter `deliverables` (v6.10.0+): only the files the work order's 〈預期產出〉 marks 「（給人看）」 that exist
+   at closeout, with the `series`, categories and version it gives copied as written; never add a `series`, category or version the
+   〈預期產出〉 line does not give; write a one-sentence `summary` for each entry; no mark → no key. `PARTIAL`, `BLOCKED` and `FAILED`
+   list what was produced too; a marked file that was not produced is left out and explained in the report. The single authority (shape,
+   path rules, limits) is `../control-tower/references/work-order-template.md` § `deliverables`.
    Then self-check the work order before step 5 (v5.7.1; checks only, the formats themselves are unchanged):
    (a) every `#### Q-n：` heading under `### 待塔台決策` carries the question text and is followed by its 「提問時間」 line;
    (b) the report section has no template placeholder text left, such as 「（Worker 填寫）」;
@@ -716,6 +721,9 @@ Commit rules:
 - Use `git commit --only` or precise staging when unrelated dirty files exist.
 - Never push unless the work order explicitly says the user authorized push.
 - If commit cannot be made, record why and continue closeout only when policy allows.
+- Until a commit has actually succeeded (exit `0`, the hash shows in `git log`), never write it in the report or 〈Commit〉 as committed;
+  write the commit status only after the command returned. When a write that changes the status or the report fails (the command exits
+  non-zero), re-read the file to confirm what it now says before going on, so the work order and your reply say the same thing.
 
 ## BAT Notify And Fallback
 
@@ -783,6 +791,10 @@ For v1 work orders:
   the problem and line; none either → at least list the frontmatter lines with a backslash inside double quotes and fix them by hand.
   Commands for both fallbacks are in the authority. A failure is fixed and re-checked at once; never commit a file that fails.
   Output and report lines name only file, line and problem type, never the file text.
+- v6.10.0+: `deliverables` is written only by the Worker at closeout (Phase 4 step 4), as a block list of mappings with a quoted
+  repo-relative `path`; never under `_ct-workorders/` except `_ct-workorders/research/`, never code or tracking files, never `deliverables: []`.
+  The check above reports `deliverables` (error) and `deliverables-empty-list` (warning). Rules: `../control-tower/references/work-order-template.md`
+  § `deliverables`.
 - If frontmatter/body drift exists, use frontmatter and record the drift rather than rewriting unrelated content.
 
 ## Long Content Via Files (v6.0.2+)

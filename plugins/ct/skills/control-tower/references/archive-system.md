@@ -259,6 +259,7 @@ _ct-workorders/（*sync 掃描範圍）
 - 保留完整的 git 歷史記錄
 - 可透過 `git log --follow` 追蹤歸檔前後的修改歷程
 - 歸檔操作本身成為可追溯的 commit
+- 搬移不改內容：frontmatter 原樣保留（含 v6.10.0+ 工單的 `deliverables`；BAT 勾「含歸檔」時仍讀得到產出文件，欄位見 [work-order-template.md](work-order-template.md) § `deliverables`）
 
 ### 無 Git 環境
 

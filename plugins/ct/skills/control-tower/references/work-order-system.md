@@ -355,6 +355,8 @@ T0106（即將派發）affects_files：
 
 0. **對工單**：用回報的 ID 找熱區工單；找不到完全相同的，照下方 § 回報 ID 對不上時
 1. **讀取工單檔案**回報區：完成狀態、產出摘要、遭遇問題；有 `### 方法論執行紀錄` 時一併看 `methodology_ambient` 與方法論 skill 使用表（工單沒宣告卻用了方法論 skill → 記入決策日誌，之後同類工單確認有邊界段；格式見 [methodology-adapters.md](methodology-adapters.md) § 工單欄位）
+1.5. **產出文件**（v6.10.0+）：〈預期產出〉有「（給人看）」標記時，核對 frontmatter `deliverables` 的路徑都存在、與〈預期產出〉相符（漏寫、多寫、`series` 或分類沒照抄），收單確認列出產出文件；
+   不符的在收單確認指出，照本流程的狀態判斷處理（例：要補寫就 Renew，或塔台當場補正並記一行）。欄位規則只在 [work-order-template.md](work-order-template.md) § `deliverables`
 2. **複查主方法論 tracker**（bmad 時為 `sprint-status.yaml`；位置見 adapter `tracker`）與 `### 方法論狀態回寫`：該回寫沒回寫則塔台補更新；主方法論沒有 `tracker` 就跳過（§ 主方法論 tracker 同步）
 2.5. **方法論回寫 `done`**（`handoff.writeback.by: tower-closeout`，v6.7.0+；塔台回寫的步驟只定義在這裡）：本單某層的生效 adapter
    （frontmatter `methodology.layers.<層>.adapter`）的 `handoff.writeback.by` 是 `tower-closeout`、回報區有方法論工作項 ref（例：BMAD v7 的票證 ref `2.3`）、
@@ -393,6 +395,7 @@ T0106（即將派發）affects_files：
 ```
 ✅ T0001 已確認完成
    產出：`AGENTS.md` 專案上下文區塊已建立
+   產出文件：`docs/onboarding-guide.md`（有 `deliverables` 時才列，v6.10.0+）
    方法論狀態回寫：已同步（sprint-status.yaml）
    學習：已記錄（工作量/結果）
    下一步：準備派發 T0002-create-prd

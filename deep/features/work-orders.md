@@ -1,6 +1,6 @@
 ---
 title: 工單系統
-description: 工單編號只有一個權威正則、一張工單只交一個交付物，派工前用 affects_files 做靜態 overlap check，回報後以工單檔為準同步進度。
+description: 工單編號只有一個權威正則、一張工單只交一個交付物，派工前用 affects_files 做靜態 overlap check，回報後以工單檔為準同步進度；6.10.0 起，工單可以在 frontmatter 的 deliverables 列出給人看的產出文件。
 ---
 
 # 工單系統
@@ -8,6 +8,8 @@ description: 工單編號只有一個權威正則、一張工單只交一個交�
 <p class="ct-lead">一句話：工單是塔台和 Worker 之間唯一的合約。它有固定的編號格式、一張只交一個交付物，元資料讓塔台在派工前就能算出風險，回報後再以工單檔為準把進度對齊。</p>
 
 CT 的每一件事都從一張工單開始。Worker 不靠對話記住任務，只讀工單檔；塔台也不靠記憶判斷進度，只看工單檔的狀態欄位。所以工單系統的設計重點不在「怎麼寫得漂亮」，而在三件事：編號能不能被所有工具一致辨識、粒度能不能讓中斷後接得回來，以及元資料能不能讓塔台在派工前就先擋下衝突。
+
+**6.10.0：工單的產出文件**：塔台在〈預期產出〉把要給人看的文件標成「（給人看）」，Worker 收尾時寫進工單 frontmatter 的 `deliverables`，塔台收單時核對，BAT `0.8.3-pre.2` 以上集中列出；沒有標記的工單零變化（見[工單的產出文件](#deliverables)）。
 
 ## 工單 ID：一個權威正則 {#id}
 
@@ -54,6 +56,7 @@ BUG、PLAN、EXP 單據有自己的編號規則，不適用這個正則（見 [B
 | `affects_files` | Worker 預期會寫入、修改或刪除的檔案清單，只列寫入目標，不列讀取的檔 | 視為 `*`（全專案），平行派工一律警告 |
 | `memory_overrides` | 工單指示與 Worker 歷史慣例衝突時，明文宣告覆蓋哪一條、理由是什麼 | 不填；但有衝突卻沒寫，Worker 有照舊慣例做的風險 |
 | `repo` | 落點檢查 C-0 的承重欄位，值是 repo 根目錄名稱 | 落點檢查改用啟發式判斷（見 [落點檢查](./landing-check)） |
+| `deliverables` | 6.10.0 起。Worker 收尾時寫的給人看的產出文件；塔台在〈預期產出〉標「（給人看）」才寫（見[工單的產出文件](#deliverables)） | 不寫；〈預期產出〉沒有標記的工單本來就不寫 |
 
 `intervention_type` 的視角值得多說一句。傳統的 agent 分類看 agent 內部構造（有沒有記憶、有沒有目標），CT 看的是「這個 Worker 對塔台的介入成本」：`fire-and-forget` 幾乎不佔使用者的注意力，`decision-requiring` 中途會打斷好幾次。有了這個欄位，塔台可以讓前者多張並行、讓後者序列執行，也能在工單鏈裡看到 `decision-requiring` 時先預告使用者「等一下要做架構決策」。
 
@@ -98,18 +101,161 @@ BUG、PLAN、EXP 單據有自己的編號規則，不適用這個正則（見 [B
 
 進度同步用「雙重保障」：Worker 在工單指示裡被要求更新 `sprint-status.yaml`，塔台每次收單時再複查補漏。需要全面對齊時執行 `*sync`：塔台列出所有工單檔，交叉比對塔台記憶、工單檔與 `sprint-status.yaml` 三方，**以工單檔為唯一事實來源**修正差異。6.0.2 起 `*sync` 的第 6 步另對熱區做 frontmatter 自檢，列出解析失敗的檔，只回報、不修、不阻擋（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
 
+6.10.0 起，〈預期產出〉有「（給人看）」標記的工單，收單時另核對 `deliverables` 的路徑都存在、與〈預期產出〉相符，收單確認多一行「產出文件：…」（見[塔台收單核對](#deliverables-tower)）。
+
 收單之後還有兩個附帶動作，都是 BAT 環境下才會做：`worker_auto_close: done` 時回收已完成的 Worker 分頁；要對同一張工單重派 Worker 之前，先回收舊分頁，避免同一張單同時開著兩個 Worker。這兩個動作的失敗都不影響收單結果。分頁回收的細節見 [派工：auto-session 與 BAT](./dispatch#recycle)。
 
 ::: tip 命令範例
 本頁的正則、表格與命令都是摘要，完整參數以 reference 為準。
 :::
 
+## 工單的產出文件：`deliverables`（6.10.0 起） {#deliverables}
+
+工單產出、要給人閱讀或對外交付的文件（報告、規格、試算表……），以前只寫在各工單的回報區，要找某份文件得一張張翻。6.10.0 起，這類文件由 Worker 在收尾時寫進工單 frontmatter 的選填鍵 `deliverables`；BAT `0.8.3-pre.2` 以上把各工單的產出文件集中列出（見[待辦分頁 › 產出文件](./bat-todo#deliverables)）。資料放在工單裡，跟著工單歸檔保存，不佔塔台狀態檔的大小預算。
+
+**沒有寫這個鍵的工單零變化**：所有舊工單、〈預期產出〉沒有標記的新工單，Worker 照舊不寫，收單、歸檔照舊。`bat_contract`、`summary_version`、`inbox_features` 的值、狀態檔格式、設定鍵、命令都不變。規則的唯一權威是 `control-tower/references/work-order-template.md` § `deliverables`，本節只是摘要。
+
+### 長什麼樣子 {#deliverables-shape}
+
+範例值：
+
+```yaml
+deliverables:
+  - path: "docs/wbs/WBS-盤點-2026-12-10.xlsx"
+    summary: "整體進度與驗證結果"
+    categories:
+      - "WBS 盤點"
+    series: "wbs-inventory"
+    version: "12-10"
+  - path: "_ct-workorders/research/<工單 ID>-example-report.md"
+    summary: "研究報告：方案比較與建議"
+```
+
+| 鍵 | 必填 | 重點 |
+|---|---|---|
+| `path` | 是 | repo 根目錄起算的相對路徑、`/` 分隔，≤ 500 字；不以 `/` 開頭，不含磁碟代號與反斜線；以 `/` 切開的路徑段不得是 `..`、第一段不得以 `~` 開頭（`a..b.md` 這類檔名可以）；不得在 `_ct-workorders/` 之下，但 `_ct-workorders/research/` 之下的研究報告可以 |
+| `summary` | 否 | 一句話，≤ 300 字 |
+| `categories` | 否 | 分類字串清單，每項 ≤ 60 字 |
+| `series` | 否 | 跨工單、檔名每次會變的系列文件才寫（例：每次盤點產出新檔名的試算表），小寫英數字與 `-`；同一路徑原地覆寫的文件不寫；**同一路徑在不同工單要一致**（都寫同一個，或都不寫） |
+| `version` | 否 | 顯示用的版次，≤ 40 字 |
+
+每張工單最多 20 筆；沒有項目時不寫這個鍵（不寫 `[]`）。CT 一律寫 mapping，讀者另外接受純字串簡寫（等同只有 `path`）。工單項目沒有 `ref`、`created_at`：來源就是這張工單，時間用工單的 `completed_at`。不收單數的 `category`。
+
+### 塔台在〈預期產出〉標「（給人看）」 {#deliverables-mark}
+
+塔台開單時，在〈預期產出〉把要給人看的文件那一行末尾加「（給人看）」，需要時在同一個括號裡寫 `series`、分類、版次：
+
+```markdown
+### 預期產出
+- docs/wbs/WBS-盤點-<日期>.xlsx（給人看；series: wbs-inventory；分類：WBS 盤點）
+- _ct-workorders/research/<工單 ID>-example-report.md（給人看）
+- src/report/export.py
+```
+
+第三行是程式檔，沒有標記，Worker 不會列進 `deliverables`。`series` 由塔台決定，同一系列每次用同一個鍵；同一路徑的文件在前後工單也照同一個寫法（都給同一個 `series`，或都不給）。不一致時 BAT 會把同一份文件分成兩張卡。
+
+### Worker 什麼時候寫 {#deliverables-worker}
+
+`/ct-exec` 收尾時，寫完回報區之後、和 `session_ids` 同一步寫：
+
+1. 只列〈預期產出〉有標記、而且收尾時檔案存在的文件；標了卻沒產出的不列，回報區說明。
+2. `series`、分類、版次照抄；〈預期產出〉沒給的不要自己加。
+3. 每筆寫一句 `summary`。
+4. 程式碼與工單、狀態檔這類追蹤檔不寫；`PARTIAL`、`BLOCKED`、`FAILED` 也列已產出的文件；沒有標記就不寫這個鍵。
+5. 寫完跑 `check-frontmatter.py`，通過才 commit。
+
+用 `/ct-done` 補救收尾時，回報區有給人看的文件、frontmatter 卻漏寫的會補上。Codex、Antigravity CLI 的 Worker 用同一份規則。
+
+### 塔台收單核對 {#deliverables-tower}
+
+收單時多核對一項：`deliverables` 的路徑都在嗎？跟〈預期產出〉標的一致嗎（沒漏、沒多、`series` 和分類有照抄）？收單確認多一行「產出文件：…」。不符就在收單確認指出，照平常的收單規則處理：要 Worker 補寫就 Renew，或塔台當場補正並記一行。
+
+歸檔時 `git mv` 不改內容，`deliverables` 原樣保留。
+
+### 和 `affects_files` 有什麼不同 {#deliverables-vs}
+
+| | `affects_files` | `deliverables` |
+|---|---|---|
+| 誰寫、何時寫 | 塔台，派工前 | Worker，收尾時 |
+| 列什麼 | Worker 會寫入的所有檔（可用萬用字元） | 給人看的文件，一律具體路徑 |
+| 給誰用 | 平行派工前的[重疊檢查](#overlap) | 你，以及 BAT 的產出文件視圖 |
+
+回報區〈產出摘要〉仍是實際動過的所有檔，照舊寫。方法論的 `delivery` 層（開 PR、release、deploy）與這個欄位無關，只是名字相近。
+
+### BAT 怎麼顯示 {#deliverables-bat}
+
+要在 BAT 看到產出文件，需要 BAT `0.8.3-pre.2` 以上（預覽版）。BAT 有兩個畫面：待辦分頁的「📦 產出文件」精簡區，與指揮塔的「📦 產出」頁籤（見[待辦分頁 › 產出文件](./bat-todo#deliverables)）。
+
+- BAT 看到工單有 `deliverables` 就讀，不看 `inbox_features`。
+- 有 `series` 的文件串成同一份的多個版本，只顯示最新的；沒有 `series` 的依路徑串。有 `categories` 就依分類分組。
+- 工單歸檔後仍讀得到，勾「含歸檔」就查得到舊的產出文件。
+- 讀到不合規則的值時 BAT 比較寬鬆：`summary`、`version`、分類超長會截斷（末字 `…`）；`path` 超長整筆略過、計入略過數；`series` 格式不符只丟掉 `series`，項目照舊；`series` 比對不分大小寫。CT 這邊照樣只寫合規的值，自檢會擋。
+- 舊 BAT 不認得這個鍵、直接忽略，工單卡片與其他功能照舊，不必和 CT 同時升級；新 BAT 讀舊工單不顯示產出文件、也不會出錯。
+
+### 自檢新代碼 {#deliverables-check}
+
+`check-frontmatter.py` 看到任何檔的 frontmatter 有 `deliverables` 就檢查，有沒有 PyYAML 都一樣；訊息只寫行號與規則，不印值。`*sync` 的 frontmatter 自檢也會列出（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
+
+| 代碼 | 等級 | 什麼時候出現 |
+|---|---|---|
+| `deliverables` | 錯誤（exit 1） | 不是 YAML block list、超過 20 筆、單筆形狀不對、缺 `path`、`path` 違反規則、欄位超長、`series` 格式不符、型別不對、不認得的鍵（含單數的 `category`） |
+| `deliverables-empty-list` | 提示（不影響 exit code） | 寫成 `deliverables: []` 或空值；規則是沒有項目時不寫這個鍵 |
+
+給讀取端對照的範例工單在版本目錄的 `skills/control-tower/scripts/tests/fixtures/frontmatter/good/`（`workorder-deliverables.md` 是 mapping 兩筆；`workorder-deliverables-shorthand.md` 是同兩份文件的簡寫：研究報告寫成純字串，試算表只寫 `path` 與同一個 `series`）；zip 不含 `scripts/tests/`。
+
+### 第二期才做的 {#deliverables-later}
+
+| 項目 | 為什麼延後 |
+|---|---|
+| 塔台狀態檔的產出文件清單（塔台自己產出、沒有工單承接的文件）與 `inbox_features` 的值 `deliverables` | 要先定好上限、誰寫、什麼時候清；狀態檔是熱檔，不能放一份只增不減的清單。`deliverables` 這個值先保留給它 |
+| 待執行、提醒項目上的文件連結欄位 | 摘要文字裡的路徑 BAT 已經能點；要「連到某系列的最新版」得先有 `series` 用起來 |
+| 設定檔的分類清單 | 會是 CT 第一個清單型設定鍵；現在由塔台在〈預期產出〉給分類用字就夠 |
+
+### 從 6.9.0 升級會有什麼不同 {#deliverables-upgrade}
+
+- 只換 skill 檔，不需要遷移、不需要改設定；`control-tower`、`ct-exec`、`ct-done` 三個要一起換（收尾寫 `deliverables` 的規則在 Worker 端，自檢用的 `check-frontmatter.py` 在 `control-tower`）。
+- 沒有在〈預期產出〉標「（給人看）」的專案零變化。
+- 新規則從換版後新開的 session 起生效（見[安裝 › 從 6.9.0 升級到 6.10.0](/install#upgrade-6100)）。
+
+### 常見誤解 {#deliverables-faq}
+
+- **「每張工單都要寫 `deliverables`」**：不用。〈預期產出〉沒有標「（給人看）」的工單完全不寫，大部分工單都是這樣。
+- **「`deliverables` 就是 `affects_files` 的另一個名字」**：不是。`affects_files` 是塔台派工前寫的寫入範圍，`deliverables` 是 Worker 收尾寫的給人看的文件。
+- **「Worker 可以替文件補上 `series` 或分類，比較好分組」**：不行。〈預期產出〉沒給的不要自己加；`series` 由塔台決定，同一路徑前後要一致。
+- **「BAT 會截斷，所以 CT 寫長一點沒關係」**：不對。長度上限對 CT 是硬性規則，自檢會擋；截斷只是 BAT 讀到不合規的值時的寬鬆處理。
+
+### 已經驗過的 {#deliverables-verified}
+
+與 CT `CHANGELOG.md` `[6.10.0]` 的〈實機驗證〉同義：以預覽版 6.10.0-pre.1 在暫存測試專案自動跑（非互動模式：`claude -p`、`codex exec`、`agy -p`；共 8 次），再用 BAT 原始碼的測試讀這些實際寫出的工單。
+
+- **Claude Code、Antigravity CLI Worker**：〈預期產出〉標了兩份給人看的文件（一份 `docs/` 下的手冊、一份 `_ct-workorders/research/` 下的研究報告）、另有一份不標的程式檔：兩筆都寫成 mapping，`series`、分類、版次照抄，每筆有 `summary`，程式檔沒列；與 `session_ids` 在同一個收尾 commit；自檢通過。
+- **邊界情況（Claude Code Worker）**：標了兩份但一份沒產出 → 只列存在的那份，回報說明另一份沒產出；沒有標記 → 不寫這個鍵；`PARTIAL` 收尾 → 列已產出的文件。
+- **`ct-done` 補救**：回報區已寫、frontmatter 沒收尾的工單，補上 `deliverables`（照抄分類與版次）、`session_ids`、完成時間；自檢通過；只 commit 工單。
+- **Claude Code 塔台收單核對**：收單確認列出產出文件（含分類、系列、版次）；故意寫錯路徑的工單被指出，塔台當場補正並記一行。
+- **Codex Worker**：同提示詞跑 2 次，1 次完全正確（沙箱擋下 `.git` 時把工單改成 `BLOCKED` 並寫明原因）；另 1 次有偏差，見[已知未驗](#deliverables-unverified) 1。
+- **自檢**：錯誤樣本全部擋下、正確樣本全部通過，有沒有 PyYAML 各一次。
+- **BAT 讀取端**（以 BAT 原始碼的測試，非安裝版）：讀 Worker 實際寫出的工單與範例工單——系列文件收成一張、同一路徑收成一張、研究報告有顯示、勾「含歸檔」仍查得到、開檔後變已閱、檔案更新後重新提示、舊版抽屜打得開；讀到超長與格式不符的欄位時，行為即上方〈BAT 怎麼顯示〉所寫。**舊版 BAT 讀本版工單**：解析不報錯、工單卡片無異狀、不顯示產出文件；**新版 BAT 讀舊工單**：不顯示產出文件、沒有錯誤。
+
+正式版另依這次驗收修正五處：BAT 讀到超長或格式不符欄位的行為改成實際行為（截斷，不是丟掉）；`series` 同一路徑要一致（範例工單同步）；`..`／`~` 只擋路徑段（放寬，`a..b.md` 這類檔名現在可以）；`ct-exec` 英文摘要補「沒給的 `series`／分類／版次不自己加、每筆寫一句 `summary`」；`ct-exec` Commit rules 補「commit 沒成功前不寫成已提交」。用 pre.1 寫好的工單不必改。
+
+### 已知未驗 {#deliverables-unverified}
+
+與 CT `CHANGELOG.md` `[6.10.0]` 的 Known unverified 同義：
+
+1. Codex Worker 寫入：同提示詞 2 次中 1 次偏差——替沒有指定 `series` 的文件自己加了 `series`、兩筆都沒寫 `summary`（自檢抓不到，因為格式合法）；commit 被沙箱擋下後，工單仍寫 `DONE` 與「已提交」，回覆卻說部分完成。本版已在 `ct-exec` 英文摘要補「沒給的不要自己加、每筆寫一句 `summary`」、在 Commit rules 補「commit 沒成功前不寫成已提交」；補過之後 Codex 沒有再實機跑。
+2. BAT 安裝版的實機畫面：檔案監看觸發重新檢查、以系統程式開啟（含確認對話框）、檔案預覽上方的舊版提示、分頁與折疊狀態跨重開保存、遠端視窗不顯示外部開啟等，目前只在 BAT 原始碼的測試裡驗過，還沒在安裝版 BAT `0.8.3-pre.2` 上實機確認。
+3. 塔台收單核對：只有 Claude Code 塔台實機跑過，Codex、Antigravity CLI 塔台還沒有。
+
+6.10.0-pre.1 的三項：1（BAT 讀取端）以原始碼測試已驗證，安裝版的實機畫面是上方 2；2（Worker 實寫）Claude Code、Antigravity CLI 已驗證，Codex 是上方 1；3（塔台收單核對）Claude Code 已驗證，其餘是上方 3。6.9.0 的 8 項本版沒有改（見[塔台收尾清單 › 塔台檔的 commit › 已知未驗](./tower-wrapup#auto-commit-unverified)與[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）。
+
 ## 延伸閱讀 {#further-reading}
 
 - `control-tower/references/work-order-system.md` § 工單編號規則（含「工單 ID 格式（權威定義）」）、§ 工單粒度原則、§ Story → Dev 之間的品質檢查點、§ 派發前 overlap check（v4.4.0+）、§ 回報處理流程、§ PARTIAL 當下收尾（含 resolved `PARTIAL` 補正）、§ sprint-status.yaml 同步
 - `control-tower/references/work-order-template.md` § 填寫 `intervention_type` 指引、§ 填寫 `affects_files` 指引、§ 填寫 `memory_overrides` 指引、§ Sprint 2 transition — YAML frontmatter SoT (v5.0.0+)
 - `control-tower/references/doctrine.md` § `intervention_type` / `affects_files` / `spec_level_check` 的設計依據
-- 本站：[一張工單的一生](/lifecycle)、[檔案即真相來源](/deep/principles/files-as-truth)
+- `control-tower/references/work-order-template.md` § `deliverables`（6.10.0 起，產出文件的唯一權威）；`control-tower/references/work-order-system.md` § 回報處理流程（第 1.5 步）；`control-tower/references/archive-system.md` § git mv 策略；`ct-exec/SKILL.md` § Phase 4（第 4 步）、§ Frontmatter Rules；`ct-done/SKILL.md`
+- `control-tower-guide/references/preview-workorder-deliverables.md`、`control-tower-guide/references/bat-integration.md` § 工單的產出文件（v6.10.0）；CT `CHANGELOG.md` `[6.10.0]`；CT 安裝與使用指南 § 2.82
+- 本站：[一張工單的一生](/lifecycle)、[檔案即真相來源](/deep/principles/files-as-truth)、[待辦分頁 › 產出文件](./bat-todo#deliverables)
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

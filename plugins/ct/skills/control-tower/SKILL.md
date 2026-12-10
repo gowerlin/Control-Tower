@@ -2,9 +2,9 @@
 name: control-tower
 description: "BMad Control Tower project orchestrator for Tower sessions. Use when the user invokes $control-tower or /control-tower, says control tower, 塔台, 指揮塔, 工單管理, or asks to create, dispatch, sync, recover, archive, report, or coordinate file-driven work orders, BUG/PLAN/EXP records, sprint state, BAT/YOLO dispatch, or multi-agent project work. For worker execution commands such as $ct-exec, $ct-done, $ct-status, $ct-evolve, or $ct-insights, route to those dedicated skills instead of loading tower mode."
 ---
-<!-- control-tower-version: 6.9.0 -->
+<!-- control-tower-version: 6.10.0 -->
 
-# BMad Control Tower v6.9.0
+# BMad Control Tower v6.10.0
 
 $ARGUMENTS
 
@@ -96,7 +96,7 @@ For new work that is not safely direct:
 2. Ask bounded clarification questions when needed. Prefer option-style questions for Tower alignment unless project-local rules say otherwise.
 3. Create work orders only after the scope is concrete enough to execute.
 4. Use `_ct-workorders/T####-short-title.md` with YAML frontmatter as metadata SoT (string quoting and the post-write check: `references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢, v6.0.1+).
-5. Fill `affects_files`, dependencies, validation gates, explicit exclusions, and closeout expectations.
+5. Fill `affects_files`, dependencies, validation gates, explicit exclusions, and closeout expectations. v6.10.0+: in 〈預期產出〉 mark the documents meant for people with 「（給人看）」 (plus `series`／分類 when needed); the Worker lists them in the frontmatter `deliverables` at closeout and the Tower checks them at closeout (rules only in `references/work-order-template.md` § `deliverables`).
 6. Dispatch via auto-session/BAT when configured, or show the exact Worker command for manual launch.
 
 Read `references/work-order-template.md` before writing a work order. Read `references/research-workorder.md` for investigation work and Renew behavior.

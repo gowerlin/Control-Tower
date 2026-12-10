@@ -79,10 +79,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.9.0"
+ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.9.0）"
+session: "2026-10-25 17:48 塔台 session（CT v6.10.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -238,8 +238,8 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.9.0"`）；BAT 只顯示、不比較 |
-| `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.10.0"`）；BAT 只顯示、不比較 |
+| `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定。值 `deliverables` 保留給日後狀態檔版的產出文件清單，現在不寫；v6.10.0+ 工單的 `deliverables` 不受本旗標控制（[work-order-template.md](work-order-template.md) § `deliverables`） |
 | `id_prefix` | 字串，選填（v6.8.0+），`^[A-Z]{2,4}$` | 專案前綴：待決、待執行編號給人看時寫成 `<id_prefix>-<id>`。**`_tower-state.md` frontmatter 頂層**的字串鍵，與 `inbox_features` 同層，**不在 `next_ids` 底下**。值取自設定 `project-prefix`；沒設或空字串時**不寫這個鍵**。讀者只在 `inbox_features` 有 `prefix` 時讀它。寫法、讀者規則與範例見下方〈專案前綴〉 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉）；v6.8.0+ 設了前綴也照舊短形 |
 | `awaiting_user` | 陣列，≤ 20 筆 | 待你決定；沒有項目時不寫這個鍵 |
@@ -313,7 +313,7 @@ menu_open:
 
    ```yaml
    bat_contract: 2
-   ct_version: "6.9.0"
+   ct_version: "6.10.0"
    inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
    id_prefix: "XX"
    updated_at: "2026-12-08T14:30:00+0800"
@@ -625,7 +625,7 @@ v6.8.0 起另檢查 `id_prefix`（上方〈專案前綴〉）：頂層 `id_prefi
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.9.0"
+ct_version: "6.10.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -804,7 +804,7 @@ reminders:
 | `_decision-log.md` | 索引表表頭 `ID`；每列 `\|` 開頭與結尾；儲存格內沒有 `\|`；索引表涵蓋熱檔每一筆決策；詳細紀錄標題 `### D### YYYY-MM-DD — 標題`；熱檔沒有其他含 `ID` 欄的表格 | [decision-log-system.md](decision-log-system.md) § 格式規則 |
 | `_bug-tracker.md` | 狀態只看 `##` 區段標題；`ID` 以 `BUG-` 開頭；嚴重度格子含英文等級；時間欄 `報修時間`／`關閉時間`；`相關工單` 欄 | [bug-plan-system.md](bug-plan-system.md) § 索引格式 |
 | `_backlog.md` | `ID` 以 `PLAN-` 開頭；優先級格子含英文等級；Active 列的 `狀態` 欄蓋過區段；`## Dropped` 表頭 `ID`；只放 BUG 列的區段 BAT 會略過 | [bug-plan-system.md](bug-plan-system.md) § 索引格式 |
-| `T*.md`、`BUG-*.md`、`PLAN-*.md` | frontmatter `schema_version: 1`（整數）、`schema_kind`、`status`；沒有 frontmatter 才讀本文元資料。v6.1.0+ 工單的 `waiting_user: "U-n"`（契約 v2，BAT 顯示 ⏸；v6.8.0+ 設了前綴也照舊短形） | [work-order-template.md](work-order-template.md) § PLAN-034 Sprint 2 transition、[bug-plan-system.md](bug-plan-system.md) § PLAN-034 Sprint 2 transition |
+| `T*.md`、`BUG-*.md`、`PLAN-*.md` | frontmatter `schema_version: 1`（整數）、`schema_kind`、`status`；沒有 frontmatter 才讀本文元資料。v6.1.0+ 工單的 `waiting_user: "U-n"`（契約 v2，BAT 顯示 ⏸；v6.8.0+ 設了前綴也照舊短形）。v6.10.0+ 工單的 `deliverables`（產出文件清單，BAT 產出文件視圖讀它；不受 `inbox_features` 控制，`bat_contract` 不變）：BAT 依賴的欄位，改形狀前先通知 BAT；格式只在 [work-order-template.md](work-order-template.md) § `deliverables` | [work-order-template.md](work-order-template.md) § PLAN-034 Sprint 2 transition、[bug-plan-system.md](bug-plan-system.md) § PLAN-034 Sprint 2 transition |
 | `tower-config.md` § 可用選項 | 表格標題 `### 可用選項` 與欄序 `選項 \| 有效值 \| 預設 \| 說明`（BAT 總覽的預設層讀它）。**可以新增列，不得改標題或欄序** | [tower-config.md](tower-config.md) § 可用選項 |
 
 `_ct-workorders/_insights/`（v6.0.0-beta.10+，例：`_insights/session-stats/<YYYY-MM>.json` 統計快照）**不在** BAT 塔台面板讀取範圍，也不受上方大小預算約束；
@@ -941,6 +941,9 @@ todo:
    BAT（js-yaml）則整份讀不到。引號字串或 `[ ]` `{ }` 之後任何更深的行都算；沒加引號的值之後，更深的行只能是多行純量的續行，不能是「鍵: 值」。
    同時另擋**可疑的鍵名**（`plain-key-suspicious`）：沒加引號的鍵名含連續空白或「 - 」，多半就是前面黏了別的字（YAML 合法，但讀者讀到的鍵名是錯的）。
    這兩項有沒有 PyYAML 都會擋，訊息只寫行號，不印鍵名。腳本的小型解析器看不懂的縮排也不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）。
+   6.10.0 起任何檔的 frontmatter 有 `deliverables` 就檢查（比照 `waiting-user`，不限狀態檔）：形狀、筆數上限、`path` 規則、長度、`series` 格式、型別
+   不符 → `deliverables`（錯誤）；寫成 `deliverables: []` 或空值 → `deliverables-empty-list`（只提示，不影響 exit code；與狀態檔的 `v2-empty-list` 分開）。
+   規則只在 [work-order-template.md](work-order-template.md) § `deliverables`；有沒有 PyYAML 都檢查，訊息只寫行號，不印值。
 2. **腳本不在**（例：Worker 端只裝了 `ct-exec`、找不到 `control-tower`）→ 用環境裡現成的 YAML 解析器（PyYAML、node `yaml`／`js-yaml`），
    只印問題描述與行號。PyYAML 的例子：先用 Write 工具把下面的程式寫到 scratchpad 檔（例 `check_fm.py`；v6.0.2+ 不用 heredoc，
    規則見 `ct-exec/SKILL.md` § Long Content Via Files），再執行 `python -X utf8 -B <scratchpad>/check_fm.py <檔>`

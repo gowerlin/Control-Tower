@@ -800,6 +800,12 @@ Claude Code 與 Antigravity CLI 塔台都適用（BAT 對 agy 用 OSC 的 workin
 
 使用者端怎麼裝、怎麼設定，指向 CT 安裝指南 § 4.1〈Antigravity CLI（agy）端〉與 § 2.74；怎麼問，指向 `ct-help`。
 
+### 工單的產出文件（v6.10.0）
+
+BAT 的「產出文件」視圖讀工單 frontmatter 的選填鍵 `deliverables`（給人看的文件清單：塔台在〈預期產出〉標「（給人看）」，Worker 收尾寫入）；
+不看 `inbox_features`、`bat_contract` 不變，需要 BAT `0.8.3-pre.2` 以上（預覽版），舊 BAT 直接忽略。BAT 讀到超長的欄位會截斷、`path` 超長整筆略過。
+為什麼、怎麼寫、BAT 怎麼讀，見 `preview-workorder-deliverables.md`（6.10.0-pre.1 預覽起，檔名沿用）。
+
 ---
 
 ## 版本對照表
@@ -889,6 +895,8 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.8.1（正式版 PATCH，取代 6.8.0） | BAT 介面、派工命令與契約 v2 欄位同 v6.8.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。只改措辭：設了前綴時，工具呼叫之間的進度文字、收尾或總結句、決策日誌記回答的那一筆也寫長形；Antigravity CLI 塔台的 `ask_question` 長形已由 BAT 自動化實測（`preview-pending-ids-prefix.md`） | 無新門檻（同 v6.8.0；待辦分頁顯示長形：BAT ≥ 0.8.2-pre.9） | 同 v6.8.0 |
 | v6.9.0-pre.1（預覽，未發布；與穩定版 6.8.1 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.8.1；`bat_contract` 仍是 2、`inbox_features` 的值不變。`auto_commit` 也管塔台檔：`on` 時塔台每次回覆結束前 commit 這次寫的塔台檔，開原生選單的回覆在加 `menu_open` 之前 commit（`menu_open` 的寫法與 BAT 讀法不變；`preview-auto-commit-tower-files.md`） | 無新門檻（同 v6.8.1） | 同 v6.8.1 |
 | v6.9.0（正式版 MINOR，取代 6.8.1；6.9.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.8.1；`bat_contract` 仍是 2、`inbox_features` 的值不變。`auto_commit` 也管塔台檔：`on` 時塔台每次回覆結束前 commit 這次寫的塔台檔（與產品小變動分開兩個 commit、產品先），開原生選單的回覆在加 `menu_open` 之前 commit（`menu_open` 的寫法與 BAT 讀法不變）；三種塔台已自動驗收（`preview-auto-commit-tower-files.md`） | 無新門檻（同 v6.8.1） | 同 v6.8.1 |
+| v6.10.0-pre.1（預覽，未發布；與穩定版 6.9.0 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.9.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。工單 frontmatter 新增選填鍵 `deliverables`（產出文件清單，Worker 收尾寫入，不受 `inbox_features` 控制），供 BAT 的產出文件視圖讀取（`preview-workorder-deliverables.md`） | 產出文件視圖要支援這個欄位的 BAT（尚未發布）；其他同 v6.9.0 | 舊 BAT 忽略這個鍵，工單卡片照舊；其他同 v6.9.0 |
+| v6.10.0（正式版 MINOR，取代 6.9.0；6.10.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.9.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。工單 frontmatter 新增選填鍵 `deliverables`（產出文件清單，Worker 收尾寫入，不受 `inbox_features` 控制），供 BAT 的產出文件視圖讀取；BAT 讀到超長的 `summary`／`version`／分類會截斷、`path` 超長整筆略過、`series` 格式不符只丟 `series`；已與 BAT 讀取端（原始碼測試）聯合驗收（`preview-workorder-deliverables.md`） | 產出文件視圖：BAT ≥ 0.8.3-pre.2（預覽版）；其他同 v6.9.0 | 舊 BAT 忽略這個鍵，工單卡片照舊；其他同 v6.9.0 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

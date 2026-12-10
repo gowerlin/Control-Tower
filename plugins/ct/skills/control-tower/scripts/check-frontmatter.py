@@ -2,7 +2,7 @@
 """check-frontmatter.py — CT 寫的 YAML frontmatter 寫入後自檢（T0549；v6.0.1 起隨 control-tower 發行；v6.1.0 起另檢查契約 v2 欄位，T0557；
 v6.2.0 起另檢查 awaiting_user[].recommended 與 inbox_features，T0566；v6.3.0 起另檢查 awaiting_user[].multi 與多個代號的 recommended，T0573；
 v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.5.2 起另檢查縮排比已有值的鍵深與可疑的鍵名，T0610；
-v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T0648）。
+v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T0648；v6.10.0 起另檢查工單的 deliverables，T0661）。
 
 規則的權威是 control-tower/references/memory-protocol.md § YAML frontmatter 字串寫法與寫入後自檢。
 本腳本只做其中「可機器檢查」的部分，規則有變以權威檔為準，再改這裡。
@@ -46,7 +46,7 @@ v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T064
   not-mapping           （有 PyYAML 時）frontmatter 頂層不是 mapping
 
 契約 v2 欄位（v6.1.0 起；權威 memory-protocol.md § 契約 v2 欄位）。上面的語法檢查都通過後才做；
-只對 schema_kind: tower-state 的檔檢查 v2 欄位（沒有這些欄位的 6.0.x 狀態檔照舊通過），waiting-user 對任何檔都檢查：
+只對 schema_kind: tower-state 的檔檢查 v2 欄位（沒有這些欄位的 6.0.x 狀態檔照舊通過），waiting-user 與 deliverables 對任何檔都檢查：
   v2-type               bat_contract 不是整數（加了引號也算）；清單或清單項目的形狀不對（例：awaiting_user 不是清單）
   v2-missing            清單項目缺少必填鍵（awaiting_user：id、summary；user_actions：id、title；reminders：id、title、due_at）
   v2-id                 id 格式不符（awaiting_user ^U-\\d+$、user_actions ^A-\\d+$、reminders ^[a-z0-9-]{1,40}$）
@@ -66,6 +66,11 @@ v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T064
   v2-id-prefix-misplaced（v6.8.0 起）id_prefix 寫在 next_ids 底下；要寫在 frontmatter 頂層（與 inbox_features 同層），
                         讀者只讀頂層
   waiting-user          工單 frontmatter 的 waiting_user 不是 "U-n"
+  deliverables          （v6.10.0 起；任何檔都檢查，權威 work-order-template.md § deliverables）不是 YAML block list、超過 20 筆、
+                        項目不是 mapping 或非空字串、缺 path、path 不是 repo 相對路徑（以 / 開頭、磁碟代號、第一段以 ~ 開頭、
+                        路徑段是 ..、反斜線、空字串、超過 500 字；只擋路徑段，a..b.md 可以）或在 _ct-workorders/ 之下（_ct-workorders/research/ 之下除外）、summary 超過 300 字、
+                        categories 不是字串（清單）或某項超過 60 字、series 不符合 ^[a-z0-9][a-z0-9-]{0,79}$、version 超過 40 字、
+                        不認得的鍵（含 category 別名）。訊息只寫行號與規則，不印值
   v2-count（警告）      awaiting_user 超過 20 筆、user_actions 超過 20 筆或 reminders 超過 10 筆；只警告，不影響 exit code
   v2-multi-ignored（警告）（v6.3.0 起）options 少於 2 項（含空清單、沒有 options）卻寫了 multi: true；讀者會忽略它，
                         所以只警告，不影響 exit code
@@ -75,6 +80,8 @@ v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T064
                         所以只警告，不影響 exit code
   v2-empty-list（警告） （v6.8.0 起）awaiting_user、user_actions 或 reminders 寫成空清單 []；規則是沒有項目時不寫這個鍵。
                         讀者把 [] 當成沒有項目，所以只警告，不影響 exit code
+  deliverables-empty-list（警告）（v6.10.0 起）deliverables 寫成空清單 [] 或空值；規則是沒有項目時不寫這個鍵。
+                        讀者當成沒有項目，所以只警告，不影響 exit code（與狀態檔的 v2-empty-list 是不同代碼）
   v2-skipped（警告）    本腳本的小型解析器看不懂這份 frontmatter，契約 v2 欄位（或 6.4.0 起的重複鍵）沒有檢查（語法檢查照常）；
                         6.5.2 起看不懂的縮排也發這個警告並寫出行號（6.5.1 以前靜默跳過）
 
@@ -473,6 +480,14 @@ IDEO_COMMA = chr(0x3001)  # 「、」；v6.3.0+ 多個推薦代號的分隔
 MENU_IDS_MAX = 4  # v6.4.0+：menu_open.ids 1～4 筆（原生選單一次最多 4 題）
 MENU_TZ_RE = re.compile(r'[+-][0-9]{2}:[0-9]{2}$')  # v6.4.0+：menu_open.opened_at 的時區要帶冒號（+08:00）
 ID_PREFIX_RE = re.compile(r'^[A-Z]{2,4}$')  # v6.8.0+：頂層 id_prefix（與工單前綴同一條規則）
+# v6.10.0+：工單 deliverables（權威 work-order-template.md § deliverables）
+DELIV_MAX = 20
+DELIV_KEYS = ('path', 'summary', 'categories', 'series', 'version')
+DELIV_LEN = {'path': 500, 'summary': 300, 'version': 40, 'category': 60}  # category = categories 的每一項
+SERIES_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,79}$')
+DRIVE_RE = re.compile(r'^[A-Za-z]:')
+CT_DIR = '_ct-workorders'
+CT_RESEARCH_DIR = '_ct-workorders/research'
 V2_DATE_RE = re.compile(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})'
                         r'(?:[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,][0-9]+)?)?'
                         r'(?:[Zz]|[+-]([0-9]{2})(?::?([0-9]{2}))?)?)?$')
@@ -811,6 +826,10 @@ def check_contract_v2(fm_lines, base, rep):
         if v is None or not V2_ID_RE['awaiting_user'][0].match(v):
             rep.add(*at(kl, kc), 'waiting-user', 'waiting_user 要寫成 "U-<數字>"')
 
+    # 工單（或任何檔）的 deliverables（v6.10.0+）
+    if 'deliverables' in top:
+        check_deliverables(top['deliverables'], at, rep)
+
     kind = top.get('schema_kind')
     if kind is None or _str_value(kind[0]) != 'tower-state':
         return
@@ -960,6 +979,103 @@ def check_contract_v2(fm_lines, base, rep):
 
     if 'menu_open' in top:  # v6.4.0+
         check_menu_open(top, at, rep)
+
+
+def _deliverable_path_problem(p):
+    """v6.10.0+：deliverables[].path 違反哪一條規則（回傳說明；沒問題回傳 None）。不回傳路徑本身。"""
+    if p == '':
+        return 'path 是空字串'
+    if len(p) > DELIV_LEN['path']:
+        return 'path 超過 %d 字（目前 %d 字）' % (DELIV_LEN['path'], len(p))
+    if BS in p:
+        return 'path 要用 / 分隔，不得有反斜線'
+    if p.startswith('/'):
+        return 'path 要是 repo 相對路徑，不得以 / 開頭'
+    if DRIVE_RE.match(p):
+        return 'path 不得含磁碟代號（例 D:）'
+    segs = p.split('/')  # 6.10.0 起只擋路徑段：a..b.md 這類檔名可以
+    if segs[0].startswith('~'):
+        return 'path 的第一段不得以 ~ 開頭'
+    if '..' in segs:
+        return 'path 的路徑段不得是 ..'
+    low = p.lower()
+    if (low == CT_DIR or low.startswith(CT_DIR + '/')) and not low.startswith(CT_RESEARCH_DIR + '/'):
+        return 'path 不得在 _ct-workorders/ 之下（_ct-workorders/research/ 之下除外）'
+    return None
+
+
+def check_deliverables(entry, at, rep):
+    """v6.10.0+：工單 frontmatter 的 deliverables（權威 work-order-template.md § deliverables）。
+    錯誤一律 deliverables；空清單或空值只提示 deliverables-empty-list（不併入狀態檔的 v2-empty-list）。訊息不印值。"""
+    node, kl, kc = entry
+    pos = at(kl, kc)
+    if node.kind == 'scalar' and node.value is None and node.style == 'plain':
+        rep.warn(*pos, 'deliverables-empty-list', 'deliverables 是空值；沒有項目時不寫這個鍵（只提示）')
+        return
+    if node.kind != 'seq':
+        rep.add(*pos, 'deliverables', 'deliverables 要是清單（YAML block list，每筆以「- 」開頭）')
+        return
+    if not node.value:
+        rep.warn(*pos, 'deliverables-empty-list', 'deliverables 是空清單；沒有項目時不寫這個鍵（只提示）')
+        return
+    if node.line == kl:  # [ ] 單行寫法：項目和鍵在同一行
+        rep.add(*pos, 'deliverables', 'deliverables 要寫成 YAML block list（每筆一行「- 」），不用 [ ] 單行寫法')
+        return
+    if len(node.value) > DELIV_MAX:
+        rep.add(*pos, 'deliverables', 'deliverables 有 %d 筆，超過上限 %d' % (len(node.value), DELIV_MAX))
+    for item in node.value:
+        ipos = at(item.line, item.col)
+        if item.kind == 'scalar':  # 純字串簡寫 = { path: <字串> }（讀者接受；CT 一律寫 mapping）
+            if not _is_yaml_string(item):
+                rep.add(*ipos, 'deliverables', 'deliverables 的項目要是 mapping（path: …）或非空字串')
+                continue
+            why = _deliverable_path_problem(_str_value(item))
+            if why:
+                rep.add(*ipos, 'deliverables', why)
+            continue
+        if item.kind != 'map':
+            rep.add(*ipos, 'deliverables', 'deliverables 的項目要是 mapping（path: …）或非空字串')
+            continue
+        fields = item.value
+        for key, (_, fl, fc) in fields.items():
+            if key not in DELIV_KEYS:
+                hint = '（分類寫 categories，不收 category）' if key == 'category' else ''
+                rep.add(*at(fl, fc), 'deliverables',
+                        'deliverables 的項目有不認得的鍵；只收 path、summary、categories、series、version' + hint)
+        if 'path' not in fields:
+            rep.add(*ipos, 'deliverables', 'deliverables 的項目缺少 path')
+        else:
+            sub, sl, sc = fields['path']
+            if not _is_yaml_string(sub):
+                rep.add(*at(sl, sc), 'deliverables', 'deliverables 的 path 要是非空字串（加雙引號）')
+            else:
+                why = _deliverable_path_problem(_str_value(sub) or '')
+                if why:
+                    rep.add(*at(sl, sc), 'deliverables', why)
+        for key in ('summary', 'version', 'series'):
+            if key not in fields:
+                continue
+            sub, sl, sc = fields[key]
+            if not _is_yaml_string(sub):
+                rep.add(*at(sl, sc), 'deliverables', 'deliverables 的 %s 要是字串' % key)
+                continue
+            v = _str_value(sub)
+            if key == 'series':
+                if not SERIES_RE.match(v):
+                    rep.add(*at(sl, sc), 'deliverables',
+                            'deliverables 的 series 要符合 ^[a-z0-9][a-z0-9-]{0,79}$（小寫英數字與 -，≤ 80 字）')
+            elif len(v) > DELIV_LEN[key]:
+                rep.add(*at(sl, sc), 'deliverables',
+                        'deliverables 的 %s 超過 %d 字（目前 %d 字）' % (key, DELIV_LEN[key], len(v)))
+        if 'categories' in fields:
+            sub, sl, sc = fields['categories']
+            cats = sub.value if sub.kind == 'seq' else [sub]  # 讀者也接受單一字串
+            for c in cats:
+                if not _is_yaml_string(c):
+                    rep.add(*at(c.line, c.col), 'deliverables', 'deliverables 的 categories 要是字串清單（或單一字串）')
+                elif len(_str_value(c)) > DELIV_LEN['category']:
+                    rep.add(*at(c.line, c.col), 'deliverables', 'deliverables 的 categories 每項不得超過 %d 字（目前 %d 字）'
+                            % (DELIV_LEN['category'], len(_str_value(c))))
 
 
 def _awaiting_ids(top):

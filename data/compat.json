@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.9.0",
+  "ctVersion": "6.10.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -118,14 +118,14 @@
       "feature": "BAT 指揮塔總覽顯示下一個編號與待辦（塔台寫 _tower-state.md 的機器可讀摘要）",
       "ct": "v5.13.0",
       "bat": ">= 0.7.1-pre.7",
-      "note": "這個 BAT 版本是預覽版。更舊的 BAT 不讀摘要，總覽只是少這兩項。舊專案沒有摘要不算錯，塔台下次寫 _tower-state.md 時補上。沒有新的 CT 最低 BAT 版本。",
+      "note": "這個 BAT 版本是預覽版，已含在 0.8.0 以後的正式版。更舊的 BAT 不讀摘要，總覽只是少這兩項。舊專案沒有摘要不算錯，塔台下次寫 _tower-state.md 時補上。沒有新的 CT 最低 BAT 版本。",
       "source": "CHANGELOG.md [5.13.0]；memory-protocol.md § 機器可讀摘要（YAML frontmatter）、§ BAT 塔台面板讀取契約"
     },
     {
       "feature": "BAT 指揮塔面板讀不到檔時顯示「無法讀取」，索引只寫 critical 也算 High（讀取契約對照的 BAT 版本）",
       "ct": "v5.13.1",
       "bat": ">= 0.7.1-pre.9",
-      "note": "這個 BAT 版本是預覽版。CT 寫檔不分 BAT 版本：400 KB 預算保留，索引照舊寫 🔴 High（critical）；更舊的 BAT 超過 512 KiB 仍靜默變空。沒有新的 CT 最低 BAT 版本。",
+      "note": "這個 BAT 版本是預覽版，已含在 0.8.0 以後的正式版。CT 寫檔不分 BAT 版本：400 KB 預算保留，索引照舊寫 🔴 High（critical）；更舊的 BAT 超過 512 KiB 仍靜默變空。沒有新的 CT 最低 BAT 版本。",
       "source": "CHANGELOG.md [5.13.1]；memory-protocol.md § BAT 塔台面板讀取契約"
     },
     {
@@ -144,7 +144,7 @@
       "feature": "Codex 用 plugin 安裝也能接 BAT 派工（BAT 依 Codex 端的安裝方式送 $ct-exec 或 $ct:ct-exec）",
       "ct": "v5.14.2",
       "bat": ">= 0.7.2-pre.1",
-      "note": "這個 BAT 版本是預覽版。只有「Codex 用 plugin 安裝又要接 BAT 派工」需要它；Codex 用 zip 手動安裝、或只用 Claude Code 的，BAT 不必升級。兩種都裝時 BAT 送手動那份，所以從 zip 改用 plugin 照樣要先移除手動安裝。更舊的 BAT 一律送 $ct-exec，接它派工的 Codex 用 zip 手動安裝。CT 派工命令不變；端到端派工尚未實機驗證。",
+      "note": "這個 BAT 版本是預覽版，已含在 0.8.0 以後的正式版。只有「Codex 用 plugin 安裝又要接 BAT 派工」需要它；Codex 用 zip 手動安裝、或只用 Claude Code 的，BAT 不必升級。兩種都裝時 BAT 送手動那份，所以從 zip 改用 plugin 照樣要先移除手動安裝。更舊的 BAT 一律送 $ct-exec，接它派工的 Codex 用 zip 手動安裝。CT 派工命令不變；端到端派工尚未實機驗證。",
       "source": "CHANGELOG.md [5.14.2]；auto-session.md § 依安裝方式的 skill 呼叫字串、§ 依賴的 BAT 基礎設施；version-governance.md § plugin 安裝／升級"
     },
     {
@@ -289,6 +289,13 @@
       "bat": ">= 0.8.2-pre.9",
       "note": "MINOR。BAT 門檻只管待辦分頁與總覽顯示長形：BAT 0.8.2-pre.9 以上顯示 XX-U-48；更舊的 BAT 不認得 id_prefix 與 prefix，照舊顯示短形 U-48、照常能回答，不會壞。BAT 送出的回答新舊版都是短形，塔台照收；塔台的回覆文字一律長形，與 BAT 版本無關（CT 不看 BAT 版號）。沒設 project-prefix 的專案沒有任何變化。其他最低版本都不變：契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5；bat_contract 仍是 2、summary_version 仍是 1。同版另加 check-frontmatter.py 的空清單提示 v2-empty-list（只提示），不需要 BAT。",
       "source": "CHANGELOG.md [6.8.0]；memory-protocol.md § 契約 v2 欄位〈專案前綴〉、〈回答格式與解析〉的〈前綴〉；cross-project-coordination.md § 工單前綴機制；auto-session.md § 依賴的 BAT 基礎設施；tower-config.md § 可用選項（project-prefix）"
+    },
+    {
+      "feature": "工單產出文件 deliverables：Worker 收尾時把〈預期產出〉標「（給人看）」的文件寫進工單 frontmatter，塔台收單核對；BAT 待辦分頁「📦 產出文件」區與指揮塔「📦 產出」頁籤集中列出",
+      "ct": "v6.10.0",
+      "bat": ">= 0.8.3-pre.2",
+      "note": "MINOR。這個 BAT 版本是預覽版。BAT 看到工單有 deliverables 就讀，不看 inbox_features；舊 BAT 不認得這個鍵、直接忽略，工單卡片與其他功能照舊，不必和 CT 同時升級。沒有寫這個鍵的工單（舊工單、〈預期產出〉沒有標記的新工單）在新 BAT 上不顯示產出文件、也不會出錯。BAT 讀到超長或格式不符的值比較寬鬆（summary、version、分類截斷；path 超長整筆略過；series 不符只丟 series），CT 照樣只寫合規的值、自檢會擋。其他最低版本都不變；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
+      "source": "work-order-template.md § deliverables；CHANGELOG.md [6.10.0]；work-order-system.md § 回報處理流程（第 1.5 步）；Guide bat-integration.md § 版本對照表"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

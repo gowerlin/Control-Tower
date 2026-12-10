@@ -90,6 +90,8 @@ status: IN_PROGRESS
 > 欄位的完整寫法與值域以 CT 的 `work-order-template.md` 為準；本節只講每個欄位為什麼存在。
 > 字串值怎麼加引號（`title` 這類自由文字寫到 Windows 路徑時用單引號或正斜線）與寫完的自檢（v6.0.1），理由見 `three-layer-arch.md` § Tower State（`_tower-state.md`），規則以 CT `memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢 為準。
 >
+> **v6.10.0+**：工單多一個選填欄位 `deliverables`（這張單產出、給人看的文件；塔台在〈預期產出〉標「（給人看）」，Worker 收尾寫入，塔台收單核對）。見 `preview-workorder-deliverables.md`。
+>
 > **v6.1.0+（BAT ↔ CT 契約 v2）**：工單多一個選填欄位 `waiting_user: "U-n"`（這張在等你決定哪一題；只有塔台寫和清），`depends_on` 指到它的工單先不派。見 `preview-bat-contract-v2.md` § 生命週期：什麼時候寫、什麼時候清。
 
 ---

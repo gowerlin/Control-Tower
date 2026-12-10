@@ -2,7 +2,7 @@
 name: ct-done
 description: "Control Tower Worker recovery-close skill for remedially closing a work order after interruption, missed closeout, manual status correction, or Tower recovery. Use when the user invokes $ct-done or /ct-done with a T#### work order and optionally a final status such as DONE, FIXED, PARTIAL, BLOCKED, or FAILED."
 ---
-<!-- ct-done-version: 6.9.0 -->
+<!-- ct-done-version: 6.10.0 -->
 
 # ct-done
 
@@ -27,6 +27,10 @@ Act as a Worker doing closeout repair. Do not implement new product work unless 
    single authoritative definition; do not restate it here. Then fill missing report fields, before any metadata change, with the
    Edit or Write tool, never by appending with a heredoc or `cat >>` (v6.0.2+, `../ct-exec/SKILL.md` § Long Content Via Files).
 7. Update metadata only after the report is complete, including the frontmatter `session_ids` (v6.0.0-beta.10+, § Session id below).
+   v6.10.0+: when 〈預期產出〉 marks files 「（給人看）」 that exist and the report shows them, but the frontmatter has no `deliverables`
+   (or misses some), add them the way `../ct-exec/SKILL.md` § Phase 4 step 4 does; rules only in
+   `../control-tower/references/work-order-template.md` § `deliverables`. Then run `check-frontmatter.py` (`../ct-exec/SKILL.md`
+   § Frontmatter Rules) before the commit in step 8.
 8. Commit the work order file itself before any notify (v5.7.0+): `git commit --only <work order file> -m "<message with the work order id>"`
    (add it first if untracked; with `CT_HOME` set, commit it in `$CT_HOME` as § Worktree Isolation says). Commit only that file —
    product changes are never committed for the user here; § Commit Check still reports them.

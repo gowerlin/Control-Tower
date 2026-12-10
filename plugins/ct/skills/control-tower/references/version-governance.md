@@ -12,7 +12,7 @@ Skill YAML frontmatter 僅放 runtime 需要的欄位，至少包含 `name` 與 
 版本事實來源改用 body 內第一個註解：
 
 ```markdown
-<!-- control-tower-version: 6.9.0 -->
+<!-- control-tower-version: 6.10.0 -->
 ```
 
 同步點：
@@ -344,6 +344,8 @@ codex plugin list --json         # ct@control-tower 的 version
 | v6.8.1 | 2026-12-09（**正式版** PATCH，取代 6.8.0 成為穩定版） | PATCH（T0652／D1159；PLAN-029）：**行為不變**，只改措辭與記錄：`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉第 9 點補一句——長形也適用於工具呼叫之間的進度文字、收尾或總結句裡提到的編號、決策日誌記回答那一筆的標題與內文（引用使用者原文照原文）；`SKILL.md` § Output Style 前綴那一條補同義半句並指回該處；CHANGELOG 依實測改寫 6.8.0 的〈Known unverified〉並補〈實機驗證〉（Antigravity CLI 塔台 `ask_question` 長形已實測）。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值與 6.8.0 相同、`check-frontmatter.py` 的檢查與代碼不變、不新增設定鍵；Worker 端 skill 只改版號 |
 | v6.9.0-pre.1 | 2026-12-09（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.8.1 並行） | 預覽（MINOR，T0656；PLAN-030）：**`auto_commit` 也管塔台檔**——`on` 時每次回覆結束前 commit 這次寫的塔台檔（只列這些路徑，與產品小變動分開兩個 commit；開原生選單的回覆在加 `menu_open` 的 Edit 之前 commit），`ask`、`off` 日常不逐次 commit、照收工 C6；非 git 略過；commit 失敗不重試、一行回報「塔台檔未 commit」；Codex 塔台 `on` 時小變動也要 commit。權威只在 `tower-config.md` § `auto_commit` 與塔台檔；`work-order-system.md` 的「`auto_commit` 慣例」「塔台本來的收單 commit」、`session-wrapup.md` C6、`yolo-mode.md` 答覆行、`memory-protocol.md` 寫狀態檔時機與 `menu_open` 第 1 點都改成指回該節。設定鍵與預設值（`ask`）不變；`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值、狀態檔與工單格式、`check-frontmatter.py` 的檢查與代碼、命令都不變 |
 | v6.9.0 | 2026-12-09（**正式版** MINOR，取代 6.8.1 成為穩定版） | MINOR（T0658／D1176；PLAN-030）：自 6.9.0-pre.1 定稿：`auto_commit` 也管塔台檔（見 v6.9.0-pre.1 列）。依三種 runtime 的自動驗收補三處措辭（行為不變）：`tower-config.md` § `auto_commit` 與塔台檔〈commit 失敗〉——產品檔與塔台檔都沒 commit 時各寫一行（產品檔那行在前），收工 C6 的 commit 失敗也用同一行格式；〈專案不是 git repo〉——不報錯、不另外提醒，回覆順帶一句「不是 git repo，略過 commit」可以接受；`control-tower/SKILL.md` § Hard Boundaries 的摘要補「產品 commit 先、塔台檔後、不放在同一個 commit」。權威仍只在 `tower-config.md`。設定鍵與預設值（`ask`）不變；`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值、狀態檔與工單格式、`check-frontmatter.py` 的檢查與代碼、命令都不變；BAT 需求同 6.8.1 |
+| v6.10.0-pre.1 | 2026-12-10（**預覽，不發布**：只打包、不安裝、不建 Release；與穩定版 6.9.0 並行） | 預覽（MINOR，T0661；PLAN-031）：**工單 frontmatter 選用 `deliverables`（產出文件）**——給人閱讀或對外交付的文件清單（mapping：`path` 必填、`summary`、`categories`、`series`、`version` 選填；讀者另收純字串簡寫；每張 ≤ 20 筆；`path` 是 repo 相對路徑，不得在 `_ct-workorders/` 之下，`_ct-workorders/research/` 除外）。塔台在〈預期產出〉標「（給人看）」（需要時指定 `series`／分類），Worker 收尾與 `session_ids` 同一步寫入（`ct-exec`、`ct-done`），塔台收單核對，歸檔原樣保留。權威只在 `work-order-template.md` § `deliverables`；`work-order-system.md` 收單、`memory-protocol.md` § 各檔要求與自檢、`archive-system.md` 各一句指回。`check-frontmatter.py` 新代碼 `deliverables`（錯誤）、`deliverables-empty-list`（只提示）；給 BAT 的範例工單 `scripts/tests/fixtures/frontmatter/good/workorder-deliverables*.md`。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值不變（`deliverables` 保留給日後狀態檔版）、不新增設定鍵與命令；沒有這個鍵的工單零變化 |
+| v6.10.0 | 2026-12-11（**正式版** MINOR，取代 6.9.0 成為穩定版） | MINOR（T0663／D1189；PLAN-031）：自 6.10.0-pre.1 定稿：工單 frontmatter 選用 `deliverables`（見 v6.10.0-pre.1 列）。依聯合驗收修正五處：`work-order-template.md` § `deliverables`——BAT 讀到超長的 `summary`／`version`／`categories` 項目會截斷、`path` 超長整筆略過並計入略過數、`series` 不符格式只丟 `series`（pre.1 誤寫成「丟掉該欄，不是截斷」）；同一路徑在不同工單的 `series` 要一致（範例工單同步）；`..`／`~` 改成只擋路徑段（`a..b.md` 這類檔名不擋；`check-frontmatter.py` 與 fixture 同步）；`ct-exec` Phase 4 摘要補「〈預期產出〉沒給的 `series`／分類／版次不自己加、每筆寫一句 `summary`」；`ct-exec` § Commit rules 補「commit 沒成功前不寫成已提交；改狀態的寫入失敗要重讀檔確認」。權威仍只在 `work-order-template.md`。`bat_contract` 仍 2、`summary_version` 1、`inbox_features` 的值不變、不新增設定鍵與命令；沒有這個鍵的工單零變化 |
 
 > v4.x ~ v5.0.2 各列以 `docs/CHANGELOG.md` 對應版本段為準。
 >

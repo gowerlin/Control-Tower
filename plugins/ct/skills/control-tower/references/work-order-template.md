@@ -95,6 +95,7 @@ adapter `required_when` 要求、本單開放方法論子代理寫入、或本�
 ### 預期產出
 - <產出檔案或交付物 1>
 - <產出檔案或交付物 2>
+- <要給人看的文件路徑>（給人看）（選填，v6.10.0+：要由 Worker 列進 frontmatter `deliverables` 的文件才加這個標記；寫法見本檔 § `deliverables`）
 
 ### 相關通過案例（僅 `customer_acceptance_gate: on` 且本單會改程式或資料，v6.0.0-beta.3+）
 （不適用就刪除本段。寫法與 Worker 做法見本檔 § 撰寫〈相關通過案例〉）
@@ -1085,6 +1086,9 @@ landing_check:                       # 可選；僅塔台可填，Worker 不得�
 # session_ids:                      # 選填（v6.0.0-beta.10+）；Worker 收尾寫、塔台收單補記，建立工單時不寫，見下方 `session_ids`
 #   - "<uuid>"
 # waiting_user: "U-n"               # 選填（v6.1.0+）；塔台寫：這張單在等使用者決定，回答後塔台刪除，見下方 `waiting_user`
+# deliverables:                     # 選填（v6.10.0+）；Worker 收尾寫〈預期產出〉標為給人看、收尾時存在的文件，建立工單時不寫，見下方 `deliverables`
+#   - path: "<repo 相對路徑>"
+#     summary: "<一句話>"
 methodology:                         # 可選（v6.0.0+）；沒有任何層由方法論 adapter 負責時整段不寫，見下方 `methodology`
   request_kind: <需求類型>
   resolved_from:                     # 每層各記（鍵同 layers）
@@ -1284,6 +1288,102 @@ waiting_user: "U-3"   # 塔台寫：這張單在等使用者決定 U-3
 - 效果：`depends_on` 指到這張單的工單暫不派（[work-order-system.md](work-order-system.md) § 派發流程 第 2.6 步）；BAT 在工單清單顯示 ⏸。
 - Worker 不寫、不改這個欄位。沒有這個欄位 = 沒有在等使用者。
 
+#### `deliverables`（v6.10.0+，選填，產出文件）
+
+> **本小節是工單 `deliverables` 的唯一權威定義**（形狀、欄位規則、誰寫、何時寫、自檢）。其他檔只寫一句摘要並指回這裡。
+> BAT 的產出文件視圖讀這個欄位；改形狀前先通知 BAT（[memory-protocol.md](memory-protocol.md) § 各檔要求）。
+
+這張工單產出、要給人閱讀或對外交付的文件（報告、規格、試算表……）。中文一律叫「**產出文件**」。
+
+```yaml
+deliverables:
+  - path: "docs/wbs/WBS-盤點-2026-12-10.xlsx"           # 範例值
+    summary: "整體進度與驗證結果"
+    categories:
+      - "WBS 盤點"
+    series: "wbs-inventory"
+    version: "12-10"
+  - path: "_ct-workorders/research/T0123-example-report.md"
+    summary: "研究報告：方案比較與建議"
+```
+
+**形狀**
+
+1. **位置**：工單 frontmatter（`schema_kind: workorder`）頂層的選填鍵，YAML block list（每筆以 `- ` 開頭，不用 `[ ]` 單行寫法）。
+   沒有項目時**不寫這個鍵**（不寫 `deliverables: []`）。每張工單 **≤ 20 筆**。
+2. **單筆**：CT 一律寫 mapping。讀者另外接受純字串，等同 `{ path: <字串> }`（手寫的簡寫；CT 不這樣寫）。
+
+**欄位**（範例值僅示範）
+
+| 鍵 | 必填 | 規則 |
+|---|---|---|
+| `path` | 是 | ≤ 500 字。repo（工作區）根目錄起算的相對路徑，`/` 分隔；不以 `/` 開頭，不含磁碟代號（例 `D:`）、反斜線；以 `/` 切開的路徑段不得是 `..`，第一段不得以 `~` 開頭（只擋路徑段，`a..b.md` 這類檔名可以）。不得在 `_ct-workorders/` 之下，**`_ct-workorders/research/` 之下除外**（研究報告）。加雙引號 |
+| `summary` | 否 | ≤ 300 字，一句話說明這份文件 |
+| `categories` | 否 | 字串清單，每項 ≤ 60 字（讀者也接受單一字串） |
+| `series` | 否 | `^[a-z0-9][a-z0-9-]{0,79}$`（小寫英數字與 `-`，≤ 80 字）。只有**跨工單、檔名會變**的系列文件才寫（例：每次盤點產出一份新檔名的試算表）；同一路徑原地覆寫的文件不寫。**同一路徑在不同工單要一致**：都寫同一個 `series`，或都不寫（BAT 以有沒有 `series` 分組，不一致會把同一份文件分成兩張卡） |
+| `version` | 否 | ≤ 40 字，顯示用的版次（例：日期） |
+
+- 只有上表 5 個鍵。工單項目**沒有** `ref`、`created_at`：來源就是這張工單，時間用工單的 `completed_at`（沒有時用 `created_at`）。
+- 契約**不收** `category`（單數）別名，只寫 `categories`。
+- 長度上限與 `series` 格式對 CT 是硬性規則（自檢會擋）。BAT 讀者端比較寬鬆，實際行為：`summary`、`version`、`categories` 的項目超長會被截斷（末字 `…`）；
+  `path` 超長整筆略過，計入略過數；`series` 不符格式只丟掉 `series`，項目保留；`series` 比對不分大小寫（CT 仍只寫小寫，大寫自檢會擋）。
+
+**〈預期產出〉的寫法（塔台）**
+
+- 要給人看的文件，在〈預期產出〉那一行末尾加「**（給人看）**」；需要時在同一個括號裡接著寫 `series`、分類、版次，以「；」分隔：
+
+  ```markdown
+  ### 預期產出
+  - `scripts/` 的修正與測試
+  - docs/wbs/WBS-盤點-<日期>.xlsx（給人看；series: wbs-inventory；分類：WBS 盤點；版次：<月-日>）
+  - _ct-workorders/research/T0123-example-report.md（給人看；分類：研究報告）
+  ```
+
+  Worker 收尾照它寫成上方的 YAML（第一行不是給人看的文件，不寫）。檔名每次會變的（如上例的日期）寫出規則即可，Worker 寫實際路徑。
+- `series` 是跨工單的鍵，只有塔台看得到前後工單，所以由塔台決定：同一系列每次用同一個鍵（先查前一張同系列工單的 `deliverables`）；同一路徑的文件在前後工單也照同一個寫法（都給同一個 `series`，或都不給）。分類用字也由塔台給，前後一致。
+
+**誰寫、何時寫**
+
+- **塔台**：開單時在〈預期產出〉標出給人看的文件（上一段）；建立工單時不寫 `deliverables`。
+- **Worker**：收尾時、寫完回報區之後，與 `session_ids` 同一步寫入（`ct-exec/SKILL.md` § Phase 4 第 4 步；`ct-done` 補救時同樣）：
+  - 只列〈預期產出〉標為給人看、**而且收尾時檔案存在**的文件；標了卻沒產出的不寫，在回報區說明
+  - `series`、`categories`、`version` 照抄〈預期產出〉，沒指定就不寫，不自己發明；`summary` 由 Worker 寫一句
+  - 程式碼、設定檔與 `_ct-workorders/` 內的追蹤檔（工單、狀態檔、索引、決策日誌）不寫
+  - `PARTIAL`（以及 `BLOCKED`、`FAILED`）收尾也寫已產出的文件
+  - 〈預期產出〉沒有「（給人看）」標記 → 不寫這個鍵
+  - 寫完跑 `check-frontmatter.py`（下方〈自檢〉），通過才 commit
+- **塔台收單**：核對路徑存在、與〈預期產出〉相符，確認行列出產出文件（[work-order-system.md](work-order-system.md) § 回報處理流程）。
+- **歸檔**：`git mv` 搬移不改內容，`deliverables` 原樣保留（[archive-system.md](archive-system.md) § git mv 策略）。
+
+**與其他欄位的分工**
+
+| 欄位 | 誰寫、何時 | 內容 | 給誰用 |
+|---|---|---|---|
+| `affects_files` | 塔台，派工前 | Worker 會寫入的所有檔（可用萬用字元） | 塔台的重疊檢查 |
+| 〈預期產出〉（本文） | 塔台，派工時 | 預計產出什麼；給人看的文件在這裡標出 | Worker |
+| 〈產出摘要〉（回報區） | Worker，收尾 | 實際動過的檔與關鍵變更，自由文字 | 塔台收單、`*evolve` |
+| `deliverables` | Worker，收尾 | 只列給人閱讀或對外交付的文件，一律具體路徑 | BAT 產出文件視圖 |
+
+- `deliverables` 的每個路徑都應是本單實際寫出的檔，所以在 `affects_files` 範圍內；不做機器比對（`affects_files` 可含萬用字元，字面比對誤報多）。
+- 與方法論的 `delivery` 層（開 PR、merge、release、deploy；[methodology-adapters.md](methodology-adapters.md)）、adapter 的 `artifacts`／`handoff.produces` 無關，只是名字相近。
+  方法論產出的文件要給人看時，照同一規則在〈預期產出〉標出、列入。
+
+**相容與契約**
+
+- 舊 CT 的工單沒有這個鍵（＝沒有產出文件資料）；不認得這個鍵的舊 BAT 直接忽略它，工單其他欄位照舊。
+- 工單欄位**不受** `inbox_features` 控制（比照 `waiting_user`）：讀者看到欄位就讀。`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`。
+  `inbox_features` 的值 `deliverables` 保留給日後 `_tower-state.md` 版的產出文件清單（尚未定義），現在不寫。
+
+**自檢**（`scripts/check-frontmatter.py`；任何檔的 frontmatter 有這個鍵就檢查）
+
+- `deliverables`（錯誤）：不是 block list、超過 20 筆、單筆不是 mapping 或非空字串、缺 `path`、`path` 違反上表規則、欄位超長、`series` 格式不符、型別不對、不認得的鍵（含 `category`）
+- `deliverables-empty-list`（警告）：寫成 `deliverables: []` 或空值；規則是沒有項目時不寫這個鍵，讀者當成沒有項目，所以只提示、不影響 exit code（與狀態檔的 `v2-empty-list` 是不同代碼）
+
+**範例工單**（給 BAT 對照；路徑從 `control-tower` skill 目錄起算）：
+
+- `scripts/tests/fixtures/frontmatter/good/workorder-deliverables.md`：mapping 兩筆，一筆有 `series`／`categories`／`version`，另一筆是研究報告路徑
+- `scripts/tests/fixtures/frontmatter/good/workorder-deliverables-shorthand.md`：同兩份文件的簡寫（研究報告寫成純字串；試算表只寫 `path` 與同一個 `series`，示範同一路徑 `series` 一致），讀者要讀出同樣的路徑
+
 #### `methodology`（v6.0.0+，選用）
 
 ```yaml
@@ -1345,6 +1445,7 @@ interaction:
 - `landing_check.expect_missing` 有定義，且明訂非萬用消音、Worker 不得自加。
 - `isolation` 欄位有定義，且明訂預設不隔離（v5.3.0+）。
 - `methodology` 欄位有範本，結構引用 `methodology-adapters.md` § 工單欄位，且明訂缺省 = v5.12.6 行為、舊段照讀（v6.0.0-pre.1）。
+- `deliverables` 欄位有定義（形狀、欄位規則、誰寫、何時寫、自檢），且明訂建立工單時不寫、沒有項目時不寫鍵（v6.10.0-pre.1）。
 
 ---
 
