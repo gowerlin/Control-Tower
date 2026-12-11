@@ -151,5 +151,7 @@ Codex、Antigravity CLI 的 Worker 用同一份規則；Codex 沙箱擋 `.git` �
 2. **BAT 安裝版的實機畫面**：檔案監看、以系統程式開啟、預覽上方的舊版提示、分頁與折疊狀態跨重開保存、遠端視窗等，目前只在 BAT 原始碼的測試裡驗過，還沒在安裝版 BAT `0.8.3-pre.2` 上實機確認。
 3. **Codex、Antigravity CLI 塔台的收單核對**：只有 Claude Code 塔台實機跑過。
 
+> 📌 **6.10.1 更新**：第 2 項已驗證——BAT 以安裝版 `0.8.3-pre.2` 自動驗收產出文件的兩個畫面，全部通過（CT `CHANGELOG.md` [6.10.1] § 實機驗證）。第 1、3 項照舊未驗。
+
 範例工單在 CT 版本目錄的 `skills/control-tower/scripts/tests/fixtures/frontmatter/good/workorder-deliverables.md`（mapping）與 `workorder-deliverables-shorthand.md`
 （同兩份文件的簡寫：研究報告寫成純字串，試算表只寫 `path` 與同一個 `series`）。

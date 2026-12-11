@@ -243,10 +243,12 @@ deliverables:
 與 CT `CHANGELOG.md` `[6.10.0]` 的 Known unverified 同義：
 
 1. Codex Worker 寫入：同提示詞 2 次中 1 次偏差——替沒有指定 `series` 的文件自己加了 `series`、兩筆都沒寫 `summary`（自檢抓不到，因為格式合法）；commit 被沙箱擋下後，工單仍寫 `DONE` 與「已提交」，回覆卻說部分完成。本版已在 `ct-exec` 英文摘要補「沒給的不要自己加、每筆寫一句 `summary`」、在 Commit rules 補「commit 沒成功前不寫成已提交」；補過之後 Codex 沒有再實機跑。
-2. BAT 安裝版的實機畫面：檔案監看觸發重新檢查、以系統程式開啟（含確認對話框）、檔案預覽上方的舊版提示、分頁與折疊狀態跨重開保存、遠端視窗不顯示外部開啟等，目前只在 BAT 原始碼的測試裡驗過，還沒在安裝版 BAT `0.8.3-pre.2` 上實機確認。
+2. BAT 安裝版的實機畫面：檔案監看觸發重新檢查、以系統程式開啟（含確認對話框）、檔案預覽上方的舊版提示、分頁與折疊狀態跨重開保存、遠端視窗不顯示外部開啟等，目前只在 BAT 原始碼的測試裡驗過，還沒在安裝版 BAT `0.8.3-pre.2` 上實機確認。**6.10.1 已驗證**：BAT 以安裝版 `0.8.3-pre.2` 自動驗收產出文件的兩個畫面，全部通過（CT `[6.10.1]`〈實機驗證〉）。
 3. 塔台收單核對：只有 Claude Code 塔台實機跑過，Codex、Antigravity CLI 塔台還沒有。
 
 6.10.0-pre.1 的三項：1（BAT 讀取端）以原始碼測試已驗證，安裝版的實機畫面是上方 2；2（Worker 實寫）Claude Code、Antigravity CLI 已驗證，Codex 是上方 1；3（塔台收單核對）Claude Code 已驗證，其餘是上方 3。6.9.0 的 8 項本版沒有改（見[塔台收尾清單 › 塔台檔的 commit › 已知未驗](./tower-wrapup#auto-commit-unverified)與[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）。
+
+6.10.1 起：上方 1、3 沒有改，仍照 `[6.10.0]`；2 已驗證。6.9.0 的 4～6 也已驗證（見[塔台收尾清單 › 已經驗過的](./tower-wrapup#auto-commit-verified)）。
 
 ## 延伸閱讀 {#further-reading}
 
@@ -254,7 +256,7 @@ deliverables:
 - `control-tower/references/work-order-template.md` § 填寫 `intervention_type` 指引、§ 填寫 `affects_files` 指引、§ 填寫 `memory_overrides` 指引、§ Sprint 2 transition — YAML frontmatter SoT (v5.0.0+)
 - `control-tower/references/doctrine.md` § `intervention_type` / `affects_files` / `spec_level_check` 的設計依據
 - `control-tower/references/work-order-template.md` § `deliverables`（6.10.0 起，產出文件的唯一權威）；`control-tower/references/work-order-system.md` § 回報處理流程（第 1.5 步）；`control-tower/references/archive-system.md` § git mv 策略；`ct-exec/SKILL.md` § Phase 4（第 4 步）、§ Frontmatter Rules；`ct-done/SKILL.md`
-- `control-tower-guide/references/preview-workorder-deliverables.md`、`control-tower-guide/references/bat-integration.md` § 工單的產出文件（v6.10.0）；CT `CHANGELOG.md` `[6.10.0]`；CT 安裝與使用指南 § 2.82
+- `control-tower-guide/references/preview-workorder-deliverables.md`、`control-tower-guide/references/bat-integration.md` § 工單的產出文件（v6.10.0）；CT `CHANGELOG.md` `[6.10.0]`、`[6.10.1]`（BAT 安裝版的畫面已驗證）；CT 安裝與使用指南 § 2.82、§ 2.83
 - 本站：[一張工單的一生](/lifecycle)、[檔案即真相來源](/deep/principles/files-as-truth)、[待辦分頁 › 產出文件](./bat-todo#deliverables)
 
 ::: warning 摘要不具權威

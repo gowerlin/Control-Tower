@@ -1,13 +1,13 @@
 ---
 title: 待辦分頁（BAT ↔ CT 契約 v2）
-description: v6.1.0 起，塔台把要你決定（U-n）與要你執行（A-n）的事寫進 _tower-state.md，BAT 的「待辦」分頁唯讀顯示；一行回答、回覆結尾重列、開工宣告、舊 BAT 降級、user_inbox 與兩種 hooks。6.2.0 起加上推薦項、放棄與略過、暫停改開原生選單與 pending_reminder；6.3.0 起放棄附的文字只當原因，並加上多選與確認行；6.4.0 起選單開著時也能在待辦分頁作答，被關掉的選單不重開；6.5.1 起 menu_open 建議分兩步寫，並寫明選單開出來之前送出的回答（BAT 0.8.2-pre.1，選用）；6.5.2 起 BAT 升級或保留接回後不必重新宣告，並補上幾個選單細節；6.8.0 起設了 project-prefix 的專案，給你看的編號寫成長形 XX-U-48（機器欄位照舊短形，BAT 0.8.2-pre.9 以上待辦分頁也顯示長形）；6.8.1 起 Antigravity CLI 塔台也實測寫長形，並提醒進度文字、總結句與決策日誌也寫長形。6.10.0 起，BAT 0.8.3-pre.2 另讀工單的產出文件（deliverables），待辦分頁多一區、指揮塔多一個頁籤。
+description: v6.1.0 起，塔台把要你決定（U-n）與要你執行（A-n）的事寫進 _tower-state.md，BAT 的「待辦」分頁唯讀顯示；一行回答、回覆結尾重列、開工宣告、舊 BAT 降級、user_inbox 與兩種 hooks。6.2.0 起加上推薦項、放棄與略過、暫停改開原生選單與 pending_reminder；6.3.0 起放棄附的文字只當原因，並加上多選與確認行；6.4.0 起選單開著時也能在待辦分頁作答，被關掉的選單不重開；6.5.1 起 menu_open 建議分兩步寫，並寫明選單開出來之前送出的回答（BAT 0.8.2-pre.1，選用）；6.5.2 起 BAT 升級或保留接回後不必重新宣告，並補上幾個選單細節；6.8.0 起設了 project-prefix 的專案，給你看的編號寫成長形 XX-U-48（機器欄位照舊短形，BAT 0.8.2-pre.9 以上待辦分頁也顯示長形）；6.8.1 起 Antigravity CLI 塔台也實測寫長形，並提醒進度文字、總結句與決策日誌也寫長形。6.10.0 起，BAT 0.8.3-pre.2 另讀工單的產出文件（deliverables），待辦分頁多一區、指揮塔多一個頁籤。6.10.1 起 menu_open 建議改回與待決同一筆寫入、自檢後立刻開選單，Claude Code 選單每題的 header 寫題號。
 ---
 
 # 待辦分頁（BAT ↔ CT 契約 v2）
 
 <p class="ct-lead">一句話：塔台要你做的事，從「終端裡的一段話」變成「檔案裡的一筆資料」。CT 把要你決定的事（<code>U-n</code>）和要你自己執行的事（<code>A-n</code>）寫進 <code>_tower-state.md</code> 的 frontmatter，BAT 的「待辦」分頁唯讀顯示；不用 BAT 的人也一樣，有東西在等你時，塔台每次回覆的最後一行都會重列一次。沒有東西在等你時，什麼都不多。</p>
 
-v6.1.0 起屬正式版（6.1.0-pre.1 預覽時加入），已在 BAT 0.8.0-pre.3 的測試版上實機驗證。6.2.0 起加上[推薦項](#recommended)、[放棄與略過](#dismiss)、[暫停改開原生選單](#menu)與[提醒頻率 `pending_reminder`](#pending-reminder)（6.2.0-pre.1 預覽時加入、pre.2 依實機驗收修正），已在 BAT 0.8.0-pre.4 的測試版上實機驗證。6.3.0 起[放棄附的文字只當原因](#dismiss-reason)，並加上[多選](#multi)與[確認行](#confirm)（6.3.0-pre.1 預覽時加入，pre.2、pre.3 依實機驗收修正確認行），已在 BAT 0.8.0-pre.8 上實機驗證。6.4.0 起[選單開著時也能在待辦分頁作答](#menu-handoff)，[被關掉的選單不重開](#menu-closed)（6.4.0-pre.1 預覽時加入，pre.2 依實機驗收補上寫入位置與文字問的題），已在 BAT 0.8.1-pre.4 上實機驗證。6.5.1 起 `menu_open` [建議分兩步寫](#menu-open-two-step)，並寫明[選單開出來之前送出的回答](#menu-early)會怎樣（BAT 0.8.2-pre.1 以上，選用）。6.5.2 起 BAT 升級或「保留」接回同一個塔台後[不必重新宣告](#redeclare)，並補上幾個選單細節（被關掉的選單裡的文字題、agy 多選的回傳、選單開著時回答 `A-n`），兩步寫入與選單開出來之前的回答已在 BAT 0.8.2-pre.2 上實機驗過（見[驗了什麼](#verified)）。本頁是摘要；確切的欄位、上限、回答寫法與訊息字樣以 CT `memory-protocol.md` § 契約 v2 欄位（含〈暫停的提問方式〉）與 `auto-session.md` § 塔台分頁角色宣告為準，提醒頻率以 `control-tower/SKILL.md` § Output Style 為準。
+v6.1.0 起屬正式版（6.1.0-pre.1 預覽時加入），已在 BAT 0.8.0-pre.3 的測試版上實機驗證。6.2.0 起加上[推薦項](#recommended)、[放棄與略過](#dismiss)、[暫停改開原生選單](#menu)與[提醒頻率 `pending_reminder`](#pending-reminder)（6.2.0-pre.1 預覽時加入、pre.2 依實機驗收修正），已在 BAT 0.8.0-pre.4 的測試版上實機驗證。6.3.0 起[放棄附的文字只當原因](#dismiss-reason)，並加上[多選](#multi)與[確認行](#confirm)（6.3.0-pre.1 預覽時加入，pre.2、pre.3 依實機驗收修正確認行），已在 BAT 0.8.0-pre.8 上實機驗證。6.4.0 起[選單開著時也能在待辦分頁作答](#menu-handoff)，[被關掉的選單不重開](#menu-closed)（6.4.0-pre.1 預覽時加入，pre.2 依實機驗收補上寫入位置與文字問的題），已在 BAT 0.8.1-pre.4 上實機驗證。6.5.1 起 `menu_open` [建議分兩步寫](#menu-open-two-step)，並寫明[選單開出來之前送出的回答](#menu-early)會怎樣（BAT 0.8.2-pre.1 以上，選用）。6.5.2 起 BAT 升級或「保留」接回同一個塔台後[不必重新宣告](#redeclare)，並補上幾個選單細節（被關掉的選單裡的文字題、agy 多選的回傳、選單開著時回答 `A-n`），兩步寫入與選單開出來之前的回答已在 BAT 0.8.2-pre.2 上實機驗過（見[驗了什麼](#verified)）。6.10.1 起 `menu_open` [建議改回與待決同一筆寫入](#menu-open-two-step)，Claude Code 選單每題的 `header` 寫題號，BAT 不必升級。本頁是摘要；確切的欄位、上限、回答寫法與訊息字樣以 CT `memory-protocol.md` § 契約 v2 欄位（含〈暫停的提問方式〉）與 `auto-session.md` § 塔台分頁角色宣告為準，提醒頻率以 `control-tower/SKILL.md` § Output Style 為準。
 
 6.8.0 起，設了 `project-prefix` 的專案，塔台給你看的文字把編號寫成 `XX-U-48`、`XX-A-3`，狀態檔的編號欄位照舊短形、只在頂層多一行 `id_prefix`；回答寫長形或短形都收（見[題號前綴](#prefix)）。BAT `0.8.2-pre.9` 以上待辦分頁也顯示長形，更舊的 BAT 照舊顯示短形、照常能回答。沒設前綴的專案什麼都不變。6.8.1（行為不變）依實測改寫已知未驗：Antigravity CLI 塔台也寫長形；並補一句提醒，[進度文字、總結句與決策日誌記回答的那一筆也寫長形](#prefix-storage)。
 
@@ -221,7 +221,7 @@ Antigravity CLI（agy）塔台的選單多選，回傳和 Claude Code 一樣，�
 6.2.0 起塔台暫停時先寫待決、再開 Claude Code 的原生選單，BAT 的待辦分頁同時列出同一題。可是選單開著時，只有終端的選單能可靠作答：在待辦分頁送出的那一行，要嘛被 BAT 留到選單關掉才送，要嘛可能被當成按鍵打進選單。6.4.0 起兩邊都能答：
 
 - **BAT 先關選單、再送出**：你在待辦分頁回答選單裡的某一題時，BAT（0.8.1-pre.4 以上）先替你按 Esc 關掉選單，再把回答以一行 `U-n：…` 送給塔台。塔台把這個 Esc 當成你按的 Esc，接著照常處理那一行。
-- **BAT 怎麼知道選單裡有哪幾題**：塔台開選單前的最後一次寫入另寫 `menu_open`（選單裡的 `U-n` 與開啟時間）。這是塔台給 BAT 的內部欄位，你不必看、也不必處理；之後任何一次寫入都不再寫它，所以不會殘留。6.5.1 起建議分兩步寫：先寫待決並自檢，再另寫 `menu_open`，下一個動作就開選單（見[`menu_open` 分兩步寫](#menu-open-two-step)）。
+- **BAT 怎麼知道選單裡有哪幾題**：塔台開選單前的最後一次寫入另寫 `menu_open`（選單裡的 `U-n` 與開啟時間）。這是塔台給 BAT 的內部欄位，你不必看、也不必處理；之後任何一次寫入都不再寫它，所以不會殘留。6.5.1～6.10.0 建議分兩步寫：先寫待決並自檢，再另寫 `menu_open`；6.10.1 起建議改回一步：待決與 `menu_open` 同一筆寫入、自檢後下一個動作就開選單（見[`menu_open` 的寫入順序](#menu-open-two-step)）。
 - **只有選單裡的題才代按 Esc**：待辦分頁回答的題不在選單裡、或沒有開著的選單時，BAT 照舊送出，不按 Esc。權限詢問與 MCP 要求輸入的對話框、Worker 的完成通知，照舊由 BAT 留著，不會替你選。選單開著時從待辦分頁回答 `A-n`，BAT 也不代按 Esc，留到選單關掉才送，塔台照常處理（6.5.2 寫明，實測）。
 - **同一題不會套用兩次**：已經在選單答過的題，BAT 又送來同一行時，塔台照「編號不存在或已結」處理。
 - **需求對齊的選單不受影響**：開單前的需求對齊提問沒有 `U-n`，塔台不寫 `menu_open`，BAT 照舊把待辦分頁的回答留到選單關掉才送。
@@ -248,18 +248,34 @@ Antigravity CLI（agy）塔台的選單多選，回傳和 Claude Code 一樣，�
 - 照題目寫的回答就好：在終端或待辦分頁回 `U-n：<代號>` 或 `U-n：<文字>`；
 - 文字問的題超過 2 題、或寫不下時，這一則**不開選單**，全部用文字列出，下一則再開。
 
-### `menu_open` 分兩步寫（6.5.1 起） {#menu-open-two-step}
+### `menu_open` 分兩步寫（6.5.1 起；6.10.1 起改回一步） {#menu-open-two-step}
+
+6.10.1 起**建議**的寫法是一步，取代下面 6.5.1～6.10.0 的兩步：
+
+1. `auto_commit: on` 時，先 commit 這次回覆到目前為止寫過的塔台檔（工單的 `waiting_user`、決策日誌等；產品檔先、塔台檔後）。
+2. **一個 Edit** 同時寫新的待決（`awaiting_user` 項目）與緊接在後的 `menu_open`（位置不變：`awaiting_user` 正後方）。
+3. 跑自檢（`check-frontmatter.py`）；寫壞就修，`menu_open` 保留。
+4. **下一個動作就開選單**：自檢與開選單之間不跑其他工具呼叫。
+
+- **為什麼改回一步**：待辦分頁在待決存檔時就顯示題目。兩步寫法下，你在兩步之間作答時 BAT 還看不到 `menu_open`，直接把回答送進塔台終端，幾秒後選單才開；BAT 手上沒有待送的回答、不會代按 Esc，選單卡住要手動關。同一筆寫入讓 `menu_open` 從題目出現那一刻就在，BAT（`0.8.2-pre.1` 起）就能先保留回答（見[選單開出來之前送出的回答](#menu-early)）。6.5.1 拆兩步是為了縮短 `menu_open` 到開選單的時間；BAT 會保留回答之後，這段時間只讓 `opened_at` 早幾秒（遠小於 BAT 判斷用的 5 分鐘），所以改回一步，並允許寫完自檢。
+- **帶 `menu_open` 的那一版不 commit**：選單回來後清掉 `menu_open` 的那次寫入照常 commit（與 6.9.0 相同，見[塔台收尾清單 › `on` 的細節](./tower-wrapup#auto-commit-on)）。
+- **選單最後沒開**（回合中改主意）：下一次寫入照舊清掉 `menu_open`；回合結束時 BAT 照常送出它保留的回答。
+- **自檢例外拿掉**：6.5.1～6.10.0「加 `menu_open` 之後不自檢」的例外不再適用，寫入 `menu_open` 後照常自檢。
+- **選單題目的 `header` 寫題號**（Claude Code）：每一題的 `header` 寫該題題號，沒設前綴寫 `U-n`，設了 [`project-prefix`](#prefix) 寫長形 `XX-U-n`（`header` 上限 12 字，4 個字母的前綴也放得下）；每題恰好對應一個 `U-n`，`header` 不放其他文字；寫進第一題題目的文字範本題（見[上一節](#menu-text)）不另成一題。BAT 的選單交接以 `header` 辨識選單裡的題，選單裡每題都已從待辦分頁答完才代按 Esc。Antigravity CLI 的 `ask_question` 本版不規定題號欄位；Codex 沒有原生選單，不適用。
+- **仍是建議**：照 6.4.0 的一個 Edit 或 6.5.1～6.10.0 的兩步寫都不算違規。換上 6.10.1 後新開的塔台 session 照新順序寫，已經開著的照舊，兩種寫法 BAT 都讀得懂。**你不用做任何事**，BAT 也不必升級。
+
+以下是 6.5.1～6.10.0 的兩步寫法，保留作參考。
 
 `menu_open` 像塔台寫給 BAT 的一張便條：「我要開選單了，裡面是這幾題」，BAT 看到便條才會把待辦分頁的回答交給選單。問題在「寫好便條」到「選單真的開出來」之間的空窗：實際發生過塔台寫完 `menu_open` 後又跑了兩次 frontmatter 自檢，19 秒後才開選單；這段時間你在待辦分頁按了回答，BAT 還沒看到選單，回答就變成排隊訊息，選單開出來後你還得再選一次。
 
-6.5.1 起**建議**的寫法是兩步，把會花時間的事都排到便條之前：
+6.5.1～6.10.0 **建議**的寫法是兩步，把會花時間的事都排到便條之前：
 
 1. **Edit ①**：寫 `awaiting_user`（有工單時連同工單的 `waiting_user`），寫完就跑自檢（`check-frontmatter.py`）。
 2. **Edit ②**：用另一個 Edit，在 `awaiting_user` 正後方只加 `menu_open`。
 3. **下一個動作就開選單**：中間不讀檔、不跑指令、不自檢。
 
 - **`opened_at` 不必另外取時間**：取寫入前最後一次取得的系統時間即可，不必為它多跑一次指令；早幾十秒不影響 BAT 的 5 分鐘判斷（6.5.2 寫明）。
-- **Edit ② 之後不自檢**：`menu_open` 撐不過下一次寫入，選單回來後清掉它的那次寫入照常自檢，commit 前的自檢也照舊；就算 Edit ② 寫壞了，BAT 也只會當成沒有 `menu_open`，把回答留到選單關掉才送，不會亂按 Esc。
+- **Edit ② 之後不自檢**（6.10.1 起不再適用）：`menu_open` 撐不過下一次寫入，選單回來後清掉它的那次寫入照常自檢，commit 前的自檢也照舊；就算 Edit ② 寫壞了，BAT 也只會當成沒有 `menu_open`，把回答留到選單關掉才送，不會亂按 Esc。
 - **「同一次寫入」改說「最後一次寫入」**：`menu_open` 只出現在開選單前最後一次寫入的結果裡，之後任何一次寫入都不寫，意思和 6.4.0 相同。6.4.0 的「新增的 `U-n` 和 `menu_open` 用一個 Edit 寫完」由兩步寫法取代；「寫在 `awaiting_user` 正後方」與「分幾個 Edit 時 `menu_open` 最後寫、最先清」不變，兩步寫法本來就符合。
 - **只是建議，沒照做不算違規**：最糟就是回到 6.5.0 的情況，回答變成排隊訊息、你多選一次；新版 BAT 在條件內還會接住（見[選單開出來之前送出的回答](#menu-early)）。空窗會縮短到只剩模型產生選單呼叫的那幾秒，但不會完全消失。
 - **你不用做任何事**：這是塔台寫狀態檔的順序。換上 6.5.1 後新開的塔台 session 照這個順序寫；已經開著的塔台仍照 6.5.0 的寫法，兩種寫法 BAT 都讀得懂。
@@ -428,7 +444,7 @@ CT 6.10.0 起，工單產出、要給人看的文件由 Worker 在收尾時寫�
 - **契約不變**：工單的 `deliverables` 不受 `inbox_features` 控制，BAT 看到欄位就讀；`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變（值 `deliverables` 保留給日後狀態檔版的產出文件清單）。
 - **舊 BAT**：不認得這個鍵、直接忽略，待辦分頁與工單卡片照舊，不必和 CT 同時升級。**舊工單**（沒有這個鍵）在新 BAT 上不顯示產出文件，也不會出錯。
 - **讀到不合規則的值**：BAT 比較寬鬆，`summary`、`version`、分類超長會截斷，`path` 超長整筆略過，`series` 格式不符只丟掉 `series`（見[工單系統 › BAT 怎麼顯示](./work-orders#deliverables-bat)）。
-- **還沒在安裝版上實機確認**：讀取端以 BAT 原始碼的測試驗過；檔案監看觸發重新檢查、以系統程式開啟、舊版提示、跨重開保存等畫面還沒在安裝版 BAT `0.8.3-pre.2` 上確認（CT `[6.10.0]` Known unverified 2，見[工單系統 › 已知未驗](./work-orders#deliverables-unverified)）。
+- **安裝版已驗證（6.10.1）**：6.10.0 發佈時，讀取端只以 BAT 原始碼的測試驗過，檔案監看觸發重新檢查、以系統程式開啟、舊版提示、跨重開保存等畫面還沒在安裝版上確認（CT `[6.10.0]` Known unverified 2）；之後 BAT 以安裝版 `0.8.3-pre.2` 自動驗收產出文件的兩個畫面，全部通過（CT `[6.10.1]`〈實機驗證〉，見[工單系統 › 已知未驗](./work-orders#deliverables-unverified)）。
 
 ## 開工宣告：先寫狀態檔，再告訴 BAT {#declare}
 
@@ -493,6 +509,16 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 | CT 6.0.x＋新 BAT | 塔台不宣告 v2，BAT 的待辦分頁說明需要哪一版、保持關閉；其他照舊 |
 
 **通知保護**與**回合訊息卡**是 BAT 這一端的功能，對宣告了 v2 的塔台分頁才啟用：你在塔台分頁打字到一半時，Worker 的完成通知不會帶著半句送出；權限對話框開著時通知保留、不替你回答。回合訊息卡是每回合一張卡片，回覆結尾的重列行會加亮。各版本的門檻見[相容版本對照](/versions/compatibility)。
+
+### CT 6.10.1 {#versions-6101}
+
+6.10.1 是 6.10.0 的 PATCH：開原生選單時待決與 `menu_open` 同一筆寫入（見[寫入順序](#menu-open-two-step)），Claude Code 選單每題的 `header` 寫題號。需要的 BAT 與 6.10.0 相同，`bat_contract`、`summary_version`、`inbox_features` 的值與 `menu_open` 的形狀都不變；BAT `0.8.2-pre.1` 起（已含在 `0.8.2` 正式版）就會保留選單開出來之前送出的回答，新順序讓這個保護從題目出現那一刻就生效。
+
+| CT | BAT | 看得到什麼 |
+|---|---|---|
+| 6.10.1 | 0.8.2-pre.1 以上（含 0.8.2 正式版） | 題目一出現在待辦分頁，狀態檔就已帶 `menu_open`；選單開出來之前送出的回答由 BAT 保留，等選單開出來再代按 Esc 送出（新順序在真實 BAT 上的效果還沒實機觀察，見[驗了什麼](#verified)） |
+| 6.10.1 | 0.8.1-pre.4 以上、比 0.8.2-pre.1 舊 | 和 6.5.0 一樣：選單開著時 BAT 先關選單再送出；選單開出來之前送出的回答變成排隊訊息，塔台當一般回答處理 |
+| 6.5.1～6.10.0 | 0.8.2-pre.1 以上 | 兩步寫法：在兩步之間作答時，回答直接送進終端，選單可能卡住要手動關（6.10.1 改的就是這個情況） |
 
 ### CT 6.10.0 與 BAT 0.8.3-pre.2 {#versions-6100}
 
@@ -639,7 +665,7 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 - 新舊版本搭配：CT 6.4.0 搭 BAT 0.8.1-pre.3、CT 6.3.0 搭新 BAT
 - 文字問的題寫進選單第一題的題目；驗收過程中每一份存檔（含中間存檔）都通過 `check-frontmatter.py`
 
-6.4.0 還沒實機驗過的路徑：Codex 塔台（沒有選單，不寫 `menu_open`）；權限詢問與 MCP 要求輸入的暫停時 BAT 不代按 Esc；文字問的題超過 2 題時「這一則不開選單」的退路、文字題是多選題時的「可複選」寫法、同時有確認行時的完整順序；分幾次寫時 `menu_open` 的寫入與清除順序；不開新選單時提醒緊接在確認行之後；Worker 提問升級給你的選單，以及選單開著時從待辦分頁回答 `A-n`；塔台實際寫出重複的鍵時被自檢擋下（腳本有樣本測試）。完整清單見[更版紀錄 v6.4.0](/versions/releases#v6-4-0)。
+6.4.0 還沒實機驗過的路徑：Codex 塔台（沒有選單，不寫 `menu_open`）；權限詢問與 MCP 要求輸入的暫停時 BAT 不代按 Esc；文字問的題超過 2 題時「這一則不開選單」的退路、文字題是多選題時的「可複選」寫法、同時有確認行時的完整順序；分幾次寫時 `menu_open` 的寫入與清除順序；不開新選單時提醒緊接在確認行之後；Worker 提問升級給你的選單，以及選單開著時從待辦分頁回答 `A-n`；塔台實際寫出重複的鍵時被自檢擋下（腳本有樣本測試）。完整清單見[演進史 › 版本一覽 v6.4.0](/versions/evolution#all-versions)。
 
 6.5.1 沒有新的實機驗收：兩步寫法是依實際發生過的空窗（19 秒）寫成的，換上 6.5.1 後還沒觀察塔台是否照這個順序寫、空窗縮短多少；BAT 0.8.2-pre.1 保留選單開出來之前的回答，CT 端沒有實機驗過，條件照 BAT 的說明寫進規格，BAT 端怎麼判斷以 BAT 文件為準。`[6.5.0]` 列的 9 項未驗不變（見 [Antigravity CLI（agy） › 已知未驗](./antigravity#unverified)）。完整清單見[更版紀錄 v6.5.1](/versions/releases#v6-5-1)。
 
@@ -655,17 +681,24 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 
 6.8.0 發佈前在 BAT `0.8.2-pre.9` 與前一版上聯合驗收了題號前綴（Claude Code 塔台、Codex 塔台實跑，BAT 新舊兩版讀實際寫出的狀態檔），見[題號前綴 › 已經驗過的](#prefix-verified)；還沒驗的見[已知未驗](#prefix-unverified)。完整清單見[更版紀錄 v6.8.0](/versions/releases#v6-8-0)。6.8.1 補驗了 Antigravity CLI 塔台寫長形，並量測了同一則回覆的混用與空清單（見[已經驗過的](#prefix-verified)），完整清單見[更版紀錄 v6.8.1](/versions/releases#v6-8-1)。
 
+6.10.1 改回一步寫入，是依 BAT 實際觀察到的情況寫成的（在兩步之間作答，回答直接送進終端、選單卡住要手動關）；同一版另驗證了 6.9.0 的「開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前」（見[塔台收尾清單 › 已經驗過的](./tower-wrapup#auto-commit-verified)）與 BAT 安裝版的產出文件畫面（見[產出文件](#deliverables)）。與 CT `CHANGELOG.md` `[6.10.1]` 的 Known unverified 同義，**還沒驗**的兩項：
+
+1. 新的寫入順序在真實 BAT 上的效果（選單開出來之前從待辦分頁作答，回答由 BAT 保留、不再直接送進終端，選單不再卡住）還沒有實機觀察。
+2. Antigravity CLI 塔台的 `ask_question`：題目的題號欄位本版不規定（agy 題目的欄位還沒查；BAT 目前只對 Claude Code 讀 `header`）。
+
+完整清單見[更版紀錄 v6.10.1](/versions/releases#v6-10-1)。
+
 ## 延伸閱讀 {#further-reading}
 
-- `control-tower/references/memory-protocol.md` § 契約 v2 欄位（v6.1.0+）（欄位、上限、回答格式的唯一權威；6.1.1 起含 `A-n：失敗` 與複查不符的處理；6.2.0 起含 `recommended`、`inbox_features`、放棄／略過與批次、〈暫停的提問方式〉；6.3.0 起含 `multi`、多選的回答與多個推薦項、放棄附的文字只當原因、確認行；6.4.0 起含 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目、〈競態〉；6.5.1 起 `menu_open` 建議分兩步寫（〈誰寫、誰清〉的 `menu_open` 第 1 點），〈競態〉含選單開出來之前送出的回答；6.8.0 起含〈專案前綴〉與〈回答格式與解析〉的〈前綴〉；6.8.1 起〈專案前綴〉第 9 點補長形提醒）；同一份 § YAML frontmatter 字串寫法與寫入後自檢（6.4.0 起含 `duplicate-key`；6.8.0 起含 `v2-id-prefix*`、`v2-empty-list`）
+- `control-tower/references/memory-protocol.md` § 契約 v2 欄位（v6.1.0+）（欄位、上限、回答格式的唯一權威；6.1.1 起含 `A-n：失敗` 與複查不符的處理；6.2.0 起含 `recommended`、`inbox_features`、放棄／略過與批次、〈暫停的提問方式〉；6.3.0 起含 `multi`、多選的回答與多個推薦項、放棄附的文字只當原因、確認行；6.4.0 起含 `menu_open`、被關掉的選單不重開、文字問的題寫進選單題目、〈競態〉；6.5.1 起 `menu_open` 建議分兩步寫（〈誰寫、誰清〉的 `menu_open` 第 1 點），〈競態〉含選單開出來之前送出的回答；6.8.0 起含〈專案前綴〉與〈回答格式與解析〉的〈前綴〉；6.8.1 起〈專案前綴〉第 9 點補長形提醒；6.10.1 起 `menu_open` 建議與待決同一筆寫入、寫完照常自檢（同一個第 1 點），〈暫停的提問方式〉第 2 點含選單題目的 `header` 寫題號）；同一份 § YAML frontmatter 字串寫法與寫入後自檢（6.4.0 起含 `duplicate-key`；6.8.0 起含 `v2-id-prefix*`、`v2-empty-list`）
 - `control-tower/references/cross-project-coordination.md` § 工單前綴機制（6.8.0 起含待決、決策的跨專案引用寫法）；`control-tower/references/tower-config.md` § 可用選項（`project-prefix`）
 - `control-tower/references/decision-log-system.md` § 注意事項（6.1.1 起：決策日誌還不存在時直接建立再記）
 - `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（開工宣告、降級提示、`hooks:` 提示；6.5.0 起含面板 `分頁標題` 的值）
 - `control-tower/references/tower-config.md` § 可用選項（`user_inbox`；6.2.0 起 `interactive-prompts` 的範圍與 `pending_reminder`）
 - `control-tower/SKILL.md` § Output Style（回覆結尾重列；6.2.0 起 `pending_reminder` 的唯一權威）
 - `ct-help/SKILL.md` § 與 BAT 協作（Working With BAT, v6.1.0+；6.2.0 起含推薦標記、放棄與略過、選單、Esc、`pending_reminder`；6.3.0 起含多選、放棄的文字只當原因、確認行、新 BAT 搭 6.2.x 塔台；6.4.0 起含選單開著時在待辦分頁作答、被關掉的題不重開、怎麼重問、新 BAT 搭 6.3.x 塔台；6.5.1 起含 BAT 0.8.2-pre.1 保留選單開出來之前的回答）
-- `control-tower-guide/references/bat-integration.md` § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）、§ 推薦項、放棄與暫停選單（v6.2.0+）、§ 放棄只當原因、多選與確認行（v6.3.0+）、§ 選單開著時待辦分頁作答（v6.4.0+）與其中〈為什麼 `menu_open` 分兩步寫（v6.5.1+）〉；`preview-bat-contract-v2.md`、`preview-inbox-recommended-dismiss.md`、`preview-dismiss-reason-multiselect.md`、`preview-inbox-menu-handoff.md`（預覽期間的專章，保留作參考）；`preview-pending-ids-prefix.md`（6.8.0 的題號前綴，正式版教材，檔名保留預覽時的 `preview-` 字首）
-- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`、`[6.5.0]`、`[6.5.1]`、`[6.5.2]`、`[6.8.0]`、`[6.8.1]`、`[6.9.0]`、`[6.10.0]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76、§ 2.79、§ 2.80、§ 2.82
+- `control-tower-guide/references/bat-integration.md` § BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）、§ 推薦項、放棄與暫停選單（v6.2.0+）、§ 放棄只當原因、多選與確認行（v6.3.0+）、§ 選單開著時待辦分頁作答（v6.4.0+）與其中〈為什麼 `menu_open` 分兩步寫（v6.5.1+）〉、〈為什麼 6.10.1 改回同一筆寫入、選單 `header` 寫題號（v6.10.1+）〉；`preview-bat-contract-v2.md`、`preview-inbox-recommended-dismiss.md`、`preview-dismiss-reason-multiselect.md`、`preview-inbox-menu-handoff.md`（預覽期間的專章，保留作參考）；`preview-pending-ids-prefix.md`（6.8.0 的題號前綴，正式版教材，檔名保留預覽時的 `preview-` 字首）
+- CT `CHANGELOG.md` `[6.1.0]`、`[6.1.1]`、`[6.2.0]`、`[6.3.0]`、`[6.4.0]`、`[6.5.0]`、`[6.5.1]`、`[6.5.2]`、`[6.8.0]`、`[6.8.1]`、`[6.9.0]`、`[6.10.0]`、`[6.10.1]`；CT 安裝與使用指南 § 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76、§ 2.79、§ 2.80、§ 2.82、§ 2.83
 - `control-tower/references/work-order-template.md` § `deliverables`（6.10.0 起，BAT 讀的產出文件欄位）；`control-tower-guide/references/bat-integration.md` § 工單的產出文件（v6.10.0）
 - `control-tower/references/auto-session.md` § BAT MCP 唯讀 tool（6.5.2 起：接回時 BAT 還原宣告）、§ 範圍權杖與分頁角色（6.5.2 起：面板 Worker 的模式）；`control-tower-guide/references/bat-integration.md` § 塔台分頁角色宣告〈BAT 重開或升級之後，宣告還在嗎（v6.5.2）〉
 

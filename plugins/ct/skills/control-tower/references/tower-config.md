@@ -102,9 +102,10 @@
 3. **訊息**照 `auto_commit_format`，`{scope}` 寫 `control-tower`，`{description}` 寫這次做了什麼（例 `chore: dispatch T0124 (control-tower)`）。
 4. **同一則回覆也做了產品小變動**：產品檔照下方〈小變動〉commit，塔台檔另一個 commit，**兩者不放在同一個 commit**。
    先 commit 產品檔，塔台檔最後（狀態檔或決策日誌可以記下產品 commit 的 hash）。
-5. **開原生選單的回覆**（暫停選單、`tower-question` 等）：塔台檔的 commit 排在加 `menu_open` 的那次 Edit **之前**：
-   寫 `awaiting_user`（Edit ①）→ 自檢 → commit → 加 `menu_open`（Edit ②）→ 開選單。開選單仍是最後一個動作，Edit ② 與開選單之間不插任何工具呼叫
-   （[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈誰寫、誰清〉`menu_open` 第 1 點）。帶 `menu_open` 的那一版不 commit；
+5. **開原生選單的回覆**（暫停選單、`tower-question` 等）：塔台檔的 commit 排在寫 `awaiting_user`＋`menu_open` 的那次 Edit **之前**（6.10.1 起）：
+   寫好這次回覆的其他塔台檔（有工單時含 `waiting_user`、決策日誌等）→ commit → 一個 Edit 同時寫 `awaiting_user` 與 `menu_open` → 自檢 → 開選單。
+   開選單仍是最後一個動作，自檢與開選單之間不插其他工具呼叫（[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈誰寫、誰清〉`menu_open` 第 1 點）。
+   6.9.0～6.10.0 的建議是 commit 排在 Edit ① 與自檢之後、加 `menu_open` 的 Edit ② 之前；照舊寫不算違規。帶 `menu_open` 的那一版不 commit；
    選單回來後的下一次寫入會清掉 `menu_open`，那次寫入照本點第 1 項 commit。
 6. `*clear` 的換新對話：呼叫 `--new-conversation` 前塔台檔都已 commit（[auto-session.md](auto-session.md) § 塔台換新對話（`--new-conversation`）），與本點一致。
 

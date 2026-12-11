@@ -197,7 +197,7 @@ BAT 那一端怎麼換：
 - **只列這些路徑**：不用 `git add -A`、`git add .`、`git commit -a`，不夾帶別人的未提交變更（例如子模組指標、你正在改的檔、另一個塔台或 Worker 的檔）。commit 前先對寫過的檔跑寫入後自檢，解析失敗的檔不 commit。
 - **訊息**照 `auto_commit_format`（預設 `"chore: {description} ({scope})"`），`{scope}` 寫 `control-tower`，例如 `chore: dispatch <工單 ID> (control-tower)`。
 - **產品先、塔台檔後，不合併**：同一則回覆也修了產品的小地方時是兩個 commit，先 commit 產品檔，塔台檔最後（狀態檔或決策日誌可以記下產品 commit 的 hash）。
-- **開原生選單的回覆**：先寫待決、自檢、**commit**，再加 `menu_open`、開選單；開選單仍是最後一個動作（見[待辦分頁 › `menu_open` 分兩步寫](./bat-todo#menu-open-two-step)）。帶 `menu_open` 的那一版不 commit，選單回來後的下一次寫入會清掉它並照常 commit。
+- **開原生選單的回覆**（6.10.1 起）：先 **commit** 這次回覆到目前為止寫過的塔台檔，再用一個 Edit 同時寫待決與 `menu_open`、自檢，下一個動作就開選單（見[待辦分頁 › `menu_open` 的寫入順序](./bat-todo#menu-open-two-step)）。帶 `menu_open` 的那一版不 commit，選單回來後的下一次寫入會清掉它並照常 commit。6.9.0～6.10.0 的順序是先寫待決、自檢、commit，再加 `menu_open`、開選單。
 - **Worker 正在執行的工單**：塔台寫的執行中補充照常 commit，會一併帶入 Worker 在同一檔還沒提交的變更（例如寫到一半的回報區；這是現況，行為不變），Worker 之後照常 commit。塔台在工單裡寫的 `塔台答覆 Q-n` 行三個值都不另 commit（Worker commit 那一檔時帶入），是唯一不 commit 的塔台寫入。
 - `*clear` 交給 BAT 換新對話之前，塔台檔都已 commit。
 - 方法論回寫與重派前的方法論準備各有自己的單檔 commit，不看 `auto_commit`。
@@ -244,15 +244,23 @@ BAT 那一端怎麼換：
 
 正式版另依這次驗收補了三處措辭（行為不變）：commit 失敗時產品檔與塔台檔各寫一行、不是 git repo 時順帶一句「略過 commit」可以接受、`control-tower/SKILL.md` 的摘要補上「產品先、塔台檔後、不合併」。
 
+6.10.1 發佈前，Claude Code 塔台（`auto_commit: on`）實機觀察了 6.9.0 留下的三項（與 CT `CHANGELOG.md` `[6.10.1]` 的〈實機驗證〉同義）：
+
+- **開原生選單的回覆**：4 則開選單的回覆，塔台檔的 commit 都在加 `menu_open` 之前，commit 進去的狀態檔都沒有 `menu_open`（當時的兩步寫法）。6.10.1 把 commit 再往前移到寫待決之前，「帶 `menu_open` 的那一版不 commit」不變。
+- **收單那則回覆**：一個 commit 一起含狀態檔、決策日誌與收單快照。
+- **執行中補充**：塔台把補充寫進 Worker 正在執行的工單後當則 commit，兩次都沒有夾帶 Worker 的 commit。
+
 ### 已知未驗 {#auto-commit-unverified}
 
 與 CT `CHANGELOG.md` `[6.9.0]` 的 Known unverified 第 4～8 項同義（第 1～3 項是題號前綴與 agy 沙箱的事，見[待辦分頁 › 題號前綴 › 已知未驗](./bat-todo#prefix-unverified)）：
 
-4. 開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前：自動驗收用的非互動模式沒有原生選單，還沒有實機跑過。
-5. 收單那則回覆的 commit（工單改狀態、補記 session id、收單快照一起 commit）：需要真的 Worker，還沒有實機跑過。
-6. 寫進 Worker 正在執行的工單的補充（執行中補充）的 commit：需要真的 Worker，還沒有實機跑過。
+4. 開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前：自動驗收用的非互動模式沒有原生選單，還沒有實機跑過。**6.10.1 已驗證**（見[已經驗過的](#auto-commit-verified)）。
+5. 收單那則回覆的 commit（工單改狀態、補記 session id、收單快照一起 commit）：需要真的 Worker，還沒有實機跑過。**6.10.1 已驗證**（見[已經驗過的](#auto-commit-verified)）。
+6. 寫進 Worker 正在執行的工單的補充（執行中補充）的 commit：需要真的 Worker，還沒有實機跑過。**6.10.1 已驗證**（見[已經驗過的](#auto-commit-verified)）。
 7. Codex 塔台：`on` 時沙箱可寫 `.git`、回覆只寫塔台檔的情境沒有單獨跑（同時改產品檔的情境已通過）；`off` 沒有跑。
 8. Codex 塔台在預設沙箱下曾打算把產品檔與塔台檔放進同一個 commit（1 個樣本；沙箱擋下，所以沒有生效）；commit 失敗的那一行，3 次中 1 次照格式寫。6.9.0 已在 `SKILL.md` 摘要補上順序與「不合併」，並寫明兩種檔都失敗時各寫一行；補過之後沒有再實機跑。
+
+第 7、8 項 6.10.1 沒有改，仍照 `[6.9.0]`。
 
 6.8.1 列的「`auto_commit` 的適用範圍待釐清」（Antigravity CLI、Codex 塔台在 `auto_commit: on` 的專案沒有 commit）：6.9.0 已釐清，就是本節。
 

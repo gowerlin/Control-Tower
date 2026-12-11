@@ -59,14 +59,24 @@
 
 ## 開選單的那則回覆
 
-暫停或 `tower-question` 會開原生選單，而 6.5.1 起「開選單」必須是最後一個動作：加 `menu_open` 的那次 Edit 和開選單之間不能插任何工具呼叫
-（否則 BAT 收不到選單已開的訊號的那段空窗會拉長）。commit 也是工具呼叫，所以順序是：
+暫停或 `tower-question` 會開原生選單，而「開選單」必須是最後一個動作：寫 `menu_open` 之後不插其他工具呼叫。commit 也是工具呼叫，所以 commit 排在寫 `menu_open` 之前。
+6.10.1 起的建議順序（`awaiting_user` 與 `menu_open` 同一筆寫入）：
+
+```
+寫好其他塔台檔 → commit 塔台檔 → 一個 Edit 寫 awaiting_user＋menu_open → 自檢 → 開選單
+```
+
+6.9.0～6.10.0 的建議是兩步寫法裡的順序（照舊寫不算違規）：
 
 ```
 寫 awaiting_user（Edit ①）→ 自檢 → commit 塔台檔 → 加 menu_open（Edit ②）→ 開選單
 ```
 
-帶 `menu_open` 的那一版不 commit。選單回來之後的下一次寫入本來就會清掉 `menu_open`，那次寫入照常 commit，所以 commit 歷史裡不會留下 `menu_open`。
+改的原因：待辦分頁在 `awaiting_user` 存檔時就顯示題目，兩步之間（自檢、commit）作答的話，BAT 看不到 `menu_open`，回答會直接送進終端、選單卡住；
+同一筆寫入讓 `menu_open` 從題目出現就在，BAT 能先保留回答（見 `bat-integration.md` § 選單開著時待辦分頁作答（v6.4.0+）〈為什麼 6.10.1 改回同一筆寫入〉）。
+6.10.1 起選單每題的 `header` 也寫題號（`U-n`；設了前綴寫 `XX-U-n`），同一小節有說明。
+
+兩種順序都一樣：帶 `menu_open` 的那一版不 commit。選單回來之後的下一次寫入本來就會清掉 `menu_open`，那次寫入照常 commit，所以 commit 歷史裡不會留下 `menu_open`。
 
 ## 不是 git repo、commit 失敗
 
@@ -147,3 +157,6 @@ Codex 常在 `workspace-write` 沙箱裡跑，寫不了 `.git` 時就照上一�
   6.9.0 已在 `SKILL.md` 摘要補順序與「不合併」，並寫明兩種檔都失敗時各寫一行；補過之後沒有再實機跑
 
 預覽版列的兩項（新規則沒有實機跑過、Codex 沙箱的一行回報沒有實機跑過）大部分已經驗過，見〈已經驗過的〉；還沒驗的是上面第 4～7 項，第 8 項是驗收時新看到的。
+
+> 📌 **6.10.1 更新**：上面第 4～6 項已由 Claude Code 塔台實機觀察通過（開選單的 4 則回覆，塔台檔的 commit 都在加 `menu_open` 之前；收單回覆的 commit 一起含狀態檔、決策日誌與收單快照；
+> 執行中補充當則 commit，沒有夾帶 Worker 的 commit），見 CT `CHANGELOG.md` [6.10.1] § 實機驗證。第 7、8 項（Codex 塔台）仍未驗。
