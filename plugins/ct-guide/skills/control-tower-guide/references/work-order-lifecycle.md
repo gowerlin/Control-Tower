@@ -688,7 +688,8 @@ BAT `0.7.0-pre.7` 起提供一條結構化的問答通道，v5.7.0 接上它：
 
 ```
 Worker 照舊寫 ### 待塔台決策 Q-n、標 tower_question: open、commit 工單      ← 這三步不變（雙寫）
-  → bat-notify.mjs --ask 提問（題目只經 stdin 傳入；它自己會通知塔台 T#### 提問，不再另送；
+  → bat-notify.mjs --ask 提問（題目是一個 JSON 物件，寫成 q-n.json 再以 < 經 stdin 傳入，不是純文字；
+    指令最後要帶位置參數 "T#### 提問"；它自己會通知塔台 T#### 提問，不再另送；
     一次問多題時只有最後一題會叫醒塔台，v5.15.0／v6.0.0-beta.9，見下方〈一批只叫醒塔台一次〉）
   → MCP bat_wait_question 長輪詢等答覆（不能用就改 --wait-answer）
 塔台收到 T#### 提問 → MCP bat_list_questions 看到這一題

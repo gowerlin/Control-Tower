@@ -276,6 +276,7 @@ _playbooks/
 
 這和 append-only 不衝突：紀錄沒有被刪除或改寫，只是換了存放位置，索引仍指得到它。
 格式與步驟以 CT `decision-log-system.md` § 格式規則、§ 收斂 為準。
+v6.11.0 起，BAT 回報讀檔上限（`ctReadLimitBytes`）時預算改成上限 × 0.75、收斂目標改成預算的一半，索引表仍保留全部決策；見 `preview-read-limit-budget.md`。
 
 ### `_archive/` 冷區
 

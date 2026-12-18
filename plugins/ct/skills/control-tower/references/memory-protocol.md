@@ -79,10 +79,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.10.1"
+ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.10.1）"
+session: "2026-10-25 17:48 塔台 session（CT v6.11.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -241,7 +241,7 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.10.1"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.11.0"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定。值 `deliverables` 保留給日後狀態檔版的產出文件清單，現在不寫；v6.10.0+ 工單的 `deliverables` 不受本旗標控制（[work-order-template.md](work-order-template.md) § `deliverables`） |
 | `id_prefix` | 字串，選填（v6.8.0+），`^[A-Z]{2,4}$` | 專案前綴：待決、待執行編號給人看時寫成 `<id_prefix>-<id>`。**`_tower-state.md` frontmatter 頂層**的字串鍵，與 `inbox_features` 同層，**不在 `next_ids` 底下**。值取自設定 `project-prefix`；沒設或空字串時**不寫這個鍵**。讀者只在 `inbox_features` 有 `prefix` 時讀它。寫法、讀者規則與範例見下方〈專案前綴〉 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉）；v6.8.0+ 設了前綴也照舊短形 |
@@ -316,7 +316,7 @@ menu_open:
 
    ```yaml
    bat_contract: 2
-   ct_version: "6.10.1"
+   ct_version: "6.11.0"
    inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
    id_prefix: "XX"
    updated_at: "2026-12-08T14:30:00+0800"
@@ -641,7 +641,7 @@ v6.8.0 起另檢查 `id_prefix`（上方〈專案前綴〉）：頂層 `id_prefi
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.10.1"
+ct_version: "6.11.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -775,38 +775,77 @@ reminders:
 > 這裡的「BAT 塔台面板」是 BAT 視窗裡的指揮塔面板（總覽、決策、臭蟲、待辦池、工單各頁），不是上方 § 塔台狀態面板（塔台啟動時自己輸出的面板）。
 > **契約 v2**（v6.1.0+）：`_tower-state.md` frontmatter 多了上方 § 契約 v2 欄位，BAT 的「待辦」分頁讀它們；BAT 以狀態檔的 `bat_contract`
 > 與塔台分頁的宣告（[auto-session.md](auto-session.md) § 塔台分頁角色宣告）判斷雙方是否都是 v2。契約 v1 的讀法（本節以下各段）不變。
+> **v6.11.0**：下方 § 大小預算 改成依 BAT 回報的 `ctReadLimitBytes` 分兩級；沒有這個欄位時與 6.10.1 完全相同。`bat_contract`、`summary_version`、`inbox_features` 都不變。
 
 ### 大小預算
 
-- **BAT 讀檔上限 524,288 bytes**（512 KiB）。超過就整檔不讀。
-- **CT 預算 409,600 bytes（400 KB）**。預算到上限之間的空間，留給提示後到收斂前的幾個 session。
+> v6.11.0 起，上限與預算依 BAT 回報的 `ctReadLimitBytes` 分兩級。**本小節是兩級預算的唯一權威**（取值、級別、防呆、適用檔案、已知限制、
+> 讀取契約表、檢查時機與輸出）；其他文件只寫一句摘要並引用這裡。
+
+**兩級**（下方的檢查輸出與 [decision-log-system.md](decision-log-system.md) § 收斂 的切點目標都用這裡的「生效上限」「生效預算」）：
+
+| 級別 | 條件 | 生效上限 | 生效預算 |
+|---|---|---|---|
+| BAT 回報上限 | 本 session 取得的 `ctReadLimitBytes` 是正整數、且 ≥ 524,288 | 該值（例 4,194,304 = 4 MiB） | ⌊該值 × 0.75⌋（例 3,145,728 = 3 MiB） |
+| BAT 未回報上限 | 其他一切情況：沒有這個鍵（舊 BAT、舊 bat-server、不在 BAT 裡）、取不到（MCP 不可用或回錯誤、Codex／Antigravity CLI 塔台沒有 BAT MCP）、值不合格 | 524,288（512 KiB） | 409,600（400 KB） |
+
+「BAT 未回報上限」這一級與 6.10.1 完全相同。
+
+- **怎麼取 `ctReadLimitBytes`**：
+  - **時機**：Startup Protocol 在 BAT 內、`--set-role tower` 那一步處理之後呼叫 `bat_whoami` 的**那一次**（與下方 § 塔台狀態面板〈塔台 session 名稱提示〉同一次）
+    一併讀這個鍵；Antigravity CLI 塔台不印名稱提示，但分頁有 BAT MCP 時照樣呼叫這一次。不為它另呼叫。`*sync` 與本 session 之後的量檔**沿用啟動時取得的級別**，
+    不另查；換新對話或重新 `/control-tower` 啟動時才重取。
+  - **宣告還原**：BAT 重開後同一個 PTY 程序接回時，塔台宣告會還原，這個鍵仍在；⏻ 重啟、recovery 重建、新 PTY、Recovery「重新開始」不還原，
+    要重新 `--set-role tower`。CT 每次開工都宣告（Startup Protocol），所以照常取得，不另處理。
+  - **欄位**（BAT `0.8.4-pre.1` 以上；版號只給人看，CT 不比對）：整數 bytes，是 BAT 指揮塔面板讀 CT 熱檔的上限；只在**已宣告的塔台分頁**的 `bat_whoami`（BAT channel `terminal:whoami`）出現，
+    其他分頁沒有這個鍵（宣告失敗的分頁也沒有）。值由**回答這個分頁的主機**給（本機＝BAT 主行程；遠端視窗＝bat-server），所以舊 BAT、舊 bat-server 都沒有這個鍵。
+  - **順序**：MCP `bat_whoami` → helper CLI，各一次、不重試。現行 BAT helper 沒有對應 `terminal:whoami` 的指令（[auto-session.md](auto-session.md) § BAT MCP 唯讀 tool
+    的 `bat_whoami` 列：對應 helper CLI「無」），所以 MCP 不可用或回錯誤就等於沒有欄位；日後 BAT helper 若提供對應的唯讀查詢，照同節〈降級鏈〉在 MCP 之後取一次。
+  - **只看鍵在不在、值合不合格，不比對 BAT 版號**。值不是正整數（`0`、負數、小數、字串、`null`）或小於 524,288 → 當成沒有欄位（防呆：上限不會比 512 KiB 低）。
+- **預算到上限之間的空間**，留給提示後到收斂前的幾個 session。超過上限的檔 BAT 整檔不讀。
 - 以**整個檔**計，`_tower-state.md` 的 frontmatter（含契約 v2 的三個清單）也算在內。`_tower-state.md` 超過預算時先整理 `todo` 的長文
   （一則一句），再照下方 `<收斂方式>` 收斂本文。
 - 一律以**磁碟上的 UTF-8 位元組**計，不用字元數估算（中文一字 3 bytes）。量法：bash `stat -c %s <file>`；PowerShell `(Get-Item <file>).Length`。
 - **適用檔案**：`_tower-state.md`、`_decision-log.md`、`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml`，以及熱區每一張 `T*.md`、`BUG-*.md`、`PLAN-*.md`
   （BAT 讀這些檔都走同一個讀檔函式，上限相同）。
-- 超過上限時 BAT 各頁的表現（頁面空了或顯示「無法讀取」，都先量檔案大小）：
+  `ctReadLimitBytes` 只對 **BAT 指揮塔面板讀 CT 熱檔**有效；BAT 的檔案頁籤、Markdown 預覽等其他讀檔仍是 512 KiB，超過 512 KiB 的熱檔在那裡打不開是預期，不是錯誤。
+- **已知限制**：`ctReadLimitBytes` 只代表回答這個塔台分頁的那台主機。同一個專案若另從舊 bat-server 的遠端視窗看，超過 512 KiB 的檔在那裡仍讀不到
+  （BAT `>= 0.7.1-pre.9` 顯示「無法讀取」）。塔台不為此另查。
+- 超過上限時 BAT 各頁的表現（頁面空了或顯示「無法讀取」，都先量檔案大小）。表中的「上限」是讀檔那台主機的上限：**有 `ctReadLimitBytes` 的 BAT，上限是該值**；
+  其他 BAT 是 512 KiB。BAT `>= 0.7.1-pre.9` 超過上限顯示「無法讀取」，**不會靜默變空**；更舊的 BAT 決策、臭蟲、待辦池頁**靜默變空**。
 
 | BAT 頁 | 讀的檔 | BAT `>= 0.7.1-pre.9` | 更舊的 BAT |
 |---|---|---|---|
-| 總覽 | `_tower-state.md` | 顯示「無法讀取塔台狀態檔（File too large）」 | 同左 |
-| 決策 | `_decision-log.md` | 顯示「無法讀取 <檔名>」，附 KB 數與 512 KB 上限 | **不報錯**，顯示「沒有找到決策」 |
-| 臭蟲 | `_bug-tracker.md` | 顯示「無法讀取 <檔名>」，附 KB 數與 512 KB 上限 | **不報錯**，清單是空的 |
-| 待辦池 | `_backlog.md` | 顯示「無法讀取 <檔名>」，附 KB 數與 512 KB 上限 | **不報錯**，清單是空的 |
+| 總覽 | `_tower-state.md`、`_tower-config.yaml` | 顯示「無法讀取塔台狀態檔（File too large）」；有 `ctReadLimitBytes` 的 BAT 改成附 KB 數與上限（`_tower-state.md`、`_tower-config.yaml` 太大時都是） | 同左（不附 KB 數與上限） |
+| 決策 | `_decision-log.md` | 顯示「無法讀取 <檔名>」，附 KB 數與上限 | **不報錯**，顯示「沒有找到決策」 |
+| 臭蟲 | `_bug-tracker.md` | 顯示「無法讀取 <檔名>」，附 KB 數與上限 | **不報錯**，清單是空的 |
+| 待辦池 | `_backlog.md` | 顯示「無法讀取 <檔名>」，附 KB 數與上限 | **不報錯**，清單是空的 |
 | 工單 | 每張 `T*.md` | 那一張仍列在清單，狀態 UNKNOWN | 那一張從清單消失，不提示 |
 | BUG／PLAN 詳情 | 單據檔 | 展開時顯示讀取錯誤 | 同左 |
 
-  BAT `>= 0.7.1-pre.9` 的 Epics、Sprint 頁讀不到時同樣顯示「無法讀取 <檔名>」；檔案不存在照舊顯示空（不是錯誤）。512 KiB 上限沒變（BAT BUG-172）。
-- **400 KB 預算保留**：更舊的 BAT 超過上限仍會靜默變空，而塔台不知道使用者裝的 BAT 版本，所以下方的檢查時機與輸出不分 BAT 版本照做（D421）。
+  BAT `>= 0.7.1-pre.9` 的 Epics、Sprint 頁讀不到時同樣顯示「無法讀取 <檔名>」；檔案不存在照舊顯示空（不是錯誤）。沒有 `ctReadLimitBytes` 的 BAT 上限仍是 512 KiB（BAT BUG-172）。
+  「無法讀取」附的上限數字是回答讀檔那台主機實際用的上限，隨 BAT：有 `ctReadLimitBytes` 的 BAT 顯示該值（例「上限 4096 KB」）；
+  遠端視窗連到沒升級的 bat-server 時，那台主機不回報上限，仍顯示「上限 512 KB」。
+- **沒有欄位時維持 400 KB 的理由**：更舊的 BAT 超過上限仍會靜默變空，而沒有 `ctReadLimitBytes` 時塔台不知道讀檔的 BAT 是哪一版、上限多少，所以這一級
+  照 6.10.1 的 400 KB 預算與 512 KiB 上限、不分 BAT 版本照做（D421）。也不從 BAT 版號推上限：上限由回答分頁的主機決定，版號看不出遠端 bat-server 的上限。
 
 **檢查時機**：Startup Protocol（[../SKILL.md](../SKILL.md)）與 `*sync`（[work-order-system.md](work-order-system.md) § 主方法論 tracker 同步 › 同步流程）
-量上列的 `_` 開頭熱檔；`*sync` 另量熱區單據檔。只量大小（`stat`），不為此讀內容。結果：
+量上列的 `_` 開頭熱檔；`*sync` 另量熱區單據檔。只量大小（`stat`），不為此讀內容。兩者都用本 session 啟動時決定的級別（上方〈怎麼取〉）。結果：
 
 | 大小 | 輸出（一檔一行） |
 |---|---|
-| ≤ 409,600 | 不輸出 |
-| 409,601～524,288 | `⚠️ <檔名> <bytes> bytes，超過 400 KB 預算，建議收斂（<收斂方式>）` |
-| > 524,288 | `🔴 <檔名> <bytes> bytes，超過 512 KiB，BAT 塔台面板已讀不到這個檔（<收斂方式>）` |
+| ≤ 生效預算 | 不輸出 |
+| 生效預算 + 1 ～ 生效上限 | `⚠️ <檔名> <bytes> bytes，超過<級別>，建議收斂（<收斂方式>）` |
+| > 生效上限 | `🔴 <檔名> <bytes> bytes，超過 <上限>，BAT 塔台面板已讀不到這個檔（<收斂方式>）` |
+
+兩級代入後（實際門檻用 bytes 比，括號裡的 KB／MiB 只是顯示；措辭可調，一行，要帶出是哪一級）：
+
+| 級別 | ⚠️ 門檻與 `<級別>` | 🔴 門檻與 `<上限>` |
+|---|---|---|
+| BAT 回報上限（例 4,194,304） | > 3,145,728：`預算 3 MiB（BAT 回報上限 4 MiB）` | > 4,194,304：`BAT 回報上限 4 MiB` |
+| BAT 未回報上限 | > 409,600：`預算 400 KB（BAT 未回報上限）` | > 524,288：`512 KiB（BAT 未回報上限）` |
+
+回報上限不是整 MiB 時，顯示取到小數一位（bytes ÷ 1,048,576）；比較一律用 bytes。
 
 `<收斂方式>`：`_decision-log.md` → [decision-log-system.md](decision-log-system.md) § 收斂；`_tower-state.md` → 上方 § 自動更新時機 末段；
 `_bug-tracker.md`／`_backlog.md` → `*archive`（索引只列熱區單據，歸檔後 `*sync` 重建就會變小）；單張工單或單據 → 把附錄或長篇證據移到另外的檔，工單裡留連結。
@@ -1024,7 +1063,7 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
   （agy 塔台怎麼被辨識見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人）。
 - 提示內容（一行，措辭可調）：`提示：用 BAT「以塔台開啟 Claude」開塔台，其他專案的塔台就能在跨 session 清單直接找到你`。
 - 不顯示、不報錯、不另查：鍵不存在（舊 BAT）、MCP 不可用或回錯誤、非 BAT。這與上方「不得為了填欄位去跑額外掃描」一致：
-  `bat_whoami` 只在啟動時查這一次，不為它改跑其他查詢。
+  `bat_whoami` 只在啟動時查這一次，不為它改跑其他查詢（同一次也讀 `ctReadLimitBytes`，v6.11.0+，見 § BAT 塔台面板讀取契約 › 大小預算）。
 - 只在啟動時判斷一次，不重複提示；不阻擋啟動；不替使用者改名、不要求 BAT 改名。
 - 判斷「以 ` · Tower` 結尾」而不是「含 `Tower`」：工作區名稱本身可能含 `Tower`（例 `BMad-Control-Tower · <短 id>`）。
   名稱格式見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人，欄位見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool。

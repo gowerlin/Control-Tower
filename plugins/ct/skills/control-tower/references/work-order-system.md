@@ -710,7 +710,7 @@ bmad 時為 `sprint-status.yaml`（[adapters/bmad.yaml](adapters/bmad.yaml) `tra
 2. 讀取每張工單元資料（狀態、開始/完成時間）
 3. 交叉比對三方（塔台記憶 / 工單檔案 / 主方法論 tracker）；tracker 找不到且 `optional: true` → 只比對前兩方
 4. 以工單檔案為 single source of truth 修正差異
-5. 量熱檔大小，超過預算時在摘要加提示（[memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算）；
+5. 量熱檔大小，超過預算時在摘要加提示（v6.11.0+ 沿用本 session 啟動時依 `ctReadLimitBytes` 決定的級別，不另查；[memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算）；
    啟用 BUG 追蹤時，加未結 BUG 清理提示（[bug-plan-system.md](bug-plan-system.md) § BUG 單據 › 未結 BUG 清理提示）
 6. **frontmatter 自檢（只回報，v6.0.2+）**：對熱區跑一次 `python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py _ct-workorders/`
    （目錄裡的 `*.md`、不含子目錄，所以不掃 `_archive/`）。exit `1` → 在同步摘要列出每一處的檔名、行號、問題類型，並建議「把該值整個加引號

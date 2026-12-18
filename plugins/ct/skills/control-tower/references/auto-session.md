@@ -1253,6 +1253,9 @@ BAT `>= 0.7.0-pre.2` 啟動的 claude／codex 分頁（Settings「BAT MCP」預�
   `scope: towers` 的唯一用途見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人 第 2 步。
 - **自動換新的支援鍵**（v6.6.0+；BAT `0.8.2-pre.5` 起）：`bat_whoami` 在已宣告的塔台分頁可能多一個鍵，表示 BAT 支援自動換新對話；
   鍵名、讀法與用途只寫在 § 塔台換新對話（`--new-conversation`）第 1 點（同一個鍵裡的門檻值：同節第 6 點）。
+- **`ctReadLimitBytes`**（v6.11.0+；BAT `0.8.4-pre.1` 以上，CT 只看鍵在不在、不比版號，版號只給人看）：`bat_whoami` 在已宣告的塔台分頁可能多這個鍵（整數 bytes，BAT 指揮塔面板讀 CT 熱檔的上限，
+  由回答這個分頁的主機給）；其他分頁沒有。helper CLI 沒有對應查詢（上表「無」）。何時讀、防呆與兩級預算只寫在
+  [memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算。
 - **錯誤**：tool 結果 `isError: true` + `structuredContent.code`（`NOT_OWNER` / `NOT_FOUND` / `AMBIGUOUS` / `INVALID_ARGS` /
   `UNSUPPORTED`（BAT 太舊）/ `CONNECT_FAILED` / `AUTH_FAILED` / `FORBIDDEN` / `TIMEOUT` …）。
 - **判斷依據**：只看 `isError`（MCP）或 exit code（helper CLI）。`content` 的摘要文字與 stdout 的格式不參與判斷。
@@ -1631,6 +1634,7 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 | BAT 對 Codex 依安裝方式組呼叫字串（`--skill` 派工與面板一鍵派工） | v6.0.0-beta.6+ Codex 用 plugin 安裝也能接受 BAT 派工；需 BAT **`>= 0.7.2-pre.1`**。更舊的 BAT 對 Codex 一律送 `$ct-exec`，Codex 端只能用 zip 手動安裝；派工命令不變。見 § 依安裝方式的 skill 呼叫字串 |
 | `bat-terminal.mjs --new-conversation`、`bat_whoami` 的 `towerAutoNewConversation`（含 `contextThresholdPct`） | v6.6.0+ 塔台自動換新對話與 BAT 的 context 門檻；需 BAT **`>= 0.8.2-pre.5`**，並在 BAT 設定開啟自動換新（門檻值不看開關）。更舊的 BAT 沒有這個鍵：`*clear` 全過後印手動兩行、門檻用 CT 的 `clear_threshold_pct`。見 § 塔台換新對話（`--new-conversation`） |
 | `_tower-state.md` 頂層 `id_prefix`＋`inbox_features` 的 `prefix`（待決／待執行編號的專案前綴） | v6.8.0+ BAT 待辦分頁顯示長形 `XX-U-48`；需 BAT **`>= 0.8.2-pre.9`**。更舊的 BAT 不認得這兩項，顯示短形 `U-48`、照常能回答；BAT 送出的回答新舊版都是短形。CT 不看 BAT 版號，只照 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈專案前綴〉寫狀態檔 |
+| `bat_whoami` 的 `ctReadLimitBytes`（CT 熱檔讀檔上限） | v6.11.0+ 熱檔大小預算依它分級；需 BAT **`0.8.4-pre.1` 以上**，CT 只看鍵在不在、不比版號（版號只給人看）。更舊的 BAT、舊 bat-server 沒有這個鍵：預算照 6.10.1 的 400 KB／512 KiB。見 [memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算 |
 | RemoteServer | BAT 啟動後自動運行的 WebSocket server |
 | `terminal:created-externally` | 外部建立的終端 → UI 同步（縮圖 + xterm） |
 | `terminal:notify` | 通知事件 → Toast + Badge 冒泡 |

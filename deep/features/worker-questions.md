@@ -60,12 +60,12 @@ BAT 通道的題目只存在 BAT 主行程的記憶體裡，不寫檔、日誌�
 
 BAT 通道有幾條必須遵守的規則：
 
-- 題目、選項、說明與答覆文字**只走 stdin**，不得放進命令列參數。命令列會被原樣寫進 BAT 的 script 日誌，也會出現在程序列表與工具紀錄裡。6.0.2 起內容先用 Write 工具寫成檔（一題一個檔，例 `<scratchpad>/q-1.json`），再用 `< "<題目檔>"` 送入，不用 heredoc 或 PowerShell here-string；PowerShell 用 pwsh 7 的 `Get-Content -Raw <題目檔> | …`（見[長內容先寫檔](/lifecycle#long-content)）。
+- 題目、選項、說明與答覆文字**只走 stdin**，不得放進命令列參數。命令列會被原樣寫進 BAT 的 script 日誌，也會出現在程序列表與工具紀錄裡。6.0.2 起內容先用 Write 工具寫成檔（一題一個檔，例 `<scratchpad>/q-1.json`），再用 `< "<題目檔>"` 送入，不用 heredoc 或 PowerShell here-string；PowerShell 用 pwsh 7 的 `Get-Content -Raw <題目檔> | …`（見[長內容先寫檔](/lifecycle#long-content)）。題目是 stdin 上的**一個 JSON 物件**（`question`、`options`、`detail`、`blocking`，格式見下方），寫成 `q-n.json` 再以 `<` 送；寫成 `.txt` 純文字時 helper 回 `ask: INVALID_INPUT`，題目沒有登記（6.11.0 起 `ct-exec` 的摘要也寫明）。指令最後的位置參數 `"<工單 ID> 提問"` 不能少，少了 helper 直接失敗（`no-message`）。
 - `question` 以工單題號 `Q-n：` 開頭，內容和工單相同，塔台靠題號把兩邊對起來。
 - 等待的租約**每一題各自計算**：每一題從登記起 120 秒內要有第一次等待，之後同一題兩次等待的間隔也不得超過 120 秒；等其中一題不會替別題續約。超過的那一題，BAT 會判為沒人在等而過期。一次等好幾題時怎麼排，見[多題](#edge-cases)。
 - 不必事先判斷 BAT 版本：直接送，失敗了照降級表處理。
 
-題目檔用 Write 工具寫，內容是一行 JSON：
+題目檔用 Write 工具寫，內容是一行 JSON（一個物件，不是純文字；6.11.0 發佈前 Claude Code Worker 已實機照著送出、沒有 `INVALID_INPUT`，Codex Worker 還沒觀察）：
 
 ```json
 {"question":"Q-n：<一句話問題>","options":["<選項 A>","<選項 B>"],"detail":"Worker 建議：…","blocking":true}
@@ -149,9 +149,9 @@ BAT 這一端的提問介面，見 <BatLink path="control-tower#questions">BAT �
 ## 延伸閱讀 {#further-reading}
 
 - `control-tower/references/yolo-mode.md` § Worker 向塔台提問（v5.5.0+）（含 § 適用範圍、§ BAT 通道（v5.7.0+）、§ Worker 端、§ 塔台端、§ 計數、§ `worker_question_timeout` 的取值）
-- `ct-exec/SKILL.md` § Questions For Tower (`CT_MODE=yolo`, v5.5.0+)、§ Long Content Via Files（v6.0.2+）
+- `ct-exec/SKILL.md` § Questions For Tower (`CT_MODE=yolo`, v5.5.0+)（6.11.0 起 BAT 通道摘要寫明 JSON 題目檔與位置參數）、§ Long Content Via Files（v6.0.2+）
 - `control-tower-guide/references/work-order-lifecycle.md` § yolo 提問通道：Worker 改問塔台（v5.5.0）
-- CT 安裝與使用指南 § 2.33、§ 2.37、§ 2.38、§ 2.60
+- CT 安裝與使用指南 § 2.33、§ 2.37、§ 2.38、§ 2.60、§ 2.84；CT `CHANGELOG.md` `[6.11.0]`（Fixed）
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

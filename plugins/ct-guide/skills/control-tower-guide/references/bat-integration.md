@@ -638,6 +638,9 @@ CT 自己訂的預算是 400 KB（409,600 bytes），比 BAT 的上限低約 100
 提示不能只靠 BAT 那邊。第二，pre.9 的「無法讀取」只是讓問題**看得見**，那一頁照樣沒有內容；400 KB 預算的用處是在走到那一步之前先提醒。
 所以檢查時機與輸出不分 BAT 版本照做，數字也沒動。
 
+> **v6.11.0+**：BAT 在塔台分頁的 `bat_whoami` 回報 `ctReadLimitBytes`（BAT 對 CT 熱檔的讀檔上限，BAT `0.8.4-pre.1` 起放寬到 4 MiB）時，
+> 預算改成「上限 × 0.75」（3 MiB）、收斂目標改成預算的一半；沒有回報時就是本節的 400 KB／512 KiB。為什麼、兩級怎麼判斷、已知限制，見 `preview-read-limit-budget.md`。
+
 ### 格式：人看起來一樣，解析器不一樣
 
 契約其餘部分是各檔 BAT 依賴的寫法。共同的道理是：BAT 逐列讀 Markdown 表格，一行不是以 `|` 開頭又以 `|` 結尾，表格就在那裡結束；
@@ -836,6 +839,13 @@ BAT 的「產出文件」視圖讀工單 frontmatter 的選填鍵 `deliverables`
 不看 `inbox_features`、`bat_contract` 不變，需要 BAT `0.8.3-pre.2` 以上（預覽版），舊 BAT 直接忽略。BAT 讀到超長的欄位會截斷、`path` 超長整筆略過。
 為什麼、怎麼寫、BAT 怎麼讀，見 `preview-workorder-deliverables.md`（6.10.0-pre.1 預覽起，檔名沿用）。
 
+### 熱檔大小預算與 BAT 讀取上限（v6.11.0+）
+
+BAT 對 CT 熱檔放寬讀檔上限、決策頁改成分批顯示，並在**已宣告的塔台分頁**的 `bat_whoami` 回報 `ctReadLimitBytes`（值由回答該分頁的主機給）。
+CT 讀到就用「上限 × 0.75」當預算，讀不到就維持 400 KB；只看欄位、不比版號。BAT 端是 `0.8.4-pre.1` 以上（遠端視窗的 bat-server 也要升到同一版）；
+版號只給人看，CT 不比對。「無法讀取」附的上限數字是回答那台主機的上限（新 BAT「上限 4096 KB」，沒升級的 bat-server「上限 512 KB」）。
+為什麼、兩級怎麼判斷、收斂目標、已知限制，見 `preview-read-limit-budget.md`（6.11.0-pre.1 預覽起，檔名沿用）。
+
 ---
 
 ## 版本對照表
@@ -928,6 +938,8 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.10.0-pre.1（預覽，未發布；與穩定版 6.9.0 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.9.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。工單 frontmatter 新增選填鍵 `deliverables`（產出文件清單，Worker 收尾寫入，不受 `inbox_features` 控制），供 BAT 的產出文件視圖讀取（`preview-workorder-deliverables.md`） | 產出文件視圖要支援這個欄位的 BAT（尚未發布）；其他同 v6.9.0 | 舊 BAT 忽略這個鍵，工單卡片照舊；其他同 v6.9.0 |
 | v6.10.0（正式版 MINOR，取代 6.9.0；6.10.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.9.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。工單 frontmatter 新增選填鍵 `deliverables`（產出文件清單，Worker 收尾寫入，不受 `inbox_features` 控制），供 BAT 的產出文件視圖讀取；BAT 讀到超長的 `summary`／`version`／分類會截斷、`path` 超長整筆略過、`series` 格式不符只丟 `series`；已與 BAT 讀取端（原始碼測試）聯合驗收（`preview-workorder-deliverables.md`） | 產出文件視圖：BAT ≥ 0.8.3-pre.2（預覽版）；其他同 v6.9.0 | 舊 BAT 忽略這個鍵，工單卡片照舊；其他同 v6.9.0 |
 | v6.10.1（正式版 PATCH，取代 6.10.0） | BAT 介面、派工命令與契約 v2 欄位同 v6.10.0；`bat_contract` 仍是 2、`inbox_features` 的值與 `menu_open` 的形狀不變。開原生選單前的建議寫入順序改回一步（`auto_commit: on` 時先 commit，再用一個 Edit 同時寫 `awaiting_user` 與 `menu_open`、自檢後開選單）；Claude Code 選單每題的 `header` 寫題號，BAT 的選單交接用它辨識選單裡的題（上方〈為什麼 6.10.1 改回同一筆寫入〉） | 無新門檻（同 v6.10.0）；選單開出來之前的回答由 BAT ≥ 0.8.2-pre.1 在條件內保留 | 同 v6.10.0 |
+| v6.11.0-pre.1（預覽，未發布；與穩定版 6.10.1 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.10.1；`bat_contract` 仍是 2、`inbox_features` 的值不變。熱檔大小預算依塔台分頁 `bat_whoami` 回報的 `ctReadLimitBytes` 分級：有 → 上限 = 該值、預算 = 該值 × 0.75（4 MiB → 3 MiB）；沒有 → 512 KiB／400 KB。只看欄位、不比版號；決策頁分批顯示在 BAT 端（`preview-read-limit-budget.md`） | BAT 0.8.4 預覽版起（實際版號發版後補；尚未發布） | 沒有 `ctReadLimitBytes`：預算與上限照 6.10.1（400 KB／512 KiB），量檔與提示行為相同 |
+| v6.11.0（正式版 MINOR，取代 6.10.1；6.11.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.10.1；`bat_contract` 仍是 2、`inbox_features` 的值不變。熱檔大小預算依塔台分頁 `bat_whoami` 回報的 `ctReadLimitBytes` 分級：有 → 上限 = 該值、預算 = 該值 × 0.75（4 MiB → 3 MiB）；沒有 → 512 KiB／400 KB。只看欄位、不比版號；同一 PTY 接回時宣告還原、欄位仍在；「無法讀取」附的上限數字隨回答的主機；決策頁分批顯示在 BAT 端；已與 BAT 0.8.4-pre.1 聯合驗收（`preview-read-limit-budget.md`） | 3 MiB 預算：BAT ≥ 0.8.4-pre.1（預覽版；遠端視窗的 bat-server 也要同版）；其他同 v6.10.1 | 沒有 `ctReadLimitBytes`：預算與上限照 6.10.1（400 KB／512 KiB），量檔與提示行為相同 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

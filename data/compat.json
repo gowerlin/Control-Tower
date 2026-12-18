@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.10.1",
+  "ctVersion": "6.11.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -125,7 +125,7 @@
       "feature": "BAT 指揮塔面板讀不到檔時顯示「無法讀取」，索引只寫 critical 也算 High（讀取契約對照的 BAT 版本）",
       "ct": "v5.13.1",
       "bat": ">= 0.7.1-pre.9",
-      "note": "這個 BAT 版本是預覽版，已含在 0.8.0 以後的正式版。CT 寫檔不分 BAT 版本：400 KB 預算保留，索引照舊寫 🔴 High（critical）；更舊的 BAT 超過 512 KiB 仍靜默變空。沒有新的 CT 最低 BAT 版本。",
+      "note": "這個 BAT 版本是預覽版，已含在 0.8.0 以後的正式版。CT 寫檔不分 BAT 版本：400 KB 預算保留（6.11.0 起有 ctReadLimitBytes 時依它分級，見 v6.11.0 列），索引照舊寫 🔴 High（critical）；更舊的 BAT 超過 512 KiB 仍靜默變空。沒有新的 CT 最低 BAT 版本。",
       "source": "CHANGELOG.md [5.13.1]；memory-protocol.md § BAT 塔台面板讀取契約"
     },
     {
@@ -296,6 +296,13 @@
       "bat": ">= 0.8.3-pre.2",
       "note": "MINOR。這個 BAT 版本是預覽版。BAT 看到工單有 deliverables 就讀，不看 inbox_features；舊 BAT 不認得這個鍵、直接忽略，工單卡片與其他功能照舊，不必和 CT 同時升級。沒有寫這個鍵的工單（舊工單、〈預期產出〉沒有標記的新工單）在新 BAT 上不顯示產出文件、也不會出錯。BAT 讀到超長或格式不符的值比較寬鬆（summary、version、分類截斷；path 超長整筆略過；series 不符只丟 series），CT 照樣只寫合規的值、自檢會擋。其他最低版本都不變；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
       "source": "work-order-template.md § deliverables；CHANGELOG.md [6.10.0]；work-order-system.md § 回報處理流程（第 1.5 步）；Guide bat-integration.md § 版本對照表"
+    },
+    {
+      "feature": "熱檔大小預算依 BAT 回報的 ctReadLimitBytes 分級：塔台開工時從 bat_whoami 讀到就用上限 × 0.75 當預算（4 MiB 上限 → 3 MiB 預算），決策日誌收斂目標改成生效預算的一半以下；讀不到時與 6.10.1 相同（400 KB 預算、512 KiB 上限）",
+      "ct": "v6.11.0",
+      "bat": ">= 0.8.4-pre.1",
+      "note": "MINOR。這個 BAT 版本是預覽版；遠端視窗的 bat-server 也要升到同一版，那個視窗才回報上限。CT 只看欄位在不在、不比 BAT 版號：舊 BAT、舊 bat-server、不在 BAT 裡、Codex 或 Antigravity CLI 塔台沒有 BAT MCP 時照 400 KB 級，不必升級也不會出錯。這個上限只對 BAT 指揮塔面板讀 CT 熱檔有效；檔案頁籤、Markdown 預覽仍是 512 KiB。其他最低版本都不變；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。同版另寫明 Worker 用 BAT 通道提問時題目是一個 JSON 物件，不需要新 BAT。",
+      "source": "memory-protocol.md § BAT 塔台面板讀取契約 › 大小預算；decision-log-system.md § 收斂；CHANGELOG.md [6.11.0]；Guide bat-integration.md § 熱檔大小預算與 BAT 讀取上限"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

@@ -44,22 +44,67 @@ v5.13.0 起格式寫得更嚴，因為 BAT 指揮塔的決策頁也讀這個檔�
 
 append-only 的檔總會越長越大。超過大小預算時塔台會提示**收斂**，何時做由你決定：較舊的詳細紀錄**原文**搬到 `_archive/decisions/` 的封存檔，熱檔保留涵蓋全部決策的索引表，標了 🔴 的危害規則整段留在熱檔。搬的是位置、不是內容，所以和 append-only 不衝突。
 
+6.11.0 起，收斂的目標是讓熱檔回到**生效預算的一半以下**（BAT 回報上限 4 MiB 時約 1.5 MiB，沒有回報時約 200 KB，見下一節的[兩級預算](#budget-tiers)）；索引表照舊保留全部決策，不刪也不縮短索引列。BAT 沒有回報上限（400 KB 級）而索引表本身已經超過一半時，詳細紀錄盡量搬，範圍可以延伸到最新的決策；搬到只剩 🔴 危害規則仍然超過就停，記下現況並提示「這個檔在沒有回報上限的 BAT 上可能讀不到，升級 BAT 後即可」。封存檔名寫整段範圍（`_decision-log-D<起>-D<迄>.md`），範圍內因 🔴 留在熱檔的紀錄不影響檔名；收斂紀錄多記當時的級別。
+
 ## BAT 塔台面板為什麼會空 {#bat-panel}
 
 BAT 視窗裡的指揮塔面板（總覽、決策、臭蟲、待辦池、工單）直接讀 CT 寫的檔。v5.13.0 把 BAT 依賴的部分寫成一份讀取契約（v5.13.1 對照到 BAT `0.7.1-pre.9`），最常碰到的是檔案大小：
 
-- **BAT 的讀檔上限是 524,288 bytes（512 KiB）**，超過就整檔不讀。各頁的表現看 BAT 版本：
-  - BAT `0.7.1-pre.9`（預覽版，已含在 0.8.0 以後的正式版）起，決策、臭蟲、待辦池、Epics、Sprint 頁讀不到時顯示「無法讀取」和檔名，太大時附上 KB 數；太大的工單仍列在清單裡，狀態是 UNKNOWN。
+- **BAT 的讀檔上限**：沒有回報上限的 BAT 是 524,288 bytes（512 KiB）。6.11.0 起，BAT `0.8.4-pre.1` 以上在塔台分頁回報 `ctReadLimitBytes`（目前 4 MiB），指揮塔面板讀 CT 熱檔的上限就是這個值（見下方[兩級預算](#budget-tiers)）。超過上限就整檔不讀。各頁的表現看 BAT 版本：
+  - BAT `0.7.1-pre.9`（預覽版，已含在 0.8.0 以後的正式版）起，決策、臭蟲、待辦池、Epics、Sprint 頁讀不到時顯示「無法讀取」和檔名，太大時附上 KB 數；太大的工單仍列在清單裡，狀態是 UNKNOWN。「無法讀取」附的上限數字是回答讀檔那台主機實際用的上限：有回報上限的 BAT 顯示該值（例「上限 4096 KB」），遠端視窗連到沒升級的 bat-server 仍顯示「上限 512 KB」。
+  - 有回報上限的 BAT，決策頁讀得到超過 512 KiB 的決策日誌、分批顯示；同一個檔在 BAT 的檔案頁籤、Markdown 預覽仍受 512 KiB 限制、打不開，這是預期。
   - 更舊的 BAT 多數頁**不報錯**：決策頁顯示「沒有找到決策」，臭蟲與待辦池是空清單，太大的工單直接從清單消失。
-  - 總覽在兩種版本都會說檔案太大；檔案不存在時各頁照舊是空的，不算錯誤。
+  - 總覽在兩種版本都會說檔案太大；有回報上限的 BAT 讀 `_tower-state.md`、`_tower-config.yaml` 太大時也附 KB 數與上限。檔案不存在時各頁照舊是空的，不算錯誤。
 
   所以面板空了或說無法讀取，都先量檔案大小。
-- **CT 的預算是 400 KB（409,600 bytes）**，比上限低一截，留空間給「已經提示、還沒收斂」的那幾個 session。BAT 會報錯之後預算仍然保留：塔台不知道你裝的是哪一版 BAT，舊版超過上限照樣靜默變空；而且「無法讀取」只讓問題看得見，那一頁照樣沒有內容。
-- **量位元組，不數字元**：中文一個字佔 3 bytes。bash 用 `stat -c %s <檔>`，PowerShell 用 `(Get-Item <檔>).Length`。塔台啟動和 `*sync` 會量 `_tower-state.md`、`_decision-log.md`、`_bug-tracker.md`、`_backlog.md` 等熱檔（`*sync` 另量熱區單據），超過時印一行提示並指出收斂方式：決策日誌照上一節收斂，BUG 與待辦索引靠 `*archive` 歸檔後重建，單張工單把長篇證據移到另一個檔。提示不阻擋，塔台也不自動收斂。
+- **CT 的預算比上限低一截**：BAT 回報上限時是上限 × 0.75（4 MiB → 3 MiB），沒有回報時是 400 KB（409,600 bytes），留空間給「已經提示、還沒收斂」的那幾個 session。BAT 會報錯之後，沒有回報上限的這一級仍然保留 400 KB：這時塔台不知道讀檔的 BAT 是哪一版、上限多少，舊版超過上限照樣靜默變空；而且「無法讀取」只讓問題看得見，那一頁照樣沒有內容。
+- **量位元組，不數字元**：中文一個字佔 3 bytes。bash 用 `stat -c %s <檔>`，PowerShell 用 `(Get-Item <檔>).Length`。塔台啟動和 `*sync` 會量 `_tower-state.md`、`_decision-log.md`、`_bug-tracker.md`、`_backlog.md` 等熱檔（`*sync` 另量熱區單據），超過時印一行提示並指出收斂方式（6.11.0 起提示行帶出是哪一級，例「超過預算 3 MiB（BAT 回報上限 4 MiB）」「超過預算 400 KB（BAT 未回報上限）」）：決策日誌照上一節收斂，BUG 與待辦索引靠 `*archive` 歸檔後重建，單張工單把長篇證據移到另一個檔。提示不阻擋，塔台也不自動收斂。
 
 大小之外，契約也列出各檔 BAT 依賴的格式。例如 BUG 索引的狀態只看那一列所在的區段標題；嚴重度格子要寫 `🔴 High`，只寫 emoji 時 BAT 顯示 Unknown，按等級篩選就會漏掉。BAT `0.7.1-pre.9` 起只寫 `critical` 也算 High，但更舊的 BAT 會顯示 Unknown，所以 critical 的 BUG 在索引裡照舊寫 `🔴 High（critical）`。CT 不為了面板去改單據本身的值，只照契約寫索引。
 
 **字串寫法與寫入後自檢（v6.0.1+）**：檔案不大、面板還是少了下一個編號與待辦，再看 `_tower-state.md` 檔頭的機器可讀摘要能不能解析。摘要是 YAML frontmatter，只要一個值寫壞，整份都讀不到，BAT 照相容規則當成沒有摘要。最常見的是把含 Windows 路徑的文字放進雙引號字串（`\U`、`\b` 這類組合會被當成跳脫）。6.0.1 起 CT 寫 frontmatter 時，含反斜線的值用單引號或正斜線、自由文字一律加引號，寫完先跑 `check-frontmatter.py` 自檢、解析失敗不 commit（6.4.0 起另擋同一層重複的鍵 `duplicate-key`：重複的鍵一樣會讓面板整份讀不到，處理方式是合成一個鍵）；能解析的舊檔不追改（見[檔案即真相來源 › 字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。契約 v1（`summary_version: 1`）的欄位與型別都沒變，BAT 端不必改；已經寫壞的檔，在那個工作區的塔台換上 6.0.1、下次寫入並自檢時修好。
+
+### 兩級預算（6.11.0 起） {#budget-tiers}
+
+6.11.0 起，熱檔的大小預算依 BAT 回報的讀檔上限分兩級。決策日誌的索引表保留全部決策、只會越來越大，長期在用的專案光是索引就快超過 400 KB，收斂再也壓不回去；BAT 實測讀幾 MB 的檔不是瓶頸，於是對 CT 熱檔放寬讀檔上限，並在塔台分頁的 `bat_whoami` 回報 `ctReadLimitBytes`。
+
+| 級別 | 什麼時候 | 生效上限 | 生效預算 |
+|---|---|---|---|
+| BAT 回報上限 | 塔台開工時讀到的 `ctReadLimitBytes` 是正整數、且不小於 524,288 | 該值（目前 4,194,304 = 4 MiB） | 該值 × 0.75（3,145,728 = 3 MiB） |
+| BAT 未回報上限 | 其他情況：舊 BAT、舊 bat-server、不在 BAT 裡、Codex 或 Antigravity CLI 塔台沒有 BAT MCP、呼叫失敗、值不合格 | 524,288（512 KiB） | 409,600（400 KB） |
+
+- **怎麼取**：塔台開工時呼叫 `bat_whoami` 的那一次一併讀，不另呼叫；`*sync` 與之後的量檔沿用開工時的級別，換新對話或重新 `/control-tower` 才重取。BAT 的 helper CLI 沒有對應的查詢，所以 BAT MCP 不可用時就是讀不到。
+- **只看欄位在不在，不比 BAT 版號**：上限由回答塔台分頁的那台主機決定（本機是 BAT 主程式、遠端視窗是 bat-server），版號看不出遠端 bat-server 的上限。值不合格（`0`、負數、字串、小於 524,288）當成沒有欄位，上限不會比 512 KiB 低。
+- **需要的 BAT**：`0.8.4-pre.1` 以上（預覽版）；遠端視窗的 bat-server 也要升到同一版，那個視窗才回報上限。舊 BAT 不必升級，也不會出錯，塔台照 400 KB 級（見[相容版本對照](/versions/compatibility)）。
+- **宣告還原**：BAT 重開後同一個 PTY 程序接回時，塔台宣告會還原、欄位仍在；⏻ 重啟、recovery 重建、新 PTY、Recovery「重新開始」不還原，要重新宣告。塔台每次開工都宣告，所以照常取得。
+- **只對指揮塔面板有效**：BAT 的檔案頁籤、Markdown 預覽仍是 512 KiB，超過的熱檔在那裡打不開是預期，不是錯誤。
+- **已知限制**：值只代表回答這個塔台分頁的主機；同一個專案若另從舊 bat-server 的遠端視窗看，超過 512 KiB 的檔在那裡仍讀不到。
+- **沒有回報時與 6.10.1 完全相同**：門檻、量檔、提示與收斂都照舊，提示行只多標明「BAT 未回報上限」。契約版本不變（`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 不變），狀態檔不加預算欄位，設定鍵與命令也都不變。
+
+### 已經驗過的（6.11.0） {#budget-verified}
+
+6.11.0 發佈前，塔台與 Worker 以預覽版在暫存測試專案自動跑（非互動模式），BAT MCP 由回應形狀與實機相同的模擬 server 提供，可以設定帶不帶這個欄位、帶什麼值；欄位的實機回報與決策頁畫面另在 BAT `0.8.4-pre.1` 上確認（與 CT `CHANGELOG.md` `[6.11.0]` 的〈實機驗證〉同義）：
+
+- **BAT 實機回報**：BAT `0.8.4-pre.1` 的塔台分頁，`bat_whoami` 實際帶 `ctReadLimitBytes: 4194304`；BAT 重開、同一個 PTY 接回後仍帶。
+- **兩級門檻與提示行**（Claude Code 塔台）：回報 4 MiB 時，356,565 bytes 的決策日誌不提示、3,200,000 bytes 印 ⚠️「超過預算 3 MiB（BAT 回報上限 4 MiB）」、4,300,000 bytes 印 🔴「超過 BAT 回報上限 4 MiB」；不帶欄位時，450,000 bytes 印 ⚠️「超過預算 400 KB（BAT 未回報上限）」、600,000 bytes 印 🔴「超過 512 KiB（BAT 未回報上限）」，門檻與 6.10.1 相同。
+- **`*sync` 沿用**：同一個 session 開工後再跑 `*sync`，整個 session 只呼叫一次 `bat_whoami`，`*sync` 的提示行與開工相同。
+- **防呆與 MCP 不可用**：回報值 100000（小於 524,288）當成沒有欄位、照 400 KB 級；沒有 BAT MCP 時照 400 KB 級，不報錯、不重試、不改用其他查詢。
+- **Codex、Antigravity CLI 塔台**：取得欄位後同樣用 3 MiB 級、只呼叫一次，提示行與 Claude Code 相同。
+- **收斂兩個案例**：3 MiB 級、3,200,000 bytes 的決策日誌收斂後 1,572,254 bytes（不超過 1.5 MiB），索引列全留；400 KB 級、索引表 220,550 bytes 時，詳細紀錄搬到只剩 🔴 仍超過就停（900,000 → 241,222 bytes），記下現況與升級 BAT 的提示，索引列不刪、不縮短；熱檔與封存檔同一個 commit。
+- **BAT 決策頁**（在 BAT `0.8.4-pre.1` 實機看）：600,000 bytes 的決策日誌在決策頁讀得到、分批顯示；同一個檔在檔案頁籤顯示太大（預期）；4,300,000 bytes 的決策頁顯示「無法讀取」並附上限 4096 KB。
+
+同一版 Worker 提問題目寫成 JSON 的驗證見 [Worker 向塔台提問](./worker-questions#channels)。
+
+### 已知未驗（6.11.0） {#budget-unverified}
+
+與 CT `CHANGELOG.md` `[6.11.0]` 的 Known unverified 同義：
+
+1. 遠端視窗連到沒升級的 bat-server：依 BAT 的程式與測試，那台主機不回報欄位（塔台照 400 KB 級），超過 512 KiB 的檔顯示「無法讀取」並附上限 512 KB；還沒有實機觀察。
+2. 真實 BAT 的 Codex、Antigravity CLI 塔台分頁會不會帶這個欄位：CT 拿到欄位後的行為已驗證（見[已經驗過的](#budget-verified)），但 BAT 注入的 MCP（Codex）與 BAT 的 agy plugin（Antigravity CLI）在實機塔台分頁帶不帶這個鍵，目前只有 BAT 原始碼確認。
+3. Codex Worker 照新的提問摘要送出題目：還沒有觀察（Claude Code Worker 已驗證）。
+4. 真實 BAT 塔台分頁加上超過 3 MiB 的熱檔、同一次執行的端對端：還沒跑（欄位的實機回報與門檻行為分別驗過）。
+
+預覽版 6.11.0-pre.1 的四項：塔台讀到欄位、用 3 MiB 預算量檔已驗證（同一次執行的端對端是上方 4）；遠端舊 bat-server 是上方 1；Codex、Antigravity CLI 塔台取值在 CT 端已驗證，BAT 實機分頁帶不帶欄位是上方 2；Worker 照新摘要送出 Claude Code 已驗證，Codex 是上方 3。
 
 ## `ct-insights`：從紀錄看健康度 {#insights}
 
@@ -130,13 +175,15 @@ Worker 遇到問題時，塔台依序建議三層：
 ## 延伸閱讀 {#further-reading}
 
 - `ct-status/SKILL.md`（§ Modes、§ Read Order、§ Landing Zone Check、§ Status Buckets、§ Output）
-- `control-tower/references/decision-log-system.md` § 格式規格、§ 塔台操作流程、§ 與 `*sync` 的關係、§ 收斂
-- `control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約（§ 大小預算、§ 各檔要求、§ 值域對照（嚴重度／優先級））、§ YAML frontmatter 字串寫法與寫入後自檢（v6.0.1+）
+- `control-tower/references/decision-log-system.md` § 格式規格、§ 塔台操作流程、§ 與 `*sync` 的關係、§ 收斂（6.11.0 起切點目標是生效預算的一半以下）
+- `control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約（§ 大小預算（6.11.0 起依 `ctReadLimitBytes` 分兩級，兩級預算的唯一權威；收斂的切點目標見 `decision-log-system.md` § 收斂）、§ 各檔要求、§ 值域對照（嚴重度／優先級））、§ YAML frontmatter 字串寫法與寫入後自檢（v6.0.1+）
 - `ct-insights/references/analysis-rules.md` § Session 用量統計（`*insights sessions`）、§ 工具清單建議（`*insights tools`）（v6.1.1 起預設路徑跟隨 `CLAUDE_CONFIG_DIR`）；`ct-evolve/SKILL.md` § Session Evidence
 - `ct-insights/SKILL.md`（§ Scope、§ Analysis Flow、§ Report Rules）、`ct-insights/references/report-template.md` § 工單健康度（5 項指標）、§ 完整報告結構（Project / Global）
 - `spec/CT設計規格-ct-insights使用模式分析.md` § 三、分析維度、§ 四、三個作用域的詳細行為
 - `control-tower/references/fieldguide-commands.md`（§ 命令總覽）、`ct-fieldguide/SKILL.md`
 - `control-tower/references/debug-strategies.md` § Debug 三層防線、§ 品質閘門
+- `control-tower-guide/references/preview-read-limit-budget.md`（熱檔大小預算與 BAT 讀取上限，6.11.0）、`control-tower-guide/references/bat-integration.md` § 熱檔大小預算與 BAT 讀取上限（v6.11.0+）
+- CT `CHANGELOG.md` `[6.11.0]`；CT 安裝與使用指南 § 2.84
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

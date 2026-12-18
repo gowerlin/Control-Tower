@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.10.1 -->
+<!-- ct-exec-version: 6.11.0 -->
 
 # ct-exec
 
@@ -366,8 +366,23 @@ The single authoritative definition is `../control-tower/references/yolo-mode.md
 - The three steps above (write the questions, add `tower_question: open`, commit) are the same whether or not the BAT channel is used
   (v5.7.0, written to both places). Then send each question once, by exactly one of the two ways below; never both.
 - BAT channel (v5.7.0+, BAT `>= 0.7.0-pre.7`; authority § Worker 端 3-A, with the commands, exit codes, result fields and the
-  version/fallback table in § BAT 通道): unless `worker_question_timeout = 0`, send each question with `bat-notify.mjs --ask`, question
-  text on stdin only (never in argv; write it to a file first and send it with `<`, v6.0.2+, § Long Content Via Files), then keep calling `bat_wait_question` (fallback `--wait-answer --timeout-ms`) until it ends.
+  version/fallback table in § BAT 通道): unless `worker_question_timeout = 0`, send each question with `bat-notify.mjs --ask`, then keep
+  calling `bat_wait_question` (fallback `--wait-answer --timeout-ms`) until it ends.
+  The question goes on stdin only (never in argv), and it is **one JSON object, not plain text** (v6.11.0 clarification; the helper
+  rejects anything else with `ask: INVALID_INPUT`). Write it with the Write tool to `<scratchpad>/q-n.json` (one file per question, never a
+  `.txt`; § Long Content Via Files), then send it with `<`:
+
+  ```json
+  {"question":"Q-n：<one-line question>","options":["<option A>","<option B>"],"detail":"Worker 建議：…\n影響範圍：…\n阻塞：…","blocking":true}
+  ```
+
+  ```bash
+  "${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-notify.mjs" --ask --source "<工單 ID>" --target "$BAT_TOWER_TERMINAL_ID" --submit --expires-min <worker_question_timeout> "<工單 ID> 提問" < "<scratchpad>/q-n.json"
+  ```
+
+  That is the N = 1 command; with N ≥ 2 questions, questions 1 … N-1 use `--no-pty-write` in place of `--submit` (below). The positional
+  `"<工單 ID> 提問"` is required (without it the helper exits `1`, `no-message`). Field rules (`question` starts with the work order's `Q-n：`,
+  `options` without 「其他」, `detail`, `blocking: true`) and the PowerShell form live only in the authority, § Worker 端 3-A step 1.
   The 120 s lease counts per question (v6.0.0-beta.9): every question needs its own first wait within 120 s of its `--ask`, and no gap over
   120 s between two of its waits; waiting on one question never renews another. Each wait's timeout is `min(45, floor(90 / K))` s for
   K questions still waiting; wait on all of them each round, at the same time when the platform can (at most 8), otherwise in turn,

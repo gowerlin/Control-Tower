@@ -1,21 +1,127 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.10.1），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.11.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.10.1**（2026-12-12）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 79 版（v2.1.1 ～ v6.4.0）請看[演進史](./evolution)。
+目前版本 **v6.11.0**（2026-12-18）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 80 版（v2.1.1 ～ v6.5.0）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.11.0 <small>2026-12-18</small> {#v6-11-0}
+
+
+> **正式版：熱檔大小預算依 BAT 回報的讀檔上限分兩級。** 決策日誌的索引表保留全部決策，只會越來越大；長期在用的專案光是索引就快超過 400 KB 預算，收斂再也壓不回去。
+> BAT 對 CT 熱檔放寬讀檔上限，並在塔台分頁的 `bat_whoami` 回報 `ctReadLimitBytes`。塔台啟動時讀到這個值就用「上限 × 0.75」當預算（4 MiB 上限 → 3 MiB 預算）；
+> **讀不到就和 6.10.1 完全相同**（400 KB 預算、512 KiB 上限）。
+> 本版由 `6.11.0-pre.1` 預覽版定稿：塔台取值、兩級門檻、`*sync` 沿用、收斂與 BAT 決策頁已聯合驗收（見〈實機驗證〉），並依驗收與 BAT 的確認釐清五處條文（見〈Changed〉最後一項）。
+> **需要的 BAT**：要用 3 MiB 預算，需要 BAT `0.8.4-pre.1` 以上（預覽版）；遠端視窗的 bat-server 也要升到同一版，那個視窗才回報上限。舊 BAT、舊 bat-server 沒有這個欄位，
+> 塔台照舊用 400 KB 預算，不必升級也不會出錯。CT 只看欄位在不在、不比 BAT 版號，版號只是給人看的。其他功能需要的 BAT 與 6.10.1 相同。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.10.1 相同；狀態檔格式、設定鍵、命令都不變。
+> **plugin**：正式版 6.11.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.11.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.11.0`（Latest）；6.10.1 成為上一個穩定版，Release `ct-v6.10.1` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.10.1` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.11.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`references/memory-protocol.md`、`references/decision-log-system.md`、
+  `references/work-order-system.md`、`references/auto-session.md`、`references/version-governance.md`、`SKILL.md`、`adapters/bmad.yaml` 的註解）與 `ct-exec`
+  （BAT 提問通道的摘要）；其餘 6 個只改版號。
+- **`control-tower`、`ct-exec` 要一起換**：預算分級與收斂在 `control-tower`，Worker 提問題目寫成 JSON 的修正在 `ct-exec`（權威 `yolo-mode.md` 在 `control-tower`）；兩個一起換，塔台與 Worker 才是同一版規則。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.11.0。
+- **沒有 `ctReadLimitBytes` 的環境，行為與 6.10.1 相同**：舊 BAT、舊 bat-server、不在 BAT 裡、Codex 或 Antigravity CLI 塔台沒有 BAT MCP 時，照舊用 400 KB 預算與 512 KiB 上限
+  （超過時的提示行多標明「BAT 未回報上限」）。
+- **BAT**：要用 3 MiB 預算，需要 BAT `0.8.4-pre.1` 以上；遠端視窗的 bat-server 也要升，沒升的那台不回報上限，從那個視窗開的塔台照 400 KB 級。
+- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker session 仍照舊版規則。
+
+**從 `6.11.0-pre.1` 升級**：換 skill 檔案即可。相對 pre.1 多了兩點：BAT 版號寫成 `0.8.4-pre.1`（pre.1 時 BAT 還沒發版，沒有寫實際版號）；
+五處條文釐清（見〈Changed〉最後一項）。都是說明補強，取值、門檻與收斂的做法不變；用 pre.1 跑過的專案不必改什麼。
+
+### Changed
+
+- **熱檔大小預算分兩級**（`memory-protocol.md` § BAT 塔台面板讀取契約 › 大小預算，唯一權威）：
+  - **取值**：塔台在 Startup Protocol 呼叫 `bat_whoami` 的那一次一併讀 `ctReadLimitBytes`（不另呼叫）；`*sync` 沿用本 session 啟動時的級別，不另查。
+    BAT 的 helper CLI 沒有對應查詢，所以 BAT MCP 不可用時就是讀不到。
+  - **BAT 回報上限**：值是正整數、且不小於 524,288 → 生效上限 = 該值、生效預算 = 該值 × 0.75（取整數；4,194,304 → 3,145,728）。
+  - **BAT 未回報上限**：沒有這個欄位（舊 BAT、舊 bat-server、不在 BAT 裡、Codex 或 Antigravity CLI 塔台沒有 BAT MCP）、呼叫失敗、或值不合格（`0`、負數、字串、小於 524,288）
+    → 生效上限 524,288、生效預算 409,600，與 6.10.1 相同。
+  - **只看欄位在不在，不比對 BAT 版號**：上限由回答塔台分頁的那台主機決定，版號看不出遠端 bat-server 的上限。
+  - 檢查時機、適用檔案不變；超過預算或上限的提示行改用生效值，並帶出是哪一級（例「預算 3 MiB（BAT 回報上限 4 MiB）」、「預算 400 KB（BAT 未回報上限）」）。
+  - 這個上限只對 BAT 指揮塔面板讀 CT 熱檔有效；BAT 的檔案頁籤、Markdown 預覽仍是 512 KiB，超過的熱檔在那裡打不開是預期。
+  - 已知限制：值只代表回答這個塔台分頁的主機；同一個專案若另從舊 bat-server 的遠端視窗看，超過 512 KiB 的檔在那裡仍讀不到。
+  - 讀取契約表：註明有 `ctReadLimitBytes` 的 BAT 上限是該值；BAT 0.7.1-pre.9 起超過上限顯示「無法讀取」、更舊的 BAT 靜默變空，照舊寫明。
+- **決策日誌收斂的切點目標**（`decision-log-system.md` § 收斂）：從「約 200 KB」改成「生效預算的一半以下」（3 MiB 級約 1.5 MiB、400 KB 級約 200 KB）。
+  400 KB 級而索引表本身已超過一半時：詳細紀錄盡量搬，搬到只剩 🔴 危害規則仍超過就記錄現況，並提示「這個檔在沒有回報上限的 BAT 上可能讀不到，升級 BAT 後即可」；
+  不刪、不縮短索引列。收斂紀錄多記當時的級別。
+- 一句摘要並指回權威一節：`control-tower/SKILL.md` Startup Protocol 第 9 步、`work-order-system.md` `*sync` 第 5 步、`auto-session.md` § BAT MCP 唯讀 tool 與 BAT 依賴表
+  （寫 BAT `0.8.4-pre.1` 以上）、`memory-protocol.md` 的塔台 session 名稱提示。
+- **依聯合驗收與 BAT 的確認釐清五處**（權威仍只在 `memory-protocol.md` § 大小預算 與 `decision-log-system.md` § 收斂；取值、門檻、收斂做法不變）：
+  - **讀取契約表「總覽」列**：有 `ctReadLimitBytes` 的 BAT 讀 `_tower-state.md`、`_tower-config.yaml` 太大時，也附 KB 數與上限；更舊的 BAT 照原本的描述。
+  - **「無法讀取」附的上限數字隨 BAT**：是回答讀檔那台主機實際用的上限——有欄位的 BAT 顯示該值（例「上限 4096 KB」），遠端視窗連到沒升級的 bat-server 仍顯示「上限 512 KB」。
+  - **宣告還原的範圍**（〈怎麼取〉）：BAT 重開後同一個 PTY 程序接回時宣告會還原、欄位仍在；⏻ 重啟、recovery 重建、新 PTY、Recovery「重新開始」不還原，要重新宣告。
+    塔台每次開工都宣告，所以照常取得。
+  - **400 KB 級的收斂邊界**：範圍可以延伸到最新的決策（最近幾筆的詳細紀錄也搬走，索引仍在熱檔）。
+  - **封存檔名**：寫整段範圍；範圍內因 🔴 留在熱檔的紀錄不影響檔名，`*sync` 以標題計數、不從檔名推算筆數。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.11.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.11.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：本版章節由預覽改為正式；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Fixed
+
+- **Worker 用 BAT 通道問塔台時，題目寫成純文字送不出去**：`ct-exec` § Questions For Tower 的 BAT 通道摘要只寫「題目只走 stdin」，沒說要寫成 JSON，
+  有些 Worker 把題目寫成 `.txt` 純文字，helper 回 `ask: INVALID_INPUT`，要回頭查規則再重送。摘要改成照 `yolo-mode.md` § Worker 端 3-A 寫明：題目是 stdin 上的**一個 JSON 物件**
+  （`question`、`options`、`detail`、`blocking`），用 Write 寫到 `q-n.json` 再以 `<` 送；附一行完整指令，並提醒最後的位置參數 `"<工單 ID> 提問"` 不能少。
+  權威 `yolo-mode.md` 沒有改；Guide 的同一段摘要一併對齊。
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值不變；`--set-role` 的參數與輸出解析不變
+- `_tower-state.md` 的欄位不變（塔台狀態面板不加預算欄位，超過時才印提示行，與 6.10.1 相同）
+- 設定鍵不新增，命令不變；`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
+- **BAT 未回報上限時，量檔、提示與收斂的行為與 6.10.1 完全相同**（提示行文字多標明級別）
+- 決策日誌的索引表照舊保留**全部**決策（含已搬到封存檔的）
+- 方法論轉接不變（adapter 只改版號註解）
+- 歷史段落（本檔 `[6.11.0-pre.1]` 以前的段落、版號表舊列、安裝指南 § 2.83 以前的章節）與「v6.10.1+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+塔台與 Worker 以預覽版在暫存測試專案自動跑（非互動模式：`claude -p`、`codex exec`、`agy -p`），BAT MCP 由回應形狀與實機相同的模擬 server 提供，可以設定帶不帶這個欄位、帶什麼值；
+欄位的實機回報與決策頁畫面在 BAT `0.8.4-pre.1` 上另外確認。
+
+- **BAT 實機回報**：BAT `0.8.4-pre.1` 的塔台分頁，`bat_whoami` 實際帶 `ctReadLimitBytes: 4194304`；BAT 重開、同一個 PTY 接回後仍帶。
+- **Claude Code 塔台的兩級門檻與提示行**：回報 4 MiB 時，356,565 bytes 的決策日誌不輸出、3,200,000 bytes 印 ⚠️「超過預算 3 MiB（BAT 回報上限 4 MiB）」、
+  4,300,000 bytes 印 🔴「超過 BAT 回報上限 4 MiB」；不帶欄位時，450,000 bytes 印 ⚠️「超過預算 400 KB（BAT 未回報上限）」、600,000 bytes 印 🔴「超過 512 KiB（BAT 未回報上限）」，門檻與 6.10.1 相同。
+- **`*sync` 沿用**：同一個 session 開工後再跑 `*sync`，整個 session 只呼叫一次 `bat_whoami`，`*sync` 的提示行與開工相同。
+- **防呆與 MCP 不可用**：回報值 100000（小於 524,288）當成沒有欄位、照 400 KB 級；沒有 BAT MCP 時照 400 KB 級，不報錯、不重試、不改用其他查詢。
+- **Codex、Antigravity CLI 塔台**：取得欄位後同樣用 3 MiB 級、只呼叫一次，提示行與 Claude Code 相同。
+- **收斂兩個案例**：3 MiB 級、3,200,000 bytes 的決策日誌收斂後 1,572,254 bytes（不超過 1.5 MiB），索引列全留；400 KB 級、索引表 220,550 bytes：
+  詳細紀錄搬到只剩 🔴 仍超過就停（900,000 → 241,222 bytes），記下現況與升級 BAT 的提示，索引列不刪、不縮短；熱檔與封存檔同一個 commit。
+- **Worker 提問題目是 JSON**：Claude Code Worker 照新摘要寫出的題目檔是一個 JSON 物件、指令含位置參數；另以真實 BAT 送出一次，helper 成功、沒有 `INVALID_INPUT`，塔台已回答。
+- **BAT 決策頁**（使用者在 BAT `0.8.4-pre.1` 實機看）：600,000 bytes 的決策日誌在決策頁讀得到、分批顯示；同一個檔在檔案頁籤顯示太大（預期）；
+  4,300,000 bytes 的決策頁顯示「無法讀取」並附上限 4096 KB。
+
+### Known unverified
+
+1. 遠端視窗連到沒升級的 bat-server：依 BAT 的程式與測試，那台主機不回報欄位（塔台照 400 KB 級），超過 512 KiB 的檔顯示「無法讀取」並附上限 512 KB；還沒有實機觀察。
+2. 真實 BAT 的 Codex、Antigravity CLI 塔台分頁會不會帶這個欄位：CT 端拿到欄位後的行為已驗證（見〈實機驗證〉），但 BAT 注入的 MCP（Codex）與 BAT 的 agy plugin（Antigravity CLI）
+   在實機塔台分頁帶不帶這個鍵，目前只有 BAT 原始碼確認。
+3. Codex Worker 照新的提問摘要送出題目：還沒有觀察（Claude Code Worker 已驗證）。
+4. 真實 BAT 塔台分頁加上超過 3 MiB 的熱檔、同一次執行的端對端：還沒跑（欄位的實機回報與門檻行為分別驗過）。
+
+6.11.0-pre.1 的四項：1（塔台讀到欄位、用 3 MiB 預算量檔）已驗證，見〈實機驗證〉，同一次執行的端對端是上方 4；2（遠端舊 bat-server）是上方 1；
+3（Codex、Antigravity CLI 塔台取值）CT 端已驗證，BAT 實機分頁帶不帶欄位是上方 2；4（Worker 照新摘要送出）Claude Code 已驗證，Codex 是上方 3。
+6.10.1 的 2 項本版沒有改，仍照 `[6.10.1]` 段落；它指回的 6.10.0、6.9.0、`[6.7.0]` 各項也照各自的段落。
 
 ## 6.10.1 <small>2026-12-12</small> {#v6-10-1}
 
@@ -851,152 +957,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.10.1），
 - 建議的兩步寫入在真實塔台 session 的實際行為：規則依實際發生過的空窗寫成，換上 6.5.1 後尚未觀察塔台是否照這個順序寫、空窗縮短多少
 - BAT 0.8.2-pre.1 保留選單開出來之前的回答：CT 端沒有實機驗過，條件照 BAT 的說明寫進〈競態〉；BAT 端怎麼判斷以 BAT 文件為準
 
-## 6.5.0 <small>2026-11-30</small> {#v6-5-0}
-
-
-> **正式版：Antigravity CLI（`agy`）可以當 Worker，也可以當塔台。** Better Agent Terminal（BAT）工作區的預設 agent 設成 Antigravity CLI 時，塔台照原本的派工命令派工，
-> BAT 以 `agy … -i "/ct-exec T####"` 開 Worker 分頁，Worker 照 `ct-exec` 執行、回報、通知塔台；在 Antigravity CLI 分頁輸入 `/control-tower`，agy 就是塔台，
-> 暫停時可用 agy 自己的選單 `ask_question`。CT 內部的 runtime 名稱是 `antigravity`，agy 端的 CT 裝在 `~/.gemini/config/skills/`。
-> **同時修正**：在 Claude Code 底下啟動的 Codex 或 agy 會把父程序的 Claude session id 寫進工單；現在先判定自己是哪個 runtime、只讀那個 runtime 的變數，Codex 也開始寫自己的 session id。
-> 本版由 `6.5.0-pre.1`、`6.5.0-pre.2` 兩個預覽版定稿，並依實機驗收補上幾處寫法（見下方〈本版內容〉最後一點）。
-> 已在 BAT 0.8.1-pre.7 與 0.8.1-pre.8 上實機驗證（見下方〈實機驗證〉），〈已知未驗〉依結果改寫。
-> **需要的 BAT**：agy Worker 與 agy 塔台要 BAT ≥ 0.8.1-pre.7；從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8。只用 Claude Code、Codex 的話 BAT 需求不變：
-> 契約 v2 的最低 BAT 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，複選畫面仍是 `0.8.0-pre.8`，推薦標記與放棄控制項仍是 `0.8.0-pre.4`，契約 v2 以外的功能仍是 `>= 0.7.0-pre.7`。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變；agy 塔台寫的狀態檔欄位與值和其他塔台相同。
-> **plugin**：正式版 6.5.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.0），只有 Claude Code 與 Codex 的 plugin；agy 沒有 plugin 版 CT，用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.5.0`（Latest）；6.4.0 成為上一個穩定版，Release `ct-v6.4.0` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`（`runtimes` 多一個值 `antigravity`，相加）；內建 `bmad.yaml` 0.2.2（支援 agy）、`ct-adapter-pstack` 0.2.6（不支援 agy）。
-
-### 升級說明
-
-**從 `6.4.0` 升級**：只換 skill 檔案，不需要遷移。
-
-- **Claude Code、Codex 端**：照舊換 `~/.claude/skills/`、`~/.codex/skills/` 裡的 8 個 skill（8 個 `SKILL.md` 版本註解都變了；規則有改的是 `control-tower`、`ct-exec`、
-  `ct-help`、`ct-insights`，其餘 4 個只改版號）。只用 Claude Code 的人行為沒有差別；用 Codex 的人，工單的 `session_ids` 從 `unavailable` 變成 Codex 自己的 session id，
-  Codex 塔台開工條目的 session id 也從「session id 未知」變成自己的 id。
-- **要用 agy 時，另裝第三份**：把 8 個 skill 整組裝到 `~/.gemini/config/skills/`（同一層，skill 互相以 `../control-tower/…` 參照）。
-  不要裝到 `~/.agents/skills/`：Codex 也讀那裡，已在 `~/.codex/skills/` 裝了 CT 的話 Codex 會看到兩份。三端是各自獨立的安裝，請分別確認版號。
-- **agy 不讀 `CLAUDE.md`**：你放在使用者層 `CLAUDE.md` 的規則對 agy 不生效。需要的話自己放到 `~/.gemini/GEMINI.md`（CT 不代寫；例如「寫進檔案的時間值取自系統」這類提示）。
-  CT 自己需要的「時間值取自系統」已寫在 `ct-exec` 裡。
-- **BAT 版本**：
-  - agy Worker 與 agy 塔台要 BAT ≥ 0.8.1-pre.7。塔台不比較版號：看 BAT 的回傳有沒有 `agentSessionId` 鍵，沒有就不派 agy Worker
-  - 從 BAT 面板「▶ 執行」一鍵派 agy Worker 要 BAT 0.8.1-pre.8：較早的 BAT 從面板開出的 agy 分頁沒有 agy 偵測，塔台看不到 Worker 停在權限詢問。
-    在那之前請讓塔台派工（helper 派工在 0.8.1-pre.7 已驗證）
-  - BAT ≥ 0.8.1-pre.8 起，面板「▶ 執行」開的 Worker 分頁（Claude Code、Codex、agy）和塔台派工相同：工作區只有一個已宣告的塔台時綁定那個塔台（會通知、塔台收單時查得到、可以由塔台關分頁）；
-    沒有塔台或有多個塔台時是「受限 Worker」（不通知，給你一行手動訊息）。面板不設 `CT_MODE`，Worker 照 ask 處理（通知不帶 `--submit`）
-  - 🔴 BAT 不支援 agy 塔台時，**不要在 yolo 下用 agy 當塔台**：BAT 看不出 agy 在等你回答，Worker 通知送來的 Enter 會答掉 agy 的權限詢問。塔台開工時會印一行提醒
-- **開 agy 塔台**：BAT ≥ 0.8.1-pre.7 用新分頁選單「以塔台開啟 Antigravity」（啟動 `agy -i /control-tower`），或手動開一個 Antigravity CLI 分頁輸入 `/control-tower`。
-- **Windows**：agy Worker 的分頁建議用 pwsh 7 或 Git Bash。Windows PowerShell 5.1 傳給原生程式的參數不會跳脫雙引號，BAT 帶的信任參數會被拆壞（未實測）。
-- **有 Workflow 授權工單的塔台**：派工的 `--agent` 改成 `claude-cli`（Workflow 只有 Claude Code 有；`default` 可能解析成 Codex 或 agy）。
-- 新規則從換版後新開的 session 起生效；已開著的 session 仍照舊版規則。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.0（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）；要用 agy 另用 zip 裝第三份。
-
-**從 `6.5.0-pre.1` 或 `6.5.0-pre.2` 升級**：換 skill 檔案即可，不需要遷移；狀態檔與既有待決不用改，`ct_version` 在下一次寫入時自動變成 `"6.5.0"`。三端（含 agy）各換一次。
-
-- 從 `6.5.0-pre.2`：多了實機驗收後補的寫法——派 agy Worker 時派工摘要寫明 BAT 只信任這次的工作目錄、yolo agy Worker 的權限提醒、`hooks:` 與 `agentSessionId` 只在開工回合判讀、
-  BAT 版號、agy 塔台的多選改開 `ask_question`（有能力行時）、Windows 建議 pwsh 7 或 Git Bash、受限 Worker 與面板「▶ 執行」的說明、宣告被拒時面板 `分頁標題` 的值；其餘只有版號、預覽標示與文件（「6.5.0-pre.N 起」之類的版本標示改寫成 6.5.0）
-- 從 `6.5.0-pre.1`：另加 agy 當塔台的全部規則（見下方〈本版內容〉）
-
-### 本版內容（兩個預覽版合併整理）
-
-- **agy 當 Worker**（`auto-session.md` § Antigravity CLI Worker，唯一權威）：
-  - 派工命令不變（`--agent default --skill ct-exec --workorder …`）；BAT 依序組成 `agy`、信任參數 `--settings {"trustedWorkspaces":["<工作目錄>"]}`（只放命令列、不存檔）、
-    你的自訂參數、`-i "/ct-exec T####"`
-  - 支援判斷：BAT 的 MCP 回傳有 `agentSessionId` 鍵＝支援 agy Worker；沒有＝舊 BAT，不派。不看 `--set-role` 的 exit code（BAT 不認得的 `--agent` 值一律 exit `0`）
-  - 派給 agy Worker 時，派工摘要寫一句「BAT 以 `--settings` 只信任這次的工作目錄（不存檔）」；派 yolo 的 agy Worker 時再提醒一句「agy 的權限詢問不會自動通過」
-  - agy 的自訂參數不要放 `--settings`（放了 BAT 就不帶信任參數，新資料夾會跳信任對話框）；yolo 下 BAT 不自動加 `--dangerously-skip-permissions`，要不要加由你決定。
-    Worker 停下等你時，塔台只告訴你是哪個分頁，不代按、不重派
-  - 啟動確認：agy `>= 1.4.0` 送 OSC 7501，判讀和 Codex 相同；worktree 隔離派工也支援
-  - 只在開工回合判讀 `hooks:` 與 `agentSessionId`：agy 的 SessionStart 在第一則訊息時才跑，之前讀到的 `null`／`none (agy-plugin-missing)` 不算數
-  - 非 BAT 路徑：`CT_AGENT_CMD=agy`，寫法 `agy -i "/ct-exec T####"`
-- **agy 當塔台**（`auto-session.md` § Antigravity CLI 塔台 是總覽）：
-  - 開工宣告 `--set-role tower --bat-contract 2 --mode <m> --agent antigravity`（BAT 把分頁標題設成 `Antigravity CLI · Tower`）；`hooks:` 行認得 BAT 的三種 agy 值，其他值當成 BAT 不支援、印一行不擋啟動
-  - 暫停時的選單：只有開工輸出有 `  agent-menu: ok` 才開 agy 的 `ask_question`，沒有就用文字範本；面板的 `BAT 契約` 後面寫「（選單：可用）」或「（選單：文字範本）」
-  - 多選題：有能力行時同樣用 `ask_question` 的多選（不加放棄項，題尾提示在「其他」輸入「放棄」；回傳對不到選項標籤時當自由回答重新對齊），沒有能力行時用文字範本
-  - Esc：agy 的選單被關掉時回合不會結束，模型收到 `A1: User Skipped`；塔台把它當成 Esc：不做決定、不重開、不改用文字追問，簡短結束回合，之後在待辦分頁或終端回答即可
-  - 塔台之間的訊息：agy 沒有跨 session 訊息，回覆寫成 `_reply-*.md` 請你轉交（和 Codex 塔台相同）；Claude Code 塔台要送給 agy 塔台時也走轉交。CT 不要求 `/rename`
-  - 啟動面板不印「用 BAT『以塔台開啟 Claude』開塔台」那行；Workflow 與 `*insights sessions`／`*insights tools` 對 agy 不適用
-- **session id 先判定 runtime**（`ct-exec` § Phase 4 › Session id，唯一權威；塔台端 `memory-protocol.md` § 塔台 session id 引用）：Worker 與塔台都先依手上的工具判定 runtime，
-  只讀那個 runtime 的變數（Claude Code `CLAUDE_CODE_SESSION_ID`、Codex `CODEX_THREAD_ID`、agy `ANTIGRAVITY_CONVERSATION_ID`）；讀不到寫 `unavailable`，不改讀別家的。
-  收單補記先讀 BAT 的 `agentSessionId`（`null` 跳過），沒有這個鍵才讀 `claudeSessionId`
-- **安裝位置與寫入禁區**（`data-layer-architecture.md`）：agy 端裝 `~/.gemini/config/skills/`、備份放 `~/.gemini/config/skill-backups/`；Layer 1 寫入禁區加 agy 的 skill 目錄與 `~/.agents/skills/`
-- **方法論**：`runtimes` 多一個值 `antigravity`；負責某一層的 adapter 沒列 Worker 的 runtime 時，塔台不派、Worker 端該層退成自由文字。內建 `bmad` 支援 agy（`/{workflow}`、
-  偵測 `~/.gemini/config/skills/bmad-guide/`）；pstack 不支援，pstack 負責某一層的工單不派給 agy
-- **`ct-exec`**：「寫進檔案、commit、回報的時間值一律以指令取得系統時間」三種 runtime 都適用；工單內不用 agy 的 `/learn`、`/swarm`、`run_workflow`，`invoke_subagent` 只能唯讀並記錄
-- **實機驗收後補的寫法**（本版新加，規則方向不變）：BAT 版號；派工摘要的信任一句（`methodology-adapters.md` 的同一點改成引用這裡）；yolo agy Worker 的權限提醒；
-  只在開工回合判讀；agy 塔台的多選放寬；Windows 建議 pwsh 7 或 Git Bash；ct-help 寫明 agy 塔台的開法與 BAT 版號。
-  BAT 0.8.1-pre.8 重跑後再補：受限 Worker 與面板「▶ 執行」開的 Worker 分頁（和塔台派工一致）的說明、宣告被拒時面板 `分頁標題` 的值
-
-完整的條文改動逐項列在 CHANGELOG 的 `[6.5.0-pre.1]`、`[6.5.0-pre.2]`（預發行版的段落不在本頁）。
-
-### Changed
-
-- 版號 `6.5.0`：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.0 列）、`methodology-adapters.md` 版本歷史（契約不變）、
-  `bmad.yaml` 版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 版號 6.5.0（`adapter_version` 仍 0.2.6）
-- 預覽標示改成正式版：`memory-protocol.md` 範例的 `ct_version`、§ 契約 v2 欄位 開頭的引入說明；各檔「6.5.0-pre.1 起」「6.5.0-pre.2+」等版本標示改寫成 6.5.0（只改版本標示）；
-  `ct-adapter-pstack` 的說明
-- 規範補充（實機驗收的結果）：`auto-session.md` § Antigravity CLI Worker 第 1、2、3、6 點與 § Antigravity CLI 塔台；`memory-protocol.md`〈暫停的提問方式〉第 8 點與〈文字範本的多選提示〉；
-  `methodology-adapters.md` § 與 hook／session 路由的相處規則 第 6 點；`interactive-prompts.md`、`tower-config.md`（`interactive-prompts` 列）、`control-tower/SKILL.md`、ct-help 同步
-- 規範補充（BAT 0.8.1-pre.8 重跑的結果）：`auto-session.md` § 範圍權杖與分頁角色 第 3 點加「受限 Worker」與面板「▶ 執行」開的 Worker 分頁、第 4、5 點各補一句，
-  § Antigravity CLI Worker 第 2 點、§ 塔台分頁角色宣告 第 5、6 點；`memory-protocol.md` § 塔台狀態面板 的 `分頁標題` 值與 `bat_contract` 的說明；`work-order-system.md` § 收單補記 session id 第 2 步
-- BAT 拒絕塔台宣告時，面板分頁標題改顯示「未設定（宣告失敗）」，在 Worker 分頁開塔台時顯示「未設定（Worker 分頁）」，不再顯示「不支援（BAT 太舊）」；「不支援（BAT 太舊）」只留在 `BAT 契約` 欄
-- 安裝指南：§ 2.74 改成正式版（併入原 § 2.75）；§ 1 加一列；§ 1、§ 4.1、§ 4.2、§ 4.3 版號與 agy 說明；§ 13、§ 14 各列的版本標示改成 `v6.5.0+`
-- 本段〈已知未驗〉依實機驗收結果改寫，已驗與未驗分列
-
-### Unchanged
-
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；狀態檔的欄位、回答格式、確認行、`menu_open` 都不變
-- Claude Code 塔台與 Worker 的行為、派工命令、呼叫字串與安裝位置不變（只有 Workflow 授權工單的 `--agent` 改成 `claude-cli`）
-- `--set-role` 的參數與輸出、開工降級提示、契約 v2 的最低 BAT 版號 `0.8.0-pre.3`；設定鍵與預設值（沒有新鍵）、狀態值、命令
-- 方法論契約 `ct-methodology-adapter/v1`、`check-frontmatter.py`、`validate-adapter.py`
-- 歷史段落（本檔 `[6.5.0-pre.2]` 以前的段落、版號表舊列、安裝指南 § 2.73 以前的章節）與「v6.5.0+」等引入標記不改
-
-### 實機驗證（已驗證）
-
-在 BAT 0.8.1-pre.7 與 0.8.1-pre.8 的隔離執行環境上，以 agy 1.5.20、隔離的家目錄實機跑過兩輪（0.8.1-pre.8 那一輪重跑面板派工；另以舊 BAT 0.8.1-pre.6 跑 agy 塔台的相容情境）。
-由 BAT 主導自動化跑完五個情境（agy Worker、Worker 停下等你、面板派工、agy 塔台、舊 BAT 搭 agy 塔台），再由 CT 逐項判定：沒有發現會擋正式版的行為錯誤，
-唯一不合格是派工紀錄少寫一行信任說明（本版已改成必寫的一句）。
-
-- **agy Worker 的派工與執行**：塔台照舊送 `--agent default`、沒有另加 `--agent antigravity`；Worker 開工、執行、commit、寫回報、先 commit 再通知塔台，通知用完整工單 ID
-- **信任只放命令列**：沒有跳信任對話框，agy 的設定檔沒有存下工作目錄
-- **向塔台提問**：agy Worker 沒有用 `ask_question`，題目從檔案送出；塔台把問題轉給你、沒有代決
-- **session id**：agy Worker 與 agy 塔台寫的是自己的 conversation id，和 BAT 回報的值、工單〈完成狀態〉三方相同；塔台收單補記讀 `agentSessionId`
-- **Worker 停下等你**：塔台照斷點 D 請你處理，沒有送按鍵、沒有重派；權限詢問答完後照常收單
-- **方法論**：agy 端裝了 bmad-guide 時偵測與降級照條文；工單要求的方法論不能派給 agy 時，塔台改走自由文字並在派工摘要寫明原因
-- **agy 塔台開工**：宣告 `--agent antigravity`，依能力行判斷支援、不看 exit code；`hooks: ok` 時不印提示；面板寫「（選單：可用）」、沒有名稱提示
-- **agy 塔台的選單**：單選題開 `ask_question`、有放棄項；Esc（`User Skipped`）那一回合簡短結束、不寫檔、不重開，之後的回答照常處理；`menu_open` 只在開選單那次寫入
-- **多選題經待辦分頁作答**：塔台開了 `ask_question` 的多選、沒有放棄項；從 BAT 待辦分頁勾選送出後，BAT 代按 Esc、塔台照常解析成多選並確認
-- **塔台之間的訊息**：agy 塔台寫轉交檔請你轉交，沒有要求 `/rename`
-- **舊 BAT 搭 agy 塔台**：BAT 回不認得的值時印一行、改用文字範本、yolo 下印警語，不自己改模式
-- **BAT 0.8.1-pre.8 重跑（面板派工）**：從面板「▶ 執行」派 agy Worker 時，session id 三方相同（conversation id ＝ BAT 回報的 `agentSessionId` ＝ 工單）；派綁定塔台的 Claude Code Worker 時，通知不帶 `--submit`，塔台收單補記 session id、關閉 Worker 分頁都正常；受限 Worker 不通知、給手動訊息；在 Worker 分頁開塔台時宣告被拒，但不擋開工、不重試
-- 驗收過程中每一份工單與狀態檔都通過 `check-frontmatter.py`
-
-### Known unverified（已知未驗）
-
-`[6.4.0]` 以前列的項目不變。`[6.5.0-pre.1]`、`[6.5.0-pre.2]` 列的項目除下列各項外都已在實機驗過（見上方〈實機驗證〉）。
-本版仍未實機驗證的路徑：
-
-1. 在 agy 選單裡直接勾選送出時，多選的回傳格式：驗收只驗了從待辦分頁作答的路徑；對不到選項標籤時當自由回答重新對齊，最差是多問一次
-2. Windows PowerShell 5.1 當 agy Worker 的 shell：驗收全程用 pwsh 7 或 Git Bash；5.1 會拆壞信任參數是依它傳參數的方式推得
-3. agy Worker 實際跑 BMad workflow（`worker.invoke.antigravity`）：需要在 agy 端裝 BMad-Method，驗收只裝了 bmad-guide
-4. 工單有 pstack 負責的層時不派 agy Worker：規則已寫，驗收的情境解析下來沒有任何一層由 pstack 負責，沒有走到
-5. Codex 塔台或 Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存：沒有 Codex 環境
-6. worktree 隔離派 agy Worker：依 BAT 的實測（Git Bash、pwsh 7、worktree 派 agy 都正常），CT 端沒有另驗
-7. agy plugin 版的 CT：6.5.0 沒有提供，用 `agy plugin …` 安裝未驗證
-8. Linux、遠端（WSL／SSH）的 agy：只在 Windows 驗過
-9. `*insights sessions`／`*insights tools`：6.5.0 不支援 agy（`session_ids` 照寫、統計時略過）
-
-### Known limitations（已知限制）
-
-- OSC 的 payload 上限是 4096 bytes：agy 的 done 序列超過時整個被丟（agy 會先自己截短，實測沒遇到）
-- 驗收用隔離的家目錄試用 agy 時，登入憑證與 `%APPDATA%\antigravity\` 不跟著家目錄走，agy 啟動時會改寫裡面的設定檔
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 89 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 90 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 79 版與九個世代
+- [演進史](./evolution)：更早的 80 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。
