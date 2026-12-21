@@ -726,6 +726,7 @@ Input: text (e.g. "T0227 完成"), detection (TerminalDetection)
 |-----|------|------------|
 | `CT_MODE` | `--mode <value>` | `ct-exec` § BAT Notify And Fallback / `ct-done` § BAT Notify 分流 |
 | `CT_INTERACTIVE` | `--interactive` → `1`; `--no-interactive` → `0` | `ct-exec` 研究模式偵測 |
+| `CT_RUN_MODE`（v6.12.0+） | BAT 在執行 `claude -p "/ct-exec <id>"` 的分頁注入 `print`（塔台不帶任何 flag） | `ct-exec` § Mode And Environment › Run mode（唯一權威）：`print` 時不等待、不問人、`CT_INTERACTIVE` 視為 `0`；與 `CT_MODE` 互不覆蓋；沒有設定或空字串＝現行行為 |
 
 ### Worker 側讀取規則
 
@@ -775,7 +776,7 @@ compgen -e | grep -E '^(BAT|CT)_' | sort                                     # b
 - `BAT_REMOTE_TOKEN` **任何時候**只記「已設定」（或「未設定」），不印、不遮罩後印（下方 § 範圍權杖與分頁角色 第 2 點「權杖的值不得外流」）。
 - 不用 `env`、`set`、`export -p`、`printenv`（不帶變數名）、`Get-ChildItem Env:BAT*`（不加 `-ExpandProperty Name`）等會列出整組變數值的寫法，
   也不用「先印再用 `sed` 遮」的寫法：遮罩只遮得到名稱含 `TOKEN` 的變數。
-- **明列例外**（刻意只讀單一非祕密變數，照舊）：判斷模式的 `CT_MODE`、`CT_INTERACTIVE`；落點檢查記錄的 `BAT_WORKSPACE_ID`（`ct-exec` § Landing Zone Check › Recording）；
+- **明列例外**（刻意只讀單一非祕密變數，照舊）：判斷模式的 `CT_MODE`、`CT_INTERACTIVE`；判斷執行方式的 `CT_RUN_MODE`（v6.12.0+，`ct-exec` § Mode And Environment › Run mode；不是祕密，可以照原值記錄）；落點檢查記錄的 `BAT_WORKSPACE_ID`（`ct-exec` § Landing Zone Check › Recording）；
   worktree 的 `CT_HOME`、`CT_WORKTREE`、`CT_WORKTREE_BRANCH`、`CT_WORKTREE_BASE` 證據（`ct-exec` § Worktree Isolation）。一次讀一個變數、一個指令
   （例：`printenv CT_MODE`，再另一個指令 `printenv CT_INTERACTIVE`）：不把多個名稱放進同一個 `printenv`，也不把讀值的指令和列名稱的指令串成同一行。
 - **唯一可以寫值的例外**（v6.0.0-beta.10+）：`CLAUDE_CODE_SESSION_ID`（Claude Code session id，不是秘密）。Worker 收尾時把它的值寫進工單 frontmatter
@@ -917,6 +918,7 @@ Fallback：
   |---|---|---|
   | 一般工單 | `default` | 照工作區設定，可能是 Claude、Codex 或 Antigravity CLI |
   | 有 `Workflow 使用授權` 的工單（[workflow-engine.md](workflow-engine.md) § 同意治理） | **`claude-cli`** | Workflow 只有 Claude Code 有；`default` 可能解析成 codex 或 agy，授權會被靜默違反。`claude`、`claude-code` 在 BAT 也解析成 `claude-cli`，CT 一律寫 `claude-cli`。所有支援 `--skill` 派工的 BAT 都接受，不需要判斷版本 |
+  | API 額度 Worker（帶 `--credit api`，v6.12.0+） | **`claude-cli`** | 只有 claude 能用 API 額度跑；`default` 解析成 codex 或 agy 時 BAT 以 `not-claude` 拒絕（exit `14`）。被拒改派訂閱時改回 `default`。見 § API 額度 Worker |
 
   其他派工參數不變。Antigravity CLI Worker 的支援判斷與限制見 § Antigravity CLI Worker
 - `--skill` + `--workorder` 是 agent-neutral payload；Tower skill 不寫 `/` 或 `$` prefix（也不寫 `ct:`），由 BAT app `terminal:create-agent-command` 依 resolved agent 組出 `/ct-exec T####`（Claude）或 Codex 寫法（`$ct-exec T####`；Codex 只裝 CT plugin 時，BAT `>= 0.7.2-pre.1` 送 `$ct:ct-exec T####`，更舊的 BAT 叫不到），各 agent／安裝方式／BAT 版本的寫法見下方 § 依安裝方式的 skill 呼叫字串（v6.0.0-beta.5+）
@@ -931,7 +933,9 @@ Fallback：
   > 無前綴的 `T####` 不受此版本邊界限制。
   > 舊版 BAT 的處置見下方 § 舊版 BAT 降級規則。
 - `--isolation worktree`（v5.3.0+，選用）：只在工單 frontmatter 有 `isolation: worktree` 時加在上方參數之後；沒有就不加。規則見下方 § worktree 隔離派工
-- `--wait-started 30000`（v5.6.0+，BAT `>= 0.7.0-pre.6`）：本塔台 session 未判定「不支援 `--wait-started`」時，加在上方所有參數（含 `--isolation worktree`）的最後；
+- `--credit api --max-budget-usd <n> [--model <id>]`（v6.12.0+，選用）：只在判斷表成立、派 API 額度 Worker 時，加在 `--isolation worktree`（有的話）之後、
+  `--wait-started` 之前，同時 `--agent` 改 `claude-cli`、加 `--no-interactive`；工單 `credit` 不是 `api` 時不帶任何 `--credit*` 參數。規則見下方 § API 額度 Worker
+- `--wait-started 30000`（v5.6.0+，BAT `>= 0.7.0-pre.6`）：本塔台 session 未判定「不支援 `--wait-started`」時，加在上方所有參數（含 `--isolation worktree`、`--credit` 那一組）的最後；
   已判定不支援就不加，命令與 v5.5.1 逐字相同。四種結果、舊 BAT 降級與 `started:` 行解析見 § Worker 啟動確認
 - 新終端自動出現在 BAT UI 終端縮圖列
 - xterm.js 自動綁定 PTY output，使用者可即時互動
@@ -1635,6 +1639,7 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 | `bat-terminal.mjs --new-conversation`、`bat_whoami` 的 `towerAutoNewConversation`（含 `contextThresholdPct`） | v6.6.0+ 塔台自動換新對話與 BAT 的 context 門檻；需 BAT **`>= 0.8.2-pre.5`**，並在 BAT 設定開啟自動換新（門檻值不看開關）。更舊的 BAT 沒有這個鍵：`*clear` 全過後印手動兩行、門檻用 CT 的 `clear_threshold_pct`。見 § 塔台換新對話（`--new-conversation`） |
 | `_tower-state.md` 頂層 `id_prefix`＋`inbox_features` 的 `prefix`（待決／待執行編號的專案前綴） | v6.8.0+ BAT 待辦分頁顯示長形 `XX-U-48`；需 BAT **`>= 0.8.2-pre.9`**。更舊的 BAT 不認得這兩項，顯示短形 `U-48`、照常能回答；BAT 送出的回答新舊版都是短形。CT 不看 BAT 版號，只照 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈專案前綴〉寫狀態檔 |
 | `bat_whoami` 的 `ctReadLimitBytes`（CT 熱檔讀檔上限） | v6.11.0+ 熱檔大小預算依它分級；需 BAT **`0.8.4-pre.1` 以上**，CT 只看鍵在不在、不比版號（版號只給人看）。更舊的 BAT、舊 bat-server 沒有這個鍵：預算照 6.10.1 的 400 KB／512 KiB。見 [memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算 |
+| `bat_whoami` 的 `apiCreditWorker`、`bat-terminal.mjs … --credit api --max-budget-usd <n> [--model <id>]`（exit `14`）、`bat_get_state` 的 `apiCost` | v6.12.0+ API 額度 Worker；需 BAT **`0.8.4-pre.6` 以上**，CT 只看 `apiCreditWorker` 鍵在不在、不比版號（版號只給人看）；沒有這個鍵 → 一律派訂閱 Worker，與 6.11.0 相同。helper 不認 `--credit` → exit `1` + `Unknown option '--credit'`，改派訂閱一次。見 § API 額度 Worker |
 | RemoteServer | BAT 啟動後自動運行的 WebSocket server |
 | `terminal:created-externally` | 外部建立的終端 → UI 同步（縮圖 + xterm） |
 | `terminal:notify` | 通知事件 → Toast + Badge 冒泡 |
@@ -1684,6 +1689,8 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 隔離工單（`--isolation worktree`，v5.3.0+）的 exit `7` 與 exit 非 `0` 不走降級鏈，改依 § BAT 內部終端路由 › worktree 隔離派工 第 3、4 點。
 帶 `--wait-started` 的派工（v5.6.0+）有兩個例外，都依 § Worker 啟動確認：exit `8` **不是**派發失敗（分頁已建立），不走降級鏈、不重派；
 exit `1` 且 stderr 含 `Unknown option '--wait-started'`（沒有建立分頁）時去掉該參數重派一次。
+帶 `--credit api` 的派工（v6.12.0+）另有兩個例外，都依 § API 額度 Worker 第 5 點：exit `14`（BAT 拒絕，沒有建立分頁）不走降級鏈、不提示錯誤，改派訂閱一次；
+exit `1` 且 stderr 含 `Unknown option '--credit'`（helper 太舊，沒有建立分頁）同樣改派訂閱一次，本 session 記成「不支援 API Worker」。
 
 ### 反 anti-pattern
 
@@ -1700,6 +1707,145 @@ exit `1` 且 stderr 含 `Unknown option '--wait-started'`（沒有建立分頁�
 ### 來源
 
 BUG-020 翻盤事件（專案 B 2026-05-07，T0729 翻盤調查 / T0731 _local-rules.md Layer 3 落地 / CP-T0733 系統層升級）。CT v5.0.1 patch release 將此規則納入系統層。
+
+## API 額度 Worker（`--credit api`，v6.12.0+）
+
+> 本節是塔台派 API 額度 Worker 的**唯一權威定義**：能力偵測（`bat_whoami` 的 `apiCreditWorker`）、判斷表、預算表、派工參數、
+> BAT 拒絕（exit `14`）與舊 helper 的處理、本 session 的記憶旗標。其他部分各只寫一處，本節不複述：
+> 設定鍵 `api_credit_worker`（值、預設、`ask` 怎麼問、`*config`）見 [tower-config.md](tower-config.md) § `api_credit_worker`；
+> 工單鍵 `credit`／`api_max_budget_usd`／`api_model`／`api_cost_usd` 見 [work-order-template.md](work-order-template.md) § `credit` 與 API 額度欄位；
+> BAT 包裝程式代送的 `需要協助` 怎麼分辨、怎麼處置，與收單補記花費，見 [work-order-system.md](work-order-system.md)
+> § 回報處理流程 › API Worker 未收尾、§ 收單補記 API 花費；Worker 端（`CT_RUN_MODE=print`）見 `ct-exec/SKILL.md` § Mode And Environment › Run mode。
+> 介面契約以 BAT 為準（BAT 的 API 額度 Worker 契約，CT 與 BAT 已定稿），CT 不得更改參數名、值域、輸出格式或 exit code 語意。
+
+**1. 為什麼、核心不變式**
+
+API 附送額度只涵蓋 `claude -p` 這類非互動執行，所以 BAT 把 API 額度 Worker 放在「API 額度」分頁裡用 `claude -p "/ct-exec <工單 ID>"` 跑，
+key 由 BAT 加密保存、只放進那個分頁的 env；CT 不存、不讀任何 API key。開關有兩層：BAT 設定的「自動判斷使用 API 額度」（BAT 全域一個、不分工作區，預設停用）
+決定這台 BAT 允不允許，CT 的 `api_credit_worker`（預設 `auto` = 跟著 BAT 開關）決定這個專案用不用。
+
+🔴 **CT 只看 `bat_whoami` 回傳有沒有 `apiCreditWorker` 鍵**（以及第 2 點的條件）。鍵不存在（舊 BAT、BAT 還沒出這一版、分頁沒有宣告為塔台）
+→ 一律派訂閱 Worker，派工命令、輸出與 exit code 判讀都和 6.11.0 逐字相同，不提示。這比照 `towerAutoNewConversation`、`ctReadLimitBytes`
+的慣例：不比 BAT 版號、不升 `bat_contract`、不加 `inbox_features`。
+
+**2. 能力偵測（什麼時候讀、條件）**
+
+- **什麼時候讀**：派一張工單之前，判斷表第 1、3 條（含第 5 條放寬的 `sizing: M`）都成立時，呼叫 `bat_whoami` **一次**。每張工單各讀一次，
+  不沿用本 session 之前的結果（剩餘金額會變）；上方 § 塔台換新對話 第 6 點「本 session 讀過就沿用」的規則不適用。判斷表第 1 條或第 3 條不成立 → 不讀。
+- **BAT 派工時不檢查剩餘額度**：從讀 `bat_whoami` 到派工之間有空窗，預算在這段時間被調低時，該張照原上限跑完，下一張依新的 `bat_whoami` 判斷。
+- **可用的條件**（全部成立才算可用）：回傳有 `apiCreditWorker` 鍵，而且
+  `supported == true`、`enabled == true`、`keyStored == true`、`version == 1`、`remainingUsdEstimate` 是數字、`budgetUsd` 不是 `null`（也不能缺少）。
+- **不可用** → 照現行流程派訂閱 Worker，**不提示**。唯一例外：`supported`、`enabled` 都是 `true` 而 `keyStored` 是 `false` 時，派工摘要加一行
+  「BAT 沒有存 API key，本單用訂閱」。`enabled: false` 是使用者自己關的，不提示。
+- BAT MCP 不可用（沒有 `bat_whoami`、呼叫出錯）→ 當成不可用。helper 沒有對應的查詢，不降級到 helper、不讀 `bat-scripts.log`。
+- 不在 BAT 內（`BAT_SESSION` 不是 `1`）→ 不讀，照現行流程。
+- `periodEndsAt` 只給判斷表第 5 條用：缺少或不是可解析的日期時間 → 第 5 條不成立，其他照常。
+
+**3. 判斷表**
+
+全部成立才派 API 額度 Worker；任一不成立 → 照現行流程派訂閱 Worker，不提示（第 2 點的 `keyStored` 例外除外）。
+
+1. `api_credit_worker` 的生效值不是 `off`；是 `ask` 時本 session 已答「用」，或還沒問過（還沒問過時本條暫時算成立；第 2～5 條也都成立，
+   就先照 [tower-config.md](tower-config.md) § `api_credit_worker` 問一次，回答前不派這張）；而且本 session 沒有記成「停止派 API」或「不支援 API Worker」（第 6 點）。
+2. 第 2 點的條件成立。
+3. 工單適合：
+   - 類型是下列之一：合併工單（`type: chore` 而且 `kind: merge`）、`type: docs`，或 `sizing: S` 的 implementation／bugfix
+     （`type` 是 `impl`、`implementation`、`fix` 或 `bugfix`）。其他類型（含 research、verification、`test`、`audit`、`spike`、`refactor`、不是合併的 chore）一律不適合；
+   - 不需要實機或 UI 實測；`interaction.interactive` 不是 `true`；沒有 `Workflow 使用授權`；
+   - frontmatter `methodology` 不存在、是 `none`，或各層 adapter 的 workflow 不會自己開背景子代理（adapter 的 `session.subagents.background` 不是 `true`，
+     或本單的 workflow 不在它的 `only_in` 裡；欄位見 [methodology-adapters.md](methodology-adapters.md) 欄位表 `session`）。`-p` 會等背景工作做完再多跑一回合（BAT 實測：等待上限不可依賴），
+     `CT_RUN_MODE=print` 的 Worker 也不啟動背景子代理（`ct-exec/SKILL.md` § Mode And Environment › Run mode）；
+   - 不是 `ct-done` 補救派工；不是 Renew 重派（`renew_count` ≥ 1 的派工一律訂閱，Renew 一律開新分頁）。
+4. 本單預算 `api_max_budget_usd` = 下表該類型的值 × 模型係數，四捨五入到小數 2 位；條件是 `remainingUsdEstimate` ≥ `api_max_budget_usd`
+   （BAT 的剩餘估計已經扣掉安全邊際，CT 不再另外打折）。
+5. 期末放寬：`periodEndsAt` 距離現在 ≤ 3 天（還沒過期）**而且** `remainingUsdEstimate` ≥ 2 × 本單預算 → 第 3 條放寬到 `sizing: M` 的 implementation／bugfix。
+
+**預算表**（Opus 等價 USD 的 P90；資料：BAT 使用資料 2026-11-23～2026-12-21，280 張工單）
+
+| 類型 | 預算（USD） | 備註 |
+|---|---|---|
+| 合併工單（chore） | 3.27 | |
+| docs | 3.92 | 樣本少，用中位數 |
+| bugfix（`fix`、`bugfix`） | 11.39 | |
+| implementation（`impl`、`implementation`） | 14.97 | 期末放寬的 `sizing: M` 用同一個值 |
+
+- 這些數字寫死在本節、附資料期間；**每次發 MINOR 前用 `*insights sessions` 重算一次**。不開設定鍵（數字跟著實測資料走，不是使用者偏好）。
+- 塔台可以個別覆寫某張工單的 `api_max_budget_usd`；覆寫值不低於 USD 1（低於這個值，一輪就可能超出數倍）。欄位值域仍是 0.01～100（BAT 接受的範圍）；覆寫時第 4 條用覆寫後的值比較。
+- **`--max-budget-usd` 是軟上限**：claude 每一輪結束才檢查花費，實際花費可能比上限多一輪（實測：上限 USD 0.05 時一輪花了 0.28）。
+  每期總額的最後防線是 BAT 設定的本期預算與 Anthropic Console 工作區的月上限，不是這個值。
+- **模型係數**：Opus 1、Sonnet 0.5。模型一律跟工作區設定（BAT 工作區的 claude 參數）；CT 讀不到工作區設定，所以以 Opus 計（係數 1）。
+  只有塔台個別指定 `api_model` 時才寫這個鍵、才帶 `--model`；指定的 id 含 `sonnet` 時係數 0.5，其他一律 1。不預設 Sonnet。
+
+**4. 派工參數**
+
+API 額度派工 = 上方 § BAT 內部終端路由 › 執行方式 的現行派工命令，只改這幾處：
+
+- `--agent` 改 `claude-cli`（`default` 可能解析成 codex 或 agy，BAT 會以 `not-claude` 拒絕）；
+- 一律加 `--no-interactive`；
+- `--skill` 只用 `ct-exec`（`ct-done` 不派 API）；
+- 隔離工單照舊帶 `--isolation worktree`；
+- 在 `--wait-started` **之前**加 `--credit api --max-budget-usd <api_max_budget_usd> [--model <api_model>]`；`--wait-started 30000` 照舊放在最後
+  （本 session 已判定不支援時不帶，同 § Worker 啟動確認 第 2 點）。
+
+```bash
+"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" \
+  --notify-id "$BAT_TERMINAL_ID" --workspace "$BAT_WORKSPACE_ID" \
+  --cwd "<專案根目錄>" \
+  --mode <yolo|ask|off|on> --no-interactive \
+  --agent claude-cli --skill ct-exec --workorder <工單 ID> \
+  [--isolation worktree] \
+  --credit api --max-budget-usd <api_max_budget_usd> [--model <api_model>] \
+  --wait-started 30000
+```
+
+- helper 路徑 fallback、Node 解析、PowerShell 寫法同 § 執行方式；參數合法值見 § 安全邊界。
+- 工單 `credit: subscription` 或沒有 `credit` 鍵 → **不帶任何 `--credit*` 參數**（不送 `--credit subscription`），命令與 6.11.0 相同。
+- **派之前**先改工單 frontmatter：`credit: api`、`api_max_budget_usd: <值>`、`worker_question_timeout: 0`（API 工單一律 `0`，不論模式），有個別指定時另寫 `api_model`；
+  寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢。
+- **派工摘要**加一行：`API 額度 Worker（估計剩 USD <remainingUsdEstimate>，本單上限 USD <api_max_budget_usd>）`；另加一句「API Worker 沿用工作區 claude 參數的權限模式」。
+  `auto-session: ask`／`on` 時這一行放在本來就要顯示的派工確認或摘要裡，不另外問使用者。
+- 判讀照 § BAT 派發成功判讀規則 與 § Worker 啟動確認；exit `8`、exit `7`（隔離）的處理不變；exit `14` 與 helper 不認 `--credit` 見第 5 點。
+
+**5. BAT 拒絕（exit `14`）與舊 helper**
+
+- **exit `14`**：BAT 拒絕這次 API 額度派工，**不建分頁、不建 worktree**（BAT 契約），所以立刻改派不會出現兩個 Worker。
+  - **不走 § 降級鏈、不提示錯誤**。去掉 `--credit`、`--max-budget-usd`、`--model`，`--agent` 改回 `default`，`--interactive`／`--no-interactive` 改回一般派工的值，
+    其餘參數（含 `--isolation worktree`、`--wait-started`）不變，**改派訂閱一次**。
+  - 改派前工單 frontmatter 改 `credit: subscription`，`worker_question_timeout` 改回一般派工的值（yolo 寫生效值，非 yolo 刪掉這一行）；
+    `api_max_budget_usd`、`api_model` 留著當紀錄（`credit` 不是 `api` 時沒有人讀）。
+  - 改派的結果照一般規則判讀（一般工單 exit 非 `0` 走 § 降級鏈、隔離工單依 § worktree 隔離派工 第 3、4 點），不再重試。
+  - 原因：stderr 取符合 `^credit: CREDIT_UNAVAILABLE ([a-z-]+)$` 的行，**只用來挑提示、決定本 session 還派不派 API**：
+
+    | 原因 | 意思 | 提示 | 本 session 之後 |
+    |---|---|---|---|
+    | `disabled` | BAT 設定的開關關著（讀 `bat_whoami` 之後才關） | 不提示 | 記「停止派 API（disabled）」；之後每張仍讀 `bat_whoami`，讀到 `enabled: true` 就清掉這個旗標 |
+    | `no-key` | BAT 沒有存 API key | 一行「BAT 沒有存 API key，本單改用訂閱」 | 記「停止派 API」 |
+    | `auth-token` | 啟動 BAT 的環境有非空的 `ANTHROPIC_AUTH_TOKEN`（BAT 只拒絕會傳進 Worker 分頁的這個變數，也就是 BAT 自身的啟動環境；BAT 工作區／全域設定的環境變數不會傳進 helper 派的 API Worker，只設在那裡不會 exit `14`） | 一行提示，並寫一筆 `user_actions`（請使用者檢查啟動 BAT 的環境；[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位） | 記「停止派 API」 |
+    | `remote` | 遠端分頁或 headless | 不提示 | 記「停止派 API」 |
+    | `not-claude`、`not-ct-exec` | CT 送錯參數（CT 的錯） | 一行提示，決策日誌記一筆 | 照常（下一張照規則送） |
+    | 其他、讀不到原因 | BAT 新增的原因 | 一行提示，寫出原文代號 | 記「停止派 API」 |
+
+- **舊 helper**：exit `1` **而且** stderr 含 `Unknown option '--credit'`（helper 不認這個參數，沒有建立分頁）→ 同樣改派訂閱一次（做法同上），
+  本 session 記成「不支援 API Worker」，不提示錯誤。BAT 主程式支援、helper 太舊時才會發生（`bat_whoami` 有鍵但 helper 跟不上）。
+  改派時若又因 `Unknown option '--wait-started'` 失敗，照 § Worker 啟動確認 第 5 點；各條降級各自最多一次。
+- **stderr 的使用範圍**同 § Worker 啟動確認 第 6 點：判斷以 exit code 為主，stderr 只用來選路與挑提示，不決定成敗。
+
+**6. 本 session 的記憶旗標**
+
+- 「停止派 API」（附原因）與「不支援 API Worker」**只記在塔台 session 記憶**：不寫 config、不寫 `_tower-state.md`、不寫工單，比照 § Worker 啟動確認 第 5 點。
+  新 session 從頭判斷。
+- 會記「停止派 API」的情形：上表；`api_credit_worker: ask` 時本 session 答「不用」；以及包裝程式代送的 `credit-exhausted`、`budget-reached`、`max-turns`、`permission-denied`、`key-source-mismatch`
+  （[work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾）。
+
+**7. 與其他規則的關係**
+
+- 重派前回收舊 Worker 分頁、收單回收、`--close-worker` 的參數與 exit code 都不變。BAT 在包裝程式結束前把 API Worker 分頁的 `--close-worker` 當成忙碌、不關
+  （細節以 BAT 為準）；CT 照現行 exit code 表處理，不另外判斷。
+- `ct-done` 補救、Renew 重派一律訂閱（判斷表第 3 條）；補救派工被 BAT 以 `not-ct-exec` 拒絕就是 CT 的錯（上表）。
+- 驗證狀態（v6.12.0 記載）：已在 BAT `0.8.4-pre.6` 以真 key 實機驗收 API 派工、收單補記花費、exit `14` `disabled` 改派、`enabled: false` 直接訂閱、
+  `budget-reached` 代送後 Renew 訂閱、剩餘不足時訂閱、讀 `bat_whoami` 後預算被調低（BAT 不拒絕）、隔離工單的 API 派工、舊 helper 改派；
+  `auth-token` 的 CT 端處置以替身 helper 驗，BAT 端以 BAT 單元測試驗。未驗：包裝程式結束前 `--close-worker` 不關分頁的延後路徑（實測時都已結束）、
+  Anthropic 端額度真的用完（`credit-exhausted`）、`auth-token` 以真 BAT 端對端、`key-source-mismatch`／`max-turns`／`permission-denied` 只有紙上核對。
 
 ## Worker 啟動確認（`--wait-started`，v5.6.0+）
 
@@ -1851,6 +1997,7 @@ BAT 內部終端（BAT_SESSION=1）
 | BAT 隔離派工 | 上兩列的指令尾端加 `--isolation worktree` | BAT（v5.3.0+，僅工單有 `isolation: worktree` 時；見 § BAT 內部終端路由 › worktree 隔離派工） |
 | BAT 派工啟動確認 | 上三列的指令最尾端加 `--wait-started 30000` | BAT（v5.6.0+，BAT `>= 0.7.0-pre.6`；本塔台 session 未判定「不支援 `--wait-started`」時一律加，已判定就不加、指令與上三列相同；見 § Worker 啟動確認） |
 | BAT 強制 Claude Worker | 上四列（BAT 內部終端兩列及其隔離、啟動確認的寫法）的 `--agent default` 換成 `--agent claude-cli`，其他參數不變 | BAT（v6.5.0+，僅工單有 `Workflow 使用授權` 時；見 § BAT 內部終端路由 › 執行方式 的 `--agent` 值表） |
+| BAT API 額度 Worker | `--skill ct-exec` 的派工列（及其隔離寫法）：`--agent default` 換成 `--agent claude-cli`、加 `--no-interactive`，在 `--wait-started 30000`（有的話）之前加 `--credit api --max-budget-usd <api_max_budget_usd> [--model <api_model>]` | BAT（v6.12.0+，僅判斷表成立時；被拒（exit `14`）或 helper 不認 `--credit` 時改回一般派工列重派一次；見 § API 額度 Worker） |
 | 回收 Worker 分頁 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --close-worker <工單 ID> --notify-id "$BAT_TERMINAL_ID" --delay-ms <worker_close_delay × 1000>` | BAT（v5.1.0+，收單後；僅 `worker_auto_close: done` 時，條件與 exit code 處理見 [work-order-system.md](work-order-system.md) § 回報處理流程；helper 路徑 fallback 同上）。v5.12.0+ 也用於重派前（`--delay-ms 0`，不受 `worker_auto_close` 影響；見 [work-order-system.md](work-order-system.md) § 重派前回收舊 Worker 分頁） |
 | 回收隔離 Worker 分頁 | 上一列的指令尾端加 `--worktree keep`（收單時）或 `--worktree remove`（合併完成後、分頁還開著時；v6.5.2：分頁已在收單時關掉時改手動 `git worktree remove`） | BAT（v5.3.0+，僅隔離工單；見 [work-order-system.md](work-order-system.md) § 收單後回收 Worker 分頁 與 [merge-workorder.md](merge-workorder.md) § 合併完成後清理） |
 | 查詢隔離 Worker 狀態 | `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR\\bat-terminal.mjs" --worktree-status <工單 ID> --notify-id "$BAT_TERMINAL_ID"` | BAT（v5.3.0+，唯讀；見 [merge-workorder.md](merge-workorder.md) § 合併判準資料來源） |
@@ -1864,7 +2011,7 @@ BAT 內部終端（BAT_SESSION=1）
 - **僅限白名單指令**：不得執行任何其他 Bash 操作
 - **`BAT_REMOTE_TOKEN` 的值**（v5.2.4+）：不得輸出、記錄或作為參數傳遞（helper 自行從環境變數讀取）；需要記錄時只寫「已設定」。見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 2 點
 - **helper 執行檔**（v5.2.1+）：BAT helper 列的開頭只允許 `"${BAT_HELPER_NODE:-node}"`（或 PowerShell 等價的 `$n`），即 `BAT_HELPER_NODE` 的值或字面 `node`，規則見 § 執行方式 的「Node 解析」；不得以其他執行檔或使用者輸入取代
-- **僅限工單指令內容**：指令參數僅包含 `/ct-exec T####` 或 `/ct-done T####`，或依 § BAT 內部終端路由 › 依安裝方式的 skill 呼叫字串（v6.0.0-beta.5+）替換後的 Codex 寫法（`$ct-exec T####`、`$ct:ct-exec T####`，`ct-done` 同理，一律單引號）；BAT 內部終端僅傳 `--skill ct-exec|ct-done --workorder <工單 ID>`（另可依下方規則加 `--isolation worktree`、`--wait-started 30000`）；回收 Worker 分頁僅傳 `--close-worker <工單 ID>`（v5.1.0+）
+- **僅限工單指令內容**：指令參數僅包含 `/ct-exec T####` 或 `/ct-done T####`，或依 § BAT 內部終端路由 › 依安裝方式的 skill 呼叫字串（v6.0.0-beta.5+）替換後的 Codex 寫法（`$ct-exec T####`、`$ct:ct-exec T####`，`ct-done` 同理，一律單引號）；BAT 內部終端僅傳 `--skill ct-exec|ct-done --workorder <工單 ID>`（另可依下方規則加 `--isolation worktree`、`--wait-started 30000`，v6.12.0+ 的 `ct-exec` 另可加 `--credit api` 那一組）；回收 Worker 分頁僅傳 `--close-worker <工單 ID>`（v5.1.0+）
 - **防注入**：不得傳入任意使用者輸入作為參數。工單編號**僅允許符合 [work-order-system.md](work-order-system.md) § 工單 ID 格式（權威定義）之權威正則的值，其餘一律拒絕**——不正規化、不截斷、不修補，直接拒絕派工並回報。本處不複述該正則，以免與權威定義漂移（v5.0.6 收斂前正是複述導致全庫立場牴觸）。⚠️ 合法值**包含帶前綴的 ID**（如 `CP-T0113`），拒絕帶前綴 ID 是錯誤實作
 - `--mode` 參數值僅允許 `yolo` / `ask` / `off` / `on`（正則 `^(yolo|ask|off|on)$`），防注入
 - `--interactive` / `--no-interactive` 為 flag（無參數），僅用於研究型工單互動旗標；v5.5.0+ yolo 派工固定 `--no-interactive`、不帶 `--interactive`（見 [yolo-mode.md](yolo-mode.md) § 啟動詢問（G3 互動旗標））
@@ -1873,6 +2020,10 @@ BAT 內部終端（BAT_SESSION=1）
 - `--wait-started`（v5.6.0+）：值只收 `0`–`120000` 的整數，CT 固定用 `30000`（非整數或超出範圍 → 不呼叫）；必須搭配 `--notify-id`（只傳塔台自己的 `$BAT_TERMINAL_ID`）；
   只能用在派工（`--skill ct-exec|ct-done` + `--workorder`，可與 `--isolation worktree` 併用）；**不得與 `--close-worker` / `--set-role` / `--worktree-status` 同時使用**
   （BAT T0600 介面契約：併用或缺 `--notify-id` 為用法錯誤 exit `1`）。BAT 另接受 `--prompt` 與 raw command 模式，CT 不使用（§ 舊版 BAT 降級規則 的 `--prompt` 改送不帶此參數）
+- `--credit` / `--max-budget-usd` / `--model`（v6.12.0+）：`--credit` 值只收 `api`；`--max-budget-usd` 只收 `0.01`～`100` 的數字；`--model` 只收符合
+  `^[A-Za-z0-9][A-Za-z0-9._:-]*$`、不超過 128 字的 id（不合法 → 不帶 `--credit` 那一組，照訂閱派，一行提示）。三者只能用在 `--skill ct-exec` 派工（可與 `--isolation worktree`、
+  `--wait-started` 併用），`--max-budget-usd`、`--model` 只能和 `--credit api` 一起用；不得與 `--close-worker`、`--set-role`、`--worktree-status`、`--answer`、`--new-conversation` 同時使用（BAT 契約）。
+  `--credit subscription` 不送（§ API 額度 Worker 第 4 點）
 - `--worktree`（v5.3.0+）：值只收 `keep` / `remove` / `archive`，且只在 `--close-worker` 模式使用；CT 規則只用 `keep` 與 `remove`（`archive` 會把分支改名，合併前不得用）
 - `--worktree-status`（v5.3.0+）：工單編號同樣只接受上方「防注入」所指的權威正則；帶工單編號時 `--notify-id` 只傳塔台自己的 `$BAT_TERMINAL_ID`；不得與建立分頁的參數、`--close-worker`、`--delay-ms`、`--worktree`、`--set-role` 同時使用（BAT T0585 介面契約）
 - `--set-role`（v5.2.0+）：值只收 `tower`；`--mode` 只收 `yolo` / `ask` / `off` / `on`（同上方正則）；`--agent` 只收 `claude` / `codex` / `antigravity`（`antigravity` v6.5.0+）；**不得與建立分頁的參數（`--prompt` / `--skill` / `--workorder` / `--cwd` / `--workspace` / `--notify-id` / `--interactive` / 位置參數等）或 `--close-worker` / `--delay-ms` 同時使用**（BAT T0562 / T0565 介面契約）

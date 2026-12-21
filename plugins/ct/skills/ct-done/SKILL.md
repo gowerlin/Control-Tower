@@ -2,7 +2,7 @@
 name: ct-done
 description: "Control Tower Worker recovery-close skill for remedially closing a work order after interruption, missed closeout, manual status correction, or Tower recovery. Use when the user invokes $ct-done or /ct-done with a T#### work order and optionally a final status such as DONE, FIXED, PARTIAL, BLOCKED, or FAILED."
 ---
-<!-- ct-done-version: 6.11.0 -->
+<!-- ct-done-version: 6.12.0 -->
 
 # ct-done
 
@@ -13,6 +13,10 @@ Arguments: `$ARGUMENTS`
 ## Role
 
 Act as a Worker doing closeout repair. Do not implement new product work unless the user explicitly changes scope. Preserve existing report evidence and add missing closeout data.
+
+`CT_RUN_MODE=print` (v6.12.0+; this Worker is run by `claude -p`): do not run this skill. Edit nothing and notify
+`<工單 ID> 需要協助` straight away, the reason in the last message (`--submit` only when `CT_MODE=yolo`, as in § BAT Notify); remedial
+closeout is always done by a subscription Worker. Definition only in `../ct-exec/SKILL.md` § Mode And Environment › Run mode.
 
 ## Workflow
 

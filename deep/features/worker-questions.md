@@ -117,6 +117,15 @@ BAT 通道有幾條必須遵守的規則：
 
 `worker_question_timeout` 是塔台的設定，只存在塔台的記憶裡，Worker 看不到。所以塔台在 yolo 派工前把生效值寫進工單 frontmatter，Worker 先讀工單、再讀專案與全域設定、最後用預設值。值是 `0` 或工單已經 `BLOCKED` 時，塔台不在題目下答，只在 Renew 區段答，避免同一題出現兩個答案。
 
+### API 額度 Worker：不等待（6.12.0 起） {#api-credit}
+
+BAT 以 `claude -p` 執行的 [API 額度 Worker](./api-credit-worker) 沒有人在看、回合結束程序就結束，不能原地等答覆。BAT 在它的分頁設 `CT_RUN_MODE=print`，`ct-exec` 看到就：
+
+- 不管工單寫多少，都當成 `worker_question_timeout = 0`：不用 BAT 通道、不原地等，直接走上面的**備援**（題目寫進 `### 待塔台決策`、`tower_question: open`、收成 `BLOCKED`、commit 後送 `需要協助`）。
+- 不論 `CT_MODE`，都不用 AskUserQuestion 與同類工具；本來要問你的事（研究型互動、範圍外的要求、方法論的核准關卡）一樣寫成題目、走備援。
+
+塔台派 API 額度工單時一律在 frontmatter 寫 `worker_question_timeout: 0`，讓不認得 `CT_RUN_MODE` 的舊 `ct-exec` 也不等；改派訂閱時改回一般派工的值。Worker 呼叫過 AskUserQuestion 或留了題目沒答就結束時，BAT 的包裝程式代送 `需要協助`，原因是 `question-pending`：塔台在 Renew 段答題後改派訂閱（見 [API 額度 Worker › 中途沒收尾](./api-credit-worker#wrapper)）。沒有 `CT_RUN_MODE` 的 Worker，提問行為與 6.11.0 相同。
+
 ## 答覆只認區段內的答覆行 {#answer-line}
 
 塔台用工單通道答覆時，在該題最後新增**一行**，不改 Worker 寫的任何內容：
@@ -152,6 +161,7 @@ BAT 這一端的提問介面，見 <BatLink path="control-tower#questions">BAT �
 - `ct-exec/SKILL.md` § Questions For Tower (`CT_MODE=yolo`, v5.5.0+)（6.11.0 起 BAT 通道摘要寫明 JSON 題目檔與位置參數）、§ Long Content Via Files（v6.0.2+）
 - `control-tower-guide/references/work-order-lifecycle.md` § yolo 提問通道：Worker 改問塔台（v5.5.0）
 - CT 安裝與使用指南 § 2.33、§ 2.37、§ 2.38、§ 2.60、§ 2.84；CT `CHANGELOG.md` `[6.11.0]`（Fixed）
+- `ct-exec/SKILL.md` § Mode And Environment › Run mode（`CT_RUN_MODE`，v6.12.0+）；`control-tower/references/work-order-system.md` § 回報處理流程 › API Worker 未收尾；CT `CHANGELOG.md` `[6.12.0]`；CT 安裝與使用指南 § 2.85
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

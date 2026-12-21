@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.11.0 -->
+<!-- ct-help-version: 6.12.0 -->
 
 # ct-help
 
@@ -238,6 +238,23 @@ Summaries only; the CT rules live in `../control-tower/references/memory-protoco
   `/clear` and `/control-tower` yourself, and CT's own threshold is used.
   BAT 0.8.2-pre.9 or later with CT 6.8.0 or later: with a project prefix set, the inbox tab shows `XX-U-48`; an older BAT shows `U-48`
   and answering works the same (the answer BAT sends is `U-48：A` either way).
+
+## API-Credit Workers (v6.12.0+)
+
+Summaries only; answer details from the authority sections named here, not from memory.
+
+- What it is: some plans come with monthly API credits that cover non-interactive `claude -p` runs but not interactive Claude Code. With a BAT
+  that supports it (0.8.4-pre.6 or later), the Tower can send a small work order to an "API credit" Worker tab where BAT runs `claude -p "/ct-exec T####"` with the
+  API key BAT stores (CT never stores or reads the key). Everything else stays a normal subscription Worker.
+- How to turn it on: open BAT's settings and switch on its automatic API-credit option (off by default). That is the only switch to flip:
+  CT's `api_credit_worker` defaults to `auto`, which follows BAT's switch. To keep one project off API credit, set
+  `*config api_credit_worker off --save project`; `ask` asks once per Tower session. Values: `../control-tower/references/tower-config.md` § `api_credit_worker`.
+- Which work orders: small ones only (merge chores, docs, `sizing: S` implementation or bug fixes; `sizing: M` near the end of the credit period),
+  never research, verification, Workflow or Renew, and only when BAT's estimate of the remaining credit covers this work order's cap. The
+  decision table and the cap per type live in `../control-tower/references/auto-session.md` § API 額度 Worker.
+- If it fails: BAT refusing the dispatch, or an API Worker running out of credit, budget or turns, makes the Tower redispatch the work order
+  once as a subscription Worker (automatic in yolo). Cost per work order: the Tower writes BAT's final estimate into `api_cost_usd` at closeout.
+- Old BAT (no `apiCreditWorker` in `bat_whoami`): nothing changes; every Worker is a subscription Worker.
 
 ## Claude Code Workflow (v5.11.0+)
 

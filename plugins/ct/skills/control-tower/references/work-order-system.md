@@ -354,6 +354,8 @@ T0106（即將派發）affects_files：
 > 收到 `T#### 提問`（yolo，v5.5.0+）不是回報：工單仍在執行，不走本流程，改照 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端。
 
 0. **對工單**：用回報的 ID 找熱區工單；找不到完全相同的，照下方 § 回報 ID 對不上時
+0.5. **API Worker 未收尾**（v6.12.0+）：回報是 `需要協助`，工單 `credit: api`，而且工單 frontmatter `status` 還是 `PENDING`／`IN_PROGRESS` → 這是 BAT 包裝程式代送的，
+   **不走**第 1 步以後，照下方 § API Worker 未收尾。工單已是 `BLOCKED`／`FAILED` 或其他終態 → Worker 自己送的，照第 1 步以後的現行流程
 1. **讀取工單檔案**回報區：完成狀態、產出摘要、遭遇問題；有 `### 方法論執行紀錄` 時一併看 `methodology_ambient` 與方法論 skill 使用表（工單沒宣告卻用了方法論 skill → 記入決策日誌，之後同類工單確認有邊界段；格式見 [methodology-adapters.md](methodology-adapters.md) § 工單欄位）
 1.5. **產出文件**（v6.10.0+）：〈預期產出〉有「（給人看）」標記時，核對 frontmatter `deliverables` 的路徑都存在、與〈預期產出〉相符（漏寫、多寫、`series` 或分類沒照抄），收單確認列出產出文件；
    不符的在收單確認指出，照本流程的狀態判斷處理（例：要補寫就 Renew，或塔台當場補正並記一行）。欄位規則只在 [work-order-template.md](work-order-template.md) § `deliverables`
@@ -425,6 +427,51 @@ T0106（即將派發）affects_files：
 - 🔴 本節只保住**塔台收單**。BAT 能不能把 Worker 分頁標成 Done，仍取決於 Worker 送的 `--source`；
   塔台在這裡對到工單，不會讓 BAT 那邊對上。根本修法是 Worker 端的完整 ID 規則與送出前比對（上方 § 回報與通知用的工單 ID）。
 
+### API Worker 未收尾（BAT 包裝程式代送的 `需要協助`，v6.12.0+）
+
+> 本節是塔台處理「API 額度 Worker 沒收尾、由 BAT 包裝程式代送 `需要協助`」的**唯一權威**。派工端（判斷表、`--credit api`、exit `14`）只在
+> [auto-session.md](auto-session.md) § API 額度 Worker；工單鍵只在 [work-order-template.md](work-order-template.md) § `credit` 與 API 額度欄位。
+
+**為什麼會有代送**：API 額度 Worker 在 `claude -p` 裡跑，`-p` 的結束碼不代表工單收尾了（權限被拒、要問人時 exit `0` 但沒收尾；用完預算或輪數時 exit `1` 也沒收尾）。
+BAT 的包裝程式在 `-p` 結束後讀工單（隔離派工讀 `$CT_HOME/_ct-workorders/` 那份），**只在** `status` 是 `PENDING`／`IN_PROGRESS` 時，
+送一則 `<工單 ID> 需要協助`（`--source` 是工單完整 ID；yolo 帶 `--submit`），原因記在該分頁 `bat_get_state` 的 `apiCost.reason`。工單已是其他狀態時包裝程式不送（原因記 `ok`）。
+找不到工單或多張同號時：claude 正常結束就不送（以 Worker 自己送的那一則為準），claude 沒跑到或中途出錯才送（BAT 的規則；細節以 BAT 為準）。
+
+**分辨**（上方第 0.5 步）：收到 `<工單 ID> 需要協助` 時，工單 `credit: api` 而且 `status` 還是 `PENDING`／`IN_PROGRESS` = 包裝程式代送。
+Worker 自己送的 `需要協助`，工單一定已經是 `BLOCKED`／`FAILED`，或開工時就是終態（`CT_RUN_MODE=print` 的 Worker 遇到已是終態、找不到或多張同號的工單時，
+不改檔、自己送一則 `需要協助`，見 `ct-exec/SKILL.md` § Mode And Environment › Run mode 第 5 點）——這兩種都照現行流程，不是代送。
+- **找不到工單或多張同號**時收到的 `需要協助`，可能是 Worker 自己送的，也可能是包裝程式代送的（claude 中途出錯時）：這時**不靠工單狀態分辨**，
+  照現行「工單找不到／同號」的處理（上方 § 回報 ID 對不上時：先 `*sync` 或請使用者確認是哪一張）。
+- 同一張工單收到兩則同內容的 `需要協助`（Worker 與包裝程式各送一則）時**只處理一次**。
+
+**讀原因**：照下方 § 收單補記 session id 第 1 步找到該工單的 Worker 分頁（恰好一列），對它呼叫一次 `bat_get_state`，讀 `apiCost.reason`。
+找不到分頁、MCP 不可用、沒有 `apiCost` 或沒有 `reason` → 當成「讀不到原因」。同一次讀取也做 § 收單補記 session id 與 § 收單補記 API 花費（都在任何 `--close-worker` 之前）。
+
+**處置**（照原因；「改派訂閱」的做法在表下方）：
+
+| 原因 | 處置 | 本 session 之後 | 斷點 B 計數（[yolo-mode.md](yolo-mode.md) § 斷點 B） |
+|---|---|---|---|
+| `credit-exhausted`（附送額度用完） | 改派訂閱 | 停止派 API Worker | Renew 照算（B-1）；**不算 B-2**（資源用完，不是工作失敗） |
+| `budget-reached`（到了本單 `--max-budget-usd`）、`max-turns`（輪數用完） | 改派訂閱；另記一筆 `_learnings.md`（這一型的預算要不要調高） | 停止派 API Worker | 同上 |
+| `permission-denied`（權限被拒） | 改派訂閱；寫一筆 `user_actions`（請使用者檢查 BAT 工作區 claude 參數的權限模式；[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位） | 停止派 API Worker | Renew 照算；算 B-2 |
+| `key-source-mismatch`（claude 啟動時的 key 來源不是 BAT 給的 API key，包裝程式立刻結束 claude、沒跑工單） | 改派訂閱；寫一筆 `user_actions`（請使用者檢查啟動 BAT 的環境裡是否有其他 Anthropic 認證設定） | 停止派 API Worker | Renew 照算；**不算 B-2** |
+| `question-pending`（Worker 呼叫過 AskUserQuestion，或留了題目沒答） | 照 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端「收到備援的 `T#### 需要協助`」：在 Renew 段答題後重派；Renew 時改派訂閱 | 照常 | 同備援 |
+| `incomplete`、`claude-error`（其他錯誤結束）、其他、讀不到原因 | 先用 `bat_read_output` 看該分頁最後的輸出。回報區有部分結果 → 開接續單（新編號，參照原工單），原單照下方 § PARTIAL 當下收尾 補〈塔台收尾補記〉後改 `DONE`；回報區是空的 → 改派訂閱（同一張單 Renew）。兩種都**不**標 `INTERRUPTED` | 照常 | Renew 照算；算 B-2 |
+
+- `ok`（工單已收尾）不會出現在代送通知裡；萬一讀到，當成 Worker 已收尾，照第 1 步以後的現行流程。
+
+**改派訂閱**（同一張單 Renew）：
+
+1. 寫 `## 塔台補充（Renew #N）`（格式見 [research-workorder.md](research-workorder.md) § Renew 機制）：寫原因代號、API Worker 已經留下哪些 commit（`git log --oneline` 找工單 ID；隔離工單看分支 `ct/T####`），
+   讓新 Worker 接著做；`question-pending` 另寫每題的 `- **塔台答覆 Q-n**` 行。
+2. frontmatter：`credit: subscription`；`worker_question_timeout` 改回一般派工的值（yolo 寫生效值，非 yolo 刪掉這一行）；`renew_count` +1；`status` 改回 `PENDING`。
+   寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢。
+3. 照下方 § 重派前回收舊 Worker 分頁 回收舊分頁（第 5 類；隔離工單帶 `--worktree keep`，新 Worker 在同一個 worktree 接著做），然後照一般規則派訂閱 Worker
+   （Renew 一律訂閱，[auto-session.md](auto-session.md) § API 額度 Worker 判斷表第 3 條）。
+
+**要不要先問使用者**：yolo 而且 `api_credit_worker` 生效值是 `auto` → 上表全部自動處理，不問使用者（訂閱本來就是預設路線，改派不會多花錢）。
+`ask` 或非 yolo → 照各模式原本的 Renew 確認方式（先告訴使用者原因與要做的處置，使用者同意再做）。斷點 B 達到門檻時照 [yolo-mode.md](yolo-mode.md) § 斷點 B 暫停。
+
 ### 收單補記 session id（v6.0.0-beta.10+）
 
 > 本節是塔台收單時補記 Worker session id 的**唯一權威**（PLAN-004 ⑥ 第 6 點，D517；BAT D197）。Worker 自己寫的是主要來源
@@ -444,6 +491,19 @@ T0106（即將派發）affects_files：
 - 只用 MCP 讀，不用 helper CLI（helper 沒有對應查詢，也不要為此讀 `bat-scripts.log`，它不是契約，D517）。
 - `/clear` 後同一分頁換了新 session，BAT 只記最後一個 id；之前的 id 只能靠 Worker 自己寫的 `session_ids`。
 - session id 不是秘密，可以寫；權杖一律不寫（[auto-session.md](auto-session.md) § BAT 內部終端路由 › 偵測條件）。
+
+### 收單補記 API 花費（v6.12.0+）
+
+> 本節是塔台把 API 額度 Worker 的花費寫進工單 `api_cost_usd` 的**唯一權威**；欄位定義見 [work-order-template.md](work-order-template.md) § `credit` 與 API 額度欄位。
+
+**只對 `credit: api` 的工單做**。處理該工單的 Worker 回報（`完成`／`部分完成`／`需要協助`，含上方 § API Worker 未收尾 的代送）時，與上方 § 收單補記 session id
+同一時間、在任何 `--close-worker` **之前**做一次：
+
+1. 用 § 收單補記 session id 第 1 步找到的那一列（恰好一列才繼續），讀 `bat_get_state` 的 `apiCost`（與第 2 步同一次呼叫即可）。
+2. `apiCost.final` 是 `true`（BAT 的包裝程式已經結束、金額不會再變）而且 `usd` 是 ≥ 0 的數字 → 把 `usd` 寫進工單 frontmatter `api_cost_usd`（數字、不加引號；已有值就換掉）。
+   只改 frontmatter，不改回報區；寫完照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 自檢，與收單那則回覆的塔台檔一起 commit。
+3. **不寫、不重查、不提示**：`final` 不是 `true`（Worker 先通知 `完成`、包裝程式還沒結束時常見）、沒有 `apiCost` 鍵（舊 BAT）、找不到分頁、MCP 不可用或回錯誤。
+- 收單確認可加一行「API 花費：USD <usd>（估計）」；沒寫就不加。金額是 BAT 的估計，不是帳單。
 
 ### 收單快照（v6.0.0-beta.10+）
 
@@ -544,12 +604,14 @@ python -X utf8 -I -B "<ct-insights>/scripts/ct-session-stats.py" --workorders-di
 2. `BLOCKED`／`FAILED` 後 Renew 重派（[research-workorder.md](research-workorder.md) § Renew 機制）
 3. 使用者停掉首派的 Worker 後要求重派
 4. 派工 exit `8`（`started: unconfirmed`）後**使用者決定**重派。塔台仍不自動重派，照 [auto-session.md](auto-session.md) § Worker 啟動確認 第 4 點
+5. API Worker 未收尾（v6.12.0+）：BAT 包裝程式代送 `需要協助`、工單仍是 `PENDING`／`IN_PROGRESS`，塔台改派訂閱（上方 § API Worker 未收尾）
 
 **不適用（不呼叫）**：
 
 - `--skill ct-done` 補救派工：**不回收，保留現場**（D094，使用者決定；舊分頁的輸出可能是使用者要看的現場）。之後收單回收若回 exit `5`，照上一節 exit code 表一行提示使用者手動關舊分頁
 - 研究單的 Renew 由使用者在原分頁「重讀工單」繼續（[research-workorder.md](research-workorder.md) § Renew 機制 › 塔台操作流程）：那個分頁就是要繼續的 Worker
 - [auto-session.md](auto-session.md) § Worker 啟動確認 第 5 點：`Unknown option '--wait-started'` 時去掉參數重派一次（前一次沒有建立分頁）
+- [auto-session.md](auto-session.md) § API 額度 Worker 第 5 點（v6.12.0+）：exit `14` 或 `Unknown option '--credit'` 時改派訂閱一次（前一次沒有建立分頁）
 - 首次派工
 
 **與 `worker_auto_close` 無關**：`worker_auto_close: off` 時也照本節回收（D094）。本節是避免同一張工單同時有兩個 Worker 分頁，不是收單回收；
@@ -692,6 +754,8 @@ Claude Code Worker 讀過的工單在磁碟上被改時，下一個回合會收�
    - **重派原工單**：重設狀態為 PENDING；派工前先照 § 回報處理流程 › 重派前回收舊 Worker 分頁
    - **產生新工單**：可能調整策略或拆分
 3. 原工單標記 `INTERRUPTED`
+
+API Worker 未收尾（工單 `credit: api`、BAT 包裝程式代送 `需要協助`，v6.12.0+）不走本節，見 § 回報處理流程 › API Worker 未收尾，不標 `INTERRUPTED`。
 
 ## 主方法論 tracker 同步（原 § sprint-status.yaml 同步）
 

@@ -281,6 +281,10 @@ Worker 的通知字串以**結尾**判讀（v6.0.0-beta.9）：取字串結尾�
 `T#### 提問`（v5.5.0+）不是收尾訊息：工單仍在執行，塔台**不收單**，改照 § Worker 向塔台提問 › 塔台端 處理。
 `ct-done` 是補救收尾，不會送 `提問`。
 
+**工單還沒到終態的 `需要協助`**（v6.12.0+）：`<工單 ID> 需要協助` 是合法字串（不是斷點 A），但工單 `credit: api`、`status` 還是 `PENDING`／`IN_PROGRESS` 時，
+它是 BAT 包裝程式在 API 額度 Worker 沒收尾時代送的，不是 Worker 自己送的。分辨方式與原因處置只寫在
+[work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾。
+
 不匹配 → 斷點 A 觸發。
 
 匹配（合法字串）就不是斷點 A，照 [work-order-system.md](work-order-system.md) § 回報處理流程 收單。v6.2.0 釐清：Worker 合法回報 `BLOCKED`／`FAILED`
@@ -1070,6 +1074,8 @@ Antigravity CLI 塔台（v6.5.0+）：停在權限詢問或 `ask_question` 時�
 
 - 提問本身不計入 `yolo_max_retries`、不算 Renew、不算 FAILED，也不是斷點。
 - 走備援時就是一次一般的 `BLOCKED` + Renew：照既有規則計入斷點 B-1（Renew 次數）與 B-2（連續 FAILED / BLOCKED）。
+- API Worker 未收尾、改派訂閱的 Renew（v6.12.0+）照算 B-1；B-2 依原因：`credit-exhausted`、`budget-reached`、`max-turns` 是資源用完、`key-source-mismatch` 是環境設定問題，都不是工作失敗，**不算** B-2；
+  `permission-denied`、`incomplete`、`claude-error`、其他原因算 B-2；`question-pending` 同備援。對照表只在 [work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾。
 - YOLO 歷程每題追加：`[提問] <時間> — T#### Q-n <問題摘要> → <答覆摘要>（塔台代決 / 使用者決定 / 逾時走備援）`。
 - 升級給使用者的題先寫等待條目 `[提問] <時間> — T#### Q-n <問題摘要> → 等使用者決定（已提醒）`，使用者回答後再寫結果條目（v6.0.0-beta.9，§ 塔台端 第 2 點）。
   同一題以最新一筆為準；「本 session 提問」每題只算一次（寫等待條目時算，結果條目不再加）。沒有新題的重複通知不寫條目。
@@ -1079,6 +1085,8 @@ Antigravity CLI 塔台（v6.5.0+）：停在權限詢問或 `ask_question` 時�
 有效值與預設以 [tower-config.md](tower-config.md) § 可用選項 為準。塔台 session 的 `*config` 只在塔台記憶體裡，Worker 看不到，所以：
 
 - **塔台**：yolo 派工前，把生效值（session > project > global > 預設）寫進工單 frontmatter `worker_question_timeout: <分鐘>`。
+  例外（v6.12.0+）：API 額度工單（`credit: api`）不論模式一律寫 `0`（`claude -p` 不能原地等；[auto-session.md](auto-session.md) § API 額度 Worker 第 4 點）。
+  Worker 有 `CT_RUN_MODE=print` 時不管工單寫多少都自己當成 `0`（`ct-exec/SKILL.md` § Mode And Environment › Run mode）；寫 `0` 是讓不認得 `CT_RUN_MODE` 的舊 ct-exec 也不等。
 - **Worker** 依序取第一個存在的值：工單 frontmatter `worker_question_timeout` → `_ct-workorders/_tower-config.yaml` →
   `~/.claude/control-tower-data/config.yaml` → 預設值。讀 config 屬 `ct-exec` 允許的 Worker 調校值讀取，不是讀 runtime mode。
 - 取到的值不是 `0`～`120` 的整數 → 改用預設值，並在回報區記 WARN。Worker 不自行使用其他數字。
@@ -1256,6 +1264,7 @@ yolo 為**新增**第四階，啟用前需使用者明確下 `*config auto-sessi
 | Worker skill `ct-exec` 與 control-tower（一批只叫醒塔台一次、重複通知最少檢查） | v6.0.0-beta.9（穩定版 5.15.0 也有） | **新 Worker＋舊塔台**：相容。塔台只收到 1 則，照 v6.0.0-beta.8 的 § 塔台端 第 1 點表處理（那時每題都已登記或已加標記）。**舊 Worker（v5.7.0～v5.14.4、v6.0.0-beta.8 以前，每題 `--submit`）＋新塔台**：仍是 N 則，由 § 塔台端 第 1 點的最少檢查兜底（每則重複只回一行），已升級給使用者的題不重複提醒（第 2 點）。**不認 `--ask` 的舊 helper**（BAT < `0.7.0-pre.7`）：每題 exit ≠ `0` → 全部加標記、commit 後只送一則一般 `提問`（§ Worker 端 3-A 第 2 步 d），仍是 1 則；helper 不接受 `--no-pty-write` 時也一樣走標記。前 N-1 題用的 `--ask --no-pty-write` 只做 UI 通知這一點，BAT 已確認（BAT D190），BAT `>= 0.7.2-pre.4` 起列為正式契約（`>= 0.7.0-pre.7` 起就是這個行為），最低版本同 `--ask`（§ BAT 通道） |
 | 塔台 control-tower（斷點 A 結尾判讀）、Worker skill `ct-exec`（多題逐題等待、第 N 題退回後緊接著送一般 `提問`） | v6.0.0-beta.9（穩定版 5.15.0 也有） | **舊塔台**收到黏在一起的通知（`T0715 提問T0715 提問`）仍觸發斷點 A（安全，同 v6.0.0-beta.8，使用者選 [A] 即可續行）。**v5.7.0～v5.14.4、v6.0.0-beta.8 以前的 Worker** 一批多題時可能依序輪流、每次等 45 s：4 題以上，或呼叫之間的開銷大時，先登記的題會 `expired`，那題走 § 備援、塔台在 Renew 區段答（不會答錯，只會慢）；更新 Worker 後解決。兩者都是 v5.7.x 起就有的問題，v6.0.0-beta.9 一併修正 |
 | BAT 塔台等使用者時保留 Worker 通知（BUG-196／T0788，縮圖「待送通知 N」） | `0.7.3-pre.8` | CT 不需要改版也能用，判讀規則不變（§ 塔台端「升級給使用者的暫停格式」後的補註）。每個塔台最多保留 8 筆，第 9 筆 `bat-notify.mjs` exit `1`，照現有通知失敗處理（`--ask --submit` 時該題一併取消，照 § Worker 端 3-A 第 2 步 d）。更舊的 BAT 直接送出，塔台停在對話框時可能被 Enter 替使用者作答；`blockedDetection: none` 的分頁不保留；遠端 bat-server 也要同版 |
+| BAT API 額度 Worker（`bat_whoami` 的 `apiCreditWorker`、`--credit api` 與 exit `14`、包裝程式代送 `需要協助`、`bat_get_state` 的 `apiCost`）；Worker skill `ct-exec`（`CT_RUN_MODE=print`，v6.12.0 起） | `0.8.4-pre.6`（CT 只看 `apiCreditWorker` 鍵在不在、不比版號，版號只給人看） | v6.12.0+：鍵在、BAT 設定的開關開著、判斷表成立 → 塔台派 API 額度 Worker（[auto-session.md](auto-session.md) § API 額度 Worker）；包裝程式代送的 `需要協助` 自動改派訂閱一次（yolo＋`api_credit_worker: auto`；[work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾）。沒有這個鍵（舊 BAT）→ 一律訂閱，行為同 v6.11.0。舊 ct-exec 在 API 分頁裡不認得 `CT_RUN_MODE`，靠工單 `worker_question_timeout: 0` 不原地等；要問使用者時會問完就結束，由包裝程式代送（`incomplete`） |
 
 **漸進式啟用**：任一組件版本不足時：
 - BAT 舊版本 → Worker yolo 降級為 on（Worker skill 已規格化）

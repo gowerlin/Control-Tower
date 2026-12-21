@@ -1,21 +1,155 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.11.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.11.0**（2026-12-18）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 80 版（v2.1.1 ～ v6.5.0）請看[演進史](./evolution)。
+目前版本 **v6.12.0**（2026-12-21）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 81 版（v2.1.1 ～ v6.5.1）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.12.0 <small>2026-12-21</small> {#v6-12-0}
+
+
+> **正式版：API 額度 Worker。** 有些方案每月附送 API 額度，只涵蓋 `claude -p` 這類非互動執行、不涵蓋互動的 Claude Code。
+> 本版讓塔台在 BAT 允許、額度還有剩、工單又適合時，把小工單交給 BAT 的「API 額度」分頁用 `claude -p "/ct-exec <工單>"` 執行，扣附送額度；其餘照舊是訂閱 Worker。
+> Worker 看到 BAT 設的 `CT_RUN_MODE=print` 就不等待、不問人，有疑問寫進工單、標 `BLOCKED` 再通知塔台；BAT 拒絕、額度或預算用完時，塔台改派訂閱一次。
+> 開關有兩層：BAT 設定的「自動判斷使用 API 額度」（預設停用）決定這台 BAT 允不允許，CT 設定鍵 `api_credit_worker`（預設 `auto` = 跟著 BAT 的開關）決定這個專案用不用。
+> **核心不變式：CT 只看 `bat_whoami` 有沒有 `apiCreditWorker` 鍵。** 沒有這個鍵（舊 BAT）時一律派訂閱 Worker，行為與 6.11.0 相同；BAT 的開關預設停用，所以裝了新 BAT 也是零變化，直到你自己打開。
+> 另修 `*insights sessions` 漏算隔離派工（worktree）的 session。
+> 本版由 `6.12.0-pre.2` 預覽版定稿（Worker 端在 `6.12.0-pre.1`、塔台端在 `6.12.0-pre.2`）：已在 BAT `0.8.4-pre.6` 用真的 API key 實機驗收（見〈實機驗證〉），並依驗收結果補了五處條文（見〈Changed〉）。
+> **需要的 BAT**：要用 API 額度 Worker，需要 BAT `0.8.4-pre.6` 以上（預覽版）。CT 只看欄位在不在、不比 BAT 版號，版號只是給人看的。其他功能需要的 BAT 與 6.11.0 相同。
+> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.11.0 相同；`_tower-state.md` 欄位不新增。
+> **plugin**：正式版 6.12.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.12.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.12.0`（Latest）；6.11.0 成為上一個穩定版，Release `ct-v6.11.0` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.11.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.12.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`references/auto-session.md`、`references/work-order-system.md`、
+  `references/yolo-mode.md`、`references/work-order-template.md`、`references/tower-config.md`、`references/memory-protocol.md`、`references/merge-workorder.md`、
+  `references/version-governance.md`、`scripts/check-frontmatter.py`，以及 `SKILL.md` 的摘要、`adapters/bmad.yaml` 的註解）、`ct-exec`（`SKILL.md`、`references/session-guardrails.md`）、
+  `ct-done`（`SKILL.md`）、`ct-insights`（`scripts/ct-session-stats.py`、`references/analysis-rules.md`）與 `ct-help`（新增一段說明）；其餘 3 個只改版號。
+- **`control-tower`、`ct-exec`、`ct-insights`、`ct-done` 要一起換**：塔台端的判斷與派工在 `control-tower`，`CT_RUN_MODE=print` 在 `ct-exec`、`ct-done`，worktree 統計在 `ct-insights`；
+  一起換，塔台與 Worker 才是同一版規則。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.12.0。
+- **沒有 `apiCreditWorker` 鍵的 BAT，行為與 6.11.0 相同**：所有 Worker 照舊是訂閱 Worker，派工命令、輸出與 exit code 判讀都不變；舊 BAT 不會設 `CT_RUN_MODE`，Worker 也照舊執行。
+- **要用 API 額度 Worker**：需要 BAT `0.8.4-pre.6` 以上，並在 BAT 設定打開「自動判斷使用 API 額度」、存好 API key、設好本期預算。
+  CT 這邊不用設定（`api_credit_worker` 預設 `auto`）。某個專案不想用時設 `api_credit_worker: off`。
+- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker session 仍照舊版規則。
+
+**從 `6.12.0-pre.2` 升級**：換 skill 檔案即可。相對 pre.2 多了兩點：BAT 版號寫成 `0.8.4-pre.6`（pre.2 時 BAT 還沒發版，沒有寫實際版號）；
+依實機驗收補的五處條文（見〈Changed〉）。都是說明補強，判斷表、預算、派工與處置的做法不變；用 pre.2 跑過的專案不必改什麼。從 `6.12.0-pre.1` 升級另加 `[6.12.0-pre.2]` 段落的塔台端。
+
+### Added
+
+- **`CT_RUN_MODE=print`**（`ct-exec` § Mode And Environment › Run mode，唯一權威）：BAT 以 `claude -p` 執行 Worker 時在分頁設這個變數。
+  Worker 看到 `print` 就不等待（不管工單寫多少都當成 `worker_question_timeout = 0`）、不問人（不用 AskUserQuestion 與同類工具）、`CT_INTERACTIVE` 一律視為 `0`、
+  不啟動 Workflow 與背景子代理；有疑問寫進 `### 待塔台決策` → `BLOCKED` → 通知 `需要協助`。開工時工單已是終態、找不到或多張同號時，不改工單、只送一則 `需要協助`。
+  `ct-done`（補救收尾）在 `print` 時不執行。其他非空值也當成 `print` 並在回報區記一行 WARN。和 `CT_MODE` 是兩件事、互不覆蓋。
+- **判斷表**（`auto-session.md` § API 額度 Worker，唯一權威）：全部成立才派 API 額度 Worker，任一不成立就照現行流程派訂閱 Worker、不提示。
+  1. `api_credit_worker` 不是 `off`（`ask` 時本 session 已答「用」），本 session 也沒有記成停止派 API；
+  2. 每次派工前讀一次 `bat_whoami`：`apiCreditWorker` 的 `supported`、`enabled`、`keyStored` 都是 `true`，`version` 是 `1`，`remainingUsdEstimate` 是數字，`budgetUsd` 不是 `null`；
+  3. 工單適合：合併工單、docs，或 `sizing: S` 的 implementation／bugfix；不是 research、verification，不需要實機或 UI 實測，不互動、沒有 Workflow 授權，
+     方法論不會開背景子代理，不是補救收尾、不是 Renew；
+  4. 剩餘額度 ≥ 本單預算（類型的 P90 × 模型係數：Opus 1、Sonnet 0.5）；
+  5. 期末（本期剩 ≤ 3 天）而且剩餘 ≥ 2 倍預算時，第 3 條放寬到 `sizing: M` 的 implementation／bugfix。
+  - 預算表（Opus 等價 USD）：合併 3.27、docs 3.92、bugfix 11.39、implementation 14.97；資料期間 2026-11-23～2026-12-21，寫死在規則裡，每次發 MINOR 前用 `*insights sessions` 重算。
+    模型一律跟工作區設定，塔台個別指定時才帶 `--model`。
+  - 派工：`--agent claude-cli`、加 `--no-interactive`，在 `--wait-started` 之前加 `--credit api --max-budget-usd <預算> [--model <模型 id>]`；隔離工單照舊帶 `--isolation worktree`。
+    派之前工單寫 `credit: api`、`api_max_budget_usd`、`worker_question_timeout: 0`；派工摘要多一行「API 額度 Worker（估計剩 USD x，本單上限 USD y）」。
+  - `keyStored: false` 時派工摘要多一行「BAT 沒有存 API key，本單用訂閱」；其他不可用的情況不提示。
+- **設定鍵 `api_credit_worker`**（`tower-config.md` § `api_credit_worker`）：`auto`（預設，跟著 BAT 的開關）、`ask`（每個塔台 session 只問一次）、`off`（一律訂閱，不讀 BAT 的 `apiCreditWorker`）。
+  可設在 global 與 project 層；`*config` 顯示值與來源。
+- **工單欄位**（`work-order-template.md` § `credit` 與 API 額度欄位）：`credit`（`api`／`subscription`，沒有 = `subscription`）、`api_max_budget_usd`（數字，0.01～100）、
+  `api_model`（選用，模型 id）、`api_cost_usd`（選用，塔台收單時寫，數字 ≥ 0）；API 額度工單一律 `worker_question_timeout: 0`。
+  `check-frontmatter.py` 加型別與值域檢查，新問題代碼 `api-credit`。
+- **API Worker 沒收尾時的處理**（`work-order-system.md` § 回報處理流程 › API Worker 未收尾）：收到 `需要協助`、工單 `credit: api` 而且還是 `PENDING`／`IN_PROGRESS`
+  = BAT 的包裝程式代送。依 BAT 回報的原因：額度、本單預算或輪數用完 → 本 session 不再派 API Worker，這張單 Renew 改派訂閱（不算連續失敗）；權限被拒、key 來源不對 → Renew 改派訂閱並加一筆待你執行；
+  留了題目沒答 → 答題後改派訂閱；沒收尾或其他錯誤 → 有部分結果開接續單，沒有就 Renew 改派訂閱。yolo 而且 `api_credit_worker: auto` 時自動處理、不問使用者。
+- **收單補記 API 花費**（`work-order-system.md` § 收單補記 API 花費）：`credit: api` 的工單收單時讀一次 BAT 的 `apiCost`，金額已確定（`final: true`）才寫 `api_cost_usd`。
+- 塔台狀態面板（選用）：BAT 有回報時多一行「API 額度：可用（估計剩 USD x）／BAT 未開啟／不支援／不可用（原因）」。
+- `ct-help` 加一段「API 額度 Worker 是什麼、怎麼開」。
+
+### Changed
+
+- **派發失敗的例外多兩條**（`auto-session.md` § BAT 派發成功判讀規則、§ API 額度 Worker 第 5 點）：帶 `--credit api` 的派工
+  - exit `14`（BAT 拒絕，沒有建立分頁）：不走降級鏈、不提示錯誤；去掉 credit 那一組參數、`--agent` 改回 `default`，改派訂閱一次，工單改 `credit: subscription`。
+    BAT 寫在 stderr 的原因只用來挑提示、決定本 session 還派不派 API。
+  - exit `1` 而且 stderr 含 `Unknown option '--credit'`（helper 太舊）：同樣改派訂閱一次，本 session 記成不支援。
+- **依實機驗收補的五處**（權威仍各只在一處；判斷、預算、派工與處置的做法不變）：
+  - **`--max-budget-usd` 是軟上限**（`auto-session.md` § API 額度 Worker 預算表下方；`work-order-template.md` 的 `api_max_budget_usd` 列一句指回）：claude 每輪結束才檢查花費，
+    實際花費可能比上限多一輪（實測：上限 USD 0.05 時一輪花了 0.28）。每期總額的最後防線是 BAT 的本期預算與 Anthropic Console 工作區的月上限。
+  - **塔台個別覆寫預算不低於 USD 1**（同上）：低於這個值，一輪就可能超出數倍。欄位值域仍是 0.01～100（BAT 接受的範圍），`check-frontmatter.py` 不改。
+  - **BAT 派工時不檢查剩餘額度**（`auto-session.md` § API 額度 Worker 第 2 點）：從讀 `bat_whoami` 到派工之間有空窗，預算在這段時間被調低時，該張照原上限跑完，下一張依新的 `bat_whoami` 判斷。
+  - **`auth-token` 只看會傳進 Worker 分頁的 `ANTHROPIC_AUTH_TOKEN`**（`auto-session.md` § API 額度 Worker 第 5 點原因表）：也就是 BAT 自身的啟動環境；
+    BAT 工作區或全域設定的環境變數不會傳進塔台派的 API Worker，只設在那裡不會被拒絕。待你執行的提示照舊請你檢查「啟動 BAT 的環境」。
+  - **Worker 沒有 commit 的隔離工單免合併**（`merge-workorder.md` § 直接合併的做法）：分支沒有任何 commit（`ahead 0`）→ 不需合併，直接照〈合併完成後清理〉移除 worktree，分支依清理規則處理。
+- `auto-session.md` 的 `--agent` 值表、參數順序、依賴的 BAT 基礎設施表（寫 BAT `0.8.4-pre.6` 以上）、安全邊界白名單與參數規則各加一列或一條；`yolo-mode.md` 的斷點 A 說明、計數、
+  `worker_question_timeout` 取值、BAT／Worker 版本相容表各加一句；`work-order-system.md` 的重派前回收加第 5 類「API Worker 未收尾」，中斷復原加一句指回。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.12.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.12.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）；條文裡的「v6.12.0-pre.1+」引入標記改成「v6.12.0+」
+- 安裝指南：本版章節由預覽改為正式；§ 1、§ 4.1、§ 4.3 版號；§ 13 Config 速查表加 `api_credit_worker` 一列；§ 13、§ 14 依本版逐列檢查
+
+### Fixed
+
+- **`*insights sessions` 漏算隔離派工（worktree）的 session**：BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`，它的 Claude Code 紀錄在另一個專案目錄；
+  沒給 `--project` 時腳本只讀目前目錄那一個。現在沒給 `--project` 時會自動加上這些 worktree 的專案目錄（只用 regex 整串比對，名稱開頭相同的別的 repo 不會被收進來）。
+  給了 `--project` 時行為不變；同一個 session id 只算一次的規則不變。
+
+### Unchanged
+
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值不變；`--set-role` 的參數與輸出解析不變
+- `_tower-state.md` 的欄位不新增；「本 session 不派 API」「不支援 API Worker」只記在塔台 session 記憶，不寫檔
+- **BAT 沒有回報 `apiCreditWorker`（舊 BAT）時，塔台的派工、收單、提問處理與 6.11.0 完全相同**；`api_credit_worker: off` 時也相同
+- **沒有 `CT_RUN_MODE`（或是空字串）時，Worker 的行為與 6.11.0 完全相同**
+- 工單 `credit` 不是 `api`（或沒有這個鍵）時派工不帶任何 `--credit*` 參數
+- `check-frontmatter.py` 的 `api_max_budget_usd` 值域（0.01～100）不變；其他檢查項目與 exit code 不變
+- `*insights tools` 的本 repo 模式選取專案目錄的方式不變
+- 方法論轉接不變（adapter 只改版號註解）
+- 歷史段落（本檔 `[6.12.0-pre.2]` 以前的段落、版號表舊列、安裝指南既有章節）與「v6.11.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+塔台載入預覽版、在 BAT `0.8.4-pre.6` 的實機上用真的 API key 派極小的 docs 工單驗收（每個會在本 session 停派 API 的情境各用一個新塔台 session）；BAT 端的行為另由 BAT 的測試確認。
+
+- **API 派工**：判斷表成立時，派工命令是 `--agent claude-cli … --credit api --max-budget-usd 3.92 --wait-started 30000`、不帶 `--model`；工單寫 `credit: api`、`worker_question_timeout: 0`；
+  分頁標題帶 `· API`；Worker 讀到 `CT_RUN_MODE=print`，跑完通知 `完成`。
+- **收單補記花費**：收單時 `apiCost` 已是 `final: true`，塔台把金額寫進 `api_cost_usd`。
+- **BAT 拒絕與開關**：讀 `bat_whoami` 之後才關掉開關 → BAT 以 exit `14`（`disabled`）拒絕、沒有建立分頁，塔台不提示錯誤、工單改 `credit: subscription`、改派訂閱一次；
+  開關關著（`enabled: false`）→ 直接派訂閱、不提示；再打開後下一張恢復 API。
+- **預算用完的代送**：把本單預算覆寫成 0.05 → BAT 的包裝程式代送 `需要協助`（`budget-reached`），工單仍 `IN_PROGRESS` → 塔台自動 Renew 改派訂閱、Renew 次數 +1、記一筆學習紀錄、
+  本 session 停派 API。實際花費 0.28（軟上限，見〈Changed〉）。
+- **剩餘不足**：本期剩餘估計低於 docs 預算 → 判斷表第 4 條不成立，直接派訂閱、不提示、工單不寫 `credit`。
+- **讀 `bat_whoami` 後預算被調低**：塔台照原判斷帶 `--credit api` 派，BAT 不拒絕（設計如此）、照原上限跑完。
+- **`auth-token`**：塔台收到 exit `14`（`auth-token`）→ 一行提示、加一筆待你執行、本 session 停派 API、改派訂閱一次；之後的工單直接派訂閱、不讀 `bat_whoami`、不提示
+  （CT 端用模擬這個回應的替身 helper 驗；BAT 端以 BAT 的單元測試驗）。
+- **隔離工單的 API 派工**：`--isolation worktree` 在 credit 參數之前、`--wait-started` 最後；Worker 讀寫主 checkout 那份工單，包裝程式只送 `完成`、沒有誤送 `需要協助`；
+  收單 `--close-worker … --worktree keep`；Worker 沒有 commit，免合併、直接移除 worktree。
+- **舊 helper**：helper 回 exit `1` 與 `Unknown option '--credit'`、沒有建立分頁 → 不提示錯誤、工單改 `credit: subscription`、改派訂閱一次；本 session 記成不支援 API Worker。
+- BAT 帳本記的每一筆與 `apiCost` 的金額相同；Anthropic Console 的實際扣款已對照過。
+
+### Known unverified
+
+1. 包裝程式結束前，`--close-worker` 不關 API Worker 分頁、等 `apiCost.final` 的延後路徑：實測時收單前包裝程式都已結束，沒有觸發；以 BAT 的單元測試為準。
+2. Anthropic 端附送額度真的用完（`credit-exhausted`）時 `claude -p` 的結束方式與 BAT 回報的原因：用真 key 做不出來，只有條文與紙上核對。
+3. `auth-token` 以真 BAT 端對端：CT 端以替身 helper 驗、BAT 端以單元測試驗，沒有從帶著 `ANTHROPIC_AUTH_TOKEN` 的環境重開 BAT 實跑。
+4. 包裝程式代送的其他原因：`key-source-mismatch`、`max-turns`、`permission-denied` 只有紙上核對；`question-pending`、`incomplete`、`claude-error` 也還沒有實機觸發。
+5. `api_credit_worker: ask`（每個塔台 session 問一次）與期末放寬到 `sizing: M`：只有紙上核對，驗收時用的是預設 `auto`、一般期間。
+
+6.12.0-pre.2 的四項：1（真 key 端對端）、3（包裝程式代送的時間點）已驗證，見〈實機驗證〉；2（額度用完）是上方 2；4（收單與包裝程式結束的先後）收單時 `final` 已是 `true` 已驗證，延後路徑是上方 1。
+6.12.0-pre.1 的四項 BAT 端已實測（見 `[6.12.0-pre.2]` 段落），`CT_RUN_MODE=print` 的 Worker 也在本次驗收實跑。6.11.0 的已知未驗本版沒有改，仍照 `[6.11.0]` 段落。
 
 ## 6.11.0 <small>2026-12-18</small> {#v6-11-0}
 
@@ -894,75 +1028,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.11.0），
 - Windows PowerShell 5.1 當 agy Worker 的 shell：BAT 比 `0.8.2-pre.3` 舊時不支援。5.1 會拆掉 BAT 信任參數的雙引號，agy 立即結束、派工 exit 8；請把該分頁的 shell 改成 pwsh 7 或 Git Bash
 - BAT 升級後接回的分頁，`bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測）：CT 照 `null` 的規則跳過，影響只是少了一個交叉確認的來源
 
-## 6.5.1 <small>2026-11-30</small> {#v6-5-1}
-
-
-> **收窄「寫好 `menu_open` 到選單開出來」的空窗。** 塔台暫停開原生選單前，會在 `_tower-state.md` 寫 `menu_open`，讓 BAT 知道待辦分頁的回答屬於這個選單。
-> 如果寫完 `menu_open` 之後又跑了自檢等工具呼叫，選單要等十幾秒才開出來；使用者在這段時間從待辦分頁送出回答，BAT 還沒看到選單，回答就變成排隊訊息，使用者得在選單裡再選一次。
-> 本版把寫入順序改成**建議**的兩步：先寫 `awaiting_user` 並自檢，再用另一個 Edit 加 `menu_open`，下一個動作就開選單。沒照這個順序寫不算違規。
-> 另外寫明 BAT 0.8.2-pre.1（預覽版）起，選單開出來之前送出的回答在哪些條件下會先保留、等選單開出來再送。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`menu_open` 的格式與意思不變；沒有新設定鍵或命令。
-> **需要的 BAT**：最低版本不變（契約 v2 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，agy Worker 與 agy 塔台仍是 `0.8.1-pre.7`）。
-> 選單開出來之前的回答要保留，需要 BAT `0.8.2-pre.1`（預覽版），屬選用；較舊的 BAT 照舊運作。
-> **plugin**：6.5.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.1），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.5.1`（Latest）；6.5.0 成為上一個穩定版，Release `ct-v6.5.0` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.5.0` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單與 `_tower-state.md` 照常，`ct_version` 在下一次寫入時自動變成 `"6.5.1"`。
-
-- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`memory-protocol.md`、`yolo-mode.md`、`SKILL.md`）與 `ct-help`；其餘 6 個只改版號。
-- 有裝 agy 端的人，三端（Claude Code、Codex、agy）各換一次。
-- 新規則從換版後新開的 session 起生效；已開著的塔台仍照 6.5.0 寫法，兩種寫法 BAT 都讀得懂。
-- 不用升級 BAT 也能用：BAT 比 `0.8.2-pre.1` 舊時，選單開出來之前送出的回答照舊變成排隊訊息，塔台收到時當成一般回答處理。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.1（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-### Changed
-
-- **`menu_open` 的建議寫入順序**（`memory-protocol.md` § 契約 v2 欄位〈誰寫、誰清〉的 `menu_open` 第 1 點，定位是建議）：
-  1. 寫 `awaiting_user`（有工單時同時寫該工單的 `waiting_user`），然後對寫過的檔跑 `check-frontmatter.py`
-  2. 用另一個 Edit 在 `awaiting_user` 正後方加 `menu_open`
-  3. 下一個動作就是開原生選單，中間不跑任何工具呼叫；自檢、讀檔、指令都排在第 2 步之前
-  - 第 2 步之後不跑自檢；選單回來後清掉 `menu_open` 的那次寫入照常自檢，commit 前的自檢也照舊（§ YAML frontmatter 字串寫法與寫入後自檢、`SKILL.md` 啟動第 8 點各補一句例外）
-  - 取代 6.4.0 的「新增的 `U-n` 和 `menu_open` 用一個 Edit 寫完」。「寫在 `awaiting_user` 正後方」與「分幾個 Edit 時 `menu_open` 最後寫、最先清」不變；兩步寫法本來就符合這條
-  - 「同一次寫入」的說法改成「開選單前的最後一次寫入」，意思不變：`menu_open` 只出現在開選單前那次寫入的結果裡，之後任何一次寫入都不寫
-  - 理由：寫 `menu_open` 和開選單之間只要有工具呼叫，空窗就會拉長（實例 19 秒）；模型產生選單呼叫本身也要幾秒，所以空窗會縮短，但不會完全消失
-  - 〈暫停的提問方式〉第 1 點、`SKILL.md` 的暫停摘要、`yolo-mode.md` 的斷點說明同步改成兩步寫法
-- **〈競態〉補上選單開出來之前送出的回答**：BAT 0.8.2-pre.1 起，以下條件都成立時，BAT 先保留回答，等選單開出來再代按 Esc、送出：
-  1. 回答的是 `U-n`，而且題號在 `menu_open.ids` 裡（`A-n`、不在 `ids` 裡的 `U-n`、`menu_open` 有任何一筆無效時，照舊直接送出）
-  2. 塔台這一回合還在進行（回合結束都沒開選單時照常送出；回合中 60 秒完全沒有輸出也當成回合結束）
-  3. `opened_at` 在 5 分鐘內（超過就照常送出；之後選單才開時 BAT 判定為過期，不代按 Esc）
-  - Claude Code 與 Antigravity CLI 塔台都適用，塔台不需要做任何 agy 專屬設定
-  - 條件不成立或 BAT 較舊時，回答直接寫進終端、變成排隊訊息；塔台當成一般回答處理，使用者已在選單裡答過同一筆時照「晚到的那一行」處理，沒答到的題不重開
-- ct-help 的 BAT 版本說明加一句：BAT 0.8.2-pre.1 會保留選單開出來之前送出的回答（選用）
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.1 列）、`methodology-adapters.md` 版本歷史（加 6.5.1 列，契約不變）、
-  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.5.1（`adapter_version` 仍 0.2.6）
-- 安裝指南：新增 § 2.75 本版變更；§ 1、§ 4.1、§ 4.3 版號；`menu_open` 寫入順序相關的速查與欄位說明改成兩步寫法
-
-### Unchanged
-
-- **BAT ↔ CT 契約 v2**：`bat_contract` 仍是 `2`、`summary_version` 不升、欄位與型別、回答格式、開工宣告與 `--set-role` 不變
-- `inbox_features` 的值（`["recommended", "dismiss", "multi", "menu"]`）；`menu_open` 的格式（`ids` 1～4 筆、`opened_at` 帶冒號時區）、位置與意思
-- BAT 最低版本：契約 v2 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、複選畫面 `0.8.0-pre.8`、推薦標記與放棄控制項 `0.8.0-pre.4`、agy Worker 與 agy 塔台 `0.8.1-pre.7`、面板「▶ 執行」派 agy Worker `0.8.1-pre.8`；契約 v2 以外的功能 `>= 0.7.0-pre.7`
-- `check-frontmatter.py` 的檢查項目與 exit code；設定鍵與預設值、狀態值、命令、派工命令
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；三端安裝位置；plugin 規則
-- 歷史段落（本檔 `[6.5.0]` 以前的段落、版號表舊列、安裝指南 § 2.74 以前的章節）與「v6.5.0+」等引入標記不改
-
-### Known unverified（已知未驗）
-
-`[6.5.0]` 的 9 項不變。本版另有：
-
-- 建議的兩步寫入在真實塔台 session 的實際行為：規則依實際發生過的空窗寫成，換上 6.5.1 後尚未觀察塔台是否照這個順序寫、空窗縮短多少
-- BAT 0.8.2-pre.1 保留選單開出來之前的回答：CT 端沒有實機驗過，條件照 BAT 的說明寫進〈競態〉；BAT 端怎麼判斷以 BAT 文件為準
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 90 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 91 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 80 版與九個世代
+- [演進史](./evolution)：更早的 81 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

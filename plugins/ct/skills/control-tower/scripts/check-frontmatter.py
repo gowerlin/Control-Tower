@@ -2,7 +2,8 @@
 """check-frontmatter.py — CT 寫的 YAML frontmatter 寫入後自檢（T0549；v6.0.1 起隨 control-tower 發行；v6.1.0 起另檢查契約 v2 欄位，T0557；
 v6.2.0 起另檢查 awaiting_user[].recommended 與 inbox_features，T0566；v6.3.0 起另檢查 awaiting_user[].multi 與多個代號的 recommended，T0573；
 v6.4.0 起另檢查 menu_open，T0582；6.4.0 起另檢查重複鍵，T0585；6.5.2 起另檢查縮排比已有值的鍵深與可疑的鍵名，T0610；
-v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T0648；v6.10.0 起另檢查工單的 deliverables，T0661）。
+v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T0648；v6.10.0 起另檢查工單的 deliverables，T0661；
+v6.12.0 起另檢查工單的 API 額度欄位 credit／api_max_budget_usd／api_model／api_cost_usd，T0679）。
 
 規則的權威是 control-tower/references/memory-protocol.md § YAML frontmatter 字串寫法與寫入後自檢。
 本腳本只做其中「可機器檢查」的部分，規則有變以權威檔為準，再改這裡。
@@ -71,6 +72,9 @@ v6.8.0 起另檢查頂層 id_prefix，T0646；6.8.0 起空清單只提示，T064
                         路徑段是 ..、反斜線、空字串、超過 500 字；只擋路徑段，a..b.md 可以）或在 _ct-workorders/ 之下（_ct-workorders/research/ 之下除外）、summary 超過 300 字、
                         categories 不是字串（清單）或某項超過 60 字、series 不符合 ^[a-z0-9][a-z0-9-]{0,79}$、version 超過 40 字、
                         不認得的鍵（含 category 別名）。訊息只寫行號與規則，不印值
+  api-credit            （v6.12.0 起；任何檔都檢查，權威 work-order-template.md § credit 與 API 額度欄位）credit 不是 api／subscription
+                        （含大小寫不符、拼錯）；api_max_budget_usd 不是不加引號的數字或不在 0.01～100；api_model 不是字串、不符合
+                        ^[A-Za-z0-9][A-Za-z0-9._:-]*$ 或超過 128 字；api_cost_usd 不是不加引號、≥ 0 的數字。訊息只寫鍵名與規則，不印值
   v2-count（警告）      awaiting_user 超過 20 筆、user_actions 超過 20 筆或 reminders 超過 10 筆；只警告，不影響 exit code
   v2-multi-ignored（警告）（v6.3.0 起）options 少於 2 項（含空清單、沒有 options）卻寫了 multi: true；讀者會忽略它，
                         所以只警告，不影響 exit code
@@ -488,6 +492,12 @@ SERIES_RE = re.compile(r'^[a-z0-9][a-z0-9-]{0,79}$')
 DRIVE_RE = re.compile(r'^[A-Za-z]:')
 CT_DIR = '_ct-workorders'
 CT_RESEARCH_DIR = '_ct-workorders/research'
+# v6.12.0+：工單的 API 額度欄位（權威 work-order-template.md § credit 與 API 額度欄位）
+API_CREDIT_VALUES = ('api', 'subscription')
+API_NUMBER_RE = re.compile(r'^[0-9]+(?:\.[0-9]+)?$')  # 不加引號的十進位數字（不收正負號、指數、.inf／.nan）
+API_BUDGET_MIN, API_BUDGET_MAX = 0.01, 100.0
+API_MODEL_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._:-]*$')  # 同 BAT 的模型 id 規則
+API_MODEL_MAX = 128
 V2_DATE_RE = re.compile(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})'
                         r'(?:[Tt ]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:[.,][0-9]+)?)?'
                         r'(?:[Zz]|[+-]([0-9]{2})(?::?([0-9]{2}))?)?)?$')
@@ -830,6 +840,9 @@ def check_contract_v2(fm_lines, base, rep):
     if 'deliverables' in top:
         check_deliverables(top['deliverables'], at, rep)
 
+    # 工單（或任何檔）的 API 額度欄位（v6.12.0+）
+    check_api_credit(top, at, rep)
+
     kind = top.get('schema_kind')
     if kind is None or _str_value(kind[0]) != 'tower-state':
         return
@@ -979,6 +992,42 @@ def check_contract_v2(fm_lines, base, rep):
 
     if 'menu_open' in top:  # v6.4.0+
         check_menu_open(top, at, rep)
+
+
+def _api_number(node):
+    """v6.12.0+：不加引號的十進位數字 → float；其他（加了引號、不是數字、布林、null）→ None。"""
+    if node is None or node.kind != 'scalar' or node.style != 'plain' or node.value is None:
+        return None
+    if not API_NUMBER_RE.match(node.value):
+        return None
+    return float(node.value)
+
+
+def check_api_credit(top, at, rep):
+    """v6.12.0+：工單 frontmatter 的 credit／api_max_budget_usd／api_model／api_cost_usd（權威 work-order-template.md
+    § credit 與 API 額度欄位）。錯誤一律 api-credit；訊息只寫鍵名與規則，不印值。沒有這些鍵 = 不檢查（舊工單照舊通過）。"""
+    if 'credit' in top:
+        node, kl, kc = top['credit']
+        v = _str_value(node)
+        if v is None or not _is_yaml_string(node) or v not in API_CREDIT_VALUES:
+            rep.add(*at(kl, kc), 'api-credit', 'credit 只收 api 或 subscription（小寫）；沒有這個鍵 = subscription')
+    if 'api_max_budget_usd' in top:
+        node, kl, kc = top['api_max_budget_usd']
+        n = _api_number(node)
+        if n is None:
+            rep.add(*at(kl, kc), 'api-credit', 'api_max_budget_usd 要是數字（不加引號，例 3.92）')
+        elif not (API_BUDGET_MIN <= n <= API_BUDGET_MAX):
+            rep.add(*at(kl, kc), 'api-credit', 'api_max_budget_usd 要在 0.01～100 之間')
+    if 'api_model' in top:
+        node, kl, kc = top['api_model']
+        v = _str_value(node)
+        if v is None or not _is_yaml_string(node) or len(v) > API_MODEL_MAX or not API_MODEL_RE.match(v):
+            rep.add(*at(kl, kc), 'api-credit',
+                    'api_model 要是模型 id 字串：英數字開頭，只含英數字與 . _ : -，不超過 128 字')
+    if 'api_cost_usd' in top:
+        node, kl, kc = top['api_cost_usd']
+        if _api_number(node) is None:
+            rep.add(*at(kl, kc), 'api-credit', 'api_cost_usd 要是 ≥ 0 的數字（不加引號）')
 
 
 def _deliverable_path_problem(p):

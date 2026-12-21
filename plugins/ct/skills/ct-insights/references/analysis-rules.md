@@ -276,7 +276,7 @@ Antigravity CLI（v6.5.0+）也不統計，v6.5.0 起 **agy 塔台與 Worker 都
 
 ### 塔台入口
 
-`control-tower/SKILL.md` 命令表只放摘要，指回這裡。在 repo 根目錄執行（`--project` 省略時由目前目錄推算）：
+`control-tower/SKILL.md` 命令表只放摘要，指回這裡。在 repo 根目錄執行（`--project` 省略時由目前目錄推算，並自動納入 BAT 隔離工單的 worktree 專案目錄，見下方參數表 `--project`；v6.12.0+）：
 
 | 命令 | 執行 | 輸出 |
 |---|---|---|
@@ -291,7 +291,7 @@ Antigravity CLI（v6.5.0+）也不統計，v6.5.0 起 **agy 塔台與 Worker 都
 | 參數 | 說明 |
 |---|---|
 | `--projects-dir` | 預設 `$CLAUDE_CONFIG_DIR/projects`；沒設 `CLAUDE_CONFIG_DIR`（或只有空白）時 `~/.claude/projects`（v6.1.1+）。命令列給的值優先 |
-| `--project` | 編碼後的專案目錄名（路徑中英數與 `-` 以外的字元都換成 `-`），可給多次（例：隔離工單的 worktree 路徑另有自己的目錄；同一個 session id 只算一次）；省略時由目前目錄推算 |
+| `--project` | 編碼後的專案目錄名（路徑中英數與 `-` 以外的字元都換成 `-`），可給多次（例：隔離工單的 worktree 路徑另有自己的目錄；同一個 session id 只算一次）；省略時由目前目錄推算，**並自動納入**（v6.12.0+）名稱整串符合 `^<encode(<上層>/.bat-worktrees/<目前目錄名>)>-(?:[A-Z]{2,4}-)?T\d+$` 的專案目錄（BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`，編碼後開頭不是目前目錄的名稱）。只用 regex 整串比對、不比前綴，名稱開頭相同的別的 repo 不會被收進來；stderr 印一行自動納入的目錄數（只有數量）。給了 `--project` 就只用給的目錄，不自動納入 |
 | `--workorders-dir` | `_ct-workorders`：讀工單 frontmatter 的 `id`、`type`、`session_ids`，以及 `_tower-state.md`（含 `_archive/` 下的塔台狀態）的塔台 session id |
 | `--workorders T####,…` | 只算這些工單 |
 | `--since` / `--until` | `YYYY-MM-DD`（本機時區當天起訖）或 ISO 8601；依 session 開始時間篩選。`--until` 同時截掉時間晚於它的**紀錄**（紀錄層級，E8：執行中的 session 重跑才會一致） |
@@ -451,6 +451,7 @@ Claude Code 預設只保留 session 紀錄 30 天（`cleanupPeriodDays`），換
 - 第一則訊息不是 ct-exec（例：先 `/clear`）、又沒有 ⓪ 與標題的 session 歸不到工單。
 - `/clear` 後同一分頁換了新 session id；BAT 只記最後一個（D517），所以 ct-exec 收尾寫的 `session_ids` 是主要來源，收單補記是備援。
 - Workflow 代理（`<session id>/workflows/`）、Codex、Copilot、Antigravity CLI 沒有納入。
+- worktree 自動納入（v6.12.0+）只認 BAT 的 `.bat-worktrees` 位置與 `T####`／`XX-T####` 目錄名；其他位置的 worktree 用 `--project` 補。v6.11.0 以前漏算的 worktree session 只影響即時統計：收單快照本來就對隔離工單加了 `--project`。
 
 ---
 
@@ -685,7 +686,7 @@ issues[]{kind: duplicate|mcp_failure|listing_truncated, names[], …}
 4. 工單類型未正規化；門檻用絕對次數降低影響。
 5. 使用次數低估：直接讀 skill 檔、Workflow 代理、子代理內、Codex 端不計；CT skill 一律不建議即為此。
 6. claude.ai 帳號層無法用本機紀錄驗證：帳號設定的變更只能從下一次 session 的清單看出。
-7. 本 repo 模式只找得到編碼名稱以目前 repo 路徑開頭的專案目錄；放在 repo 外的 worktree 用 `--project` 補，或用 `--all-projects`。
+7. 自動納入的 worktree 只限 BAT 的 `.bat-worktrees` 位置：`*insights sessions` 沒給 `--project` 時自動加上 `<上層>/.bat-worktrees/<目錄名>/<T####>` 對應的專案目錄（v6.12.0+，規則見〈Session 用量統計〉參數表 `--project`）。本模式（`*insights tools` 的本 repo 模式）仍只找編碼名稱以目前 repo 路徑開頭的專案目錄。其他位置的 worktree，以及本模式要納入的 worktree，仍要自己用 `--project` 補，或用 `--all-projects`。
 8. plugin marketplace 名稱含 `.` 時，JSON 自檢的信箱樣式可能誤判（exit `3`），屆時改寫允許樣式。
 
 ---

@@ -60,6 +60,8 @@ N 是設定值 `yolo_max_retries`（預設 `3`，設 `0` 停用斷點 B）。
 - **B-1 Renew 過多**：被回報工單的 Renew 次數達到 N。同一張單反覆迭代，代表方向需要重新對齊，建議拆新工單。
 - **B-2 連續 FAILED／BLOCKED**：塔台 session 層級的計數，跨工單累計。Worker 回報 `FAILED` 或 `BLOCKED` 時計數加一，`DONE`、`FIXED`、`PARTIAL` 歸零，達到 N 就暫停。計數器的格式見 `yolo-mode.md` § YOLO 計數器；6.2.0 起標籤寫成 `連續 FAILED／BLOCKED`（規則一直是兩者都加一，舊標籤 `連續 FAILED:` 容易讓人漏算 `BLOCKED`；讀到舊標籤照讀，下次寫入改新標籤）。可能是 PLAN 或研究結論本身有問題，繼續派只會累積失敗。
 
+**API 額度 Worker 的代送（6.12.0 起）**：API 額度 Worker 沒收尾時，BAT 的包裝程式代送 `需要協助`，工單還是 `PENDING`／`IN_PROGRESS`（字串合法，不是斷點 A）。yolo 而且 `api_credit_worker` 是 `auto` 時，塔台不問你、自動 Renew 改派訂閱：Renew 照算 B-1；`credit-exhausted`、`budget-reached`、`max-turns`（資源用完）與 `key-source-mismatch`（環境設定問題）**不算 B-2**，`permission-denied`、`incomplete`、`claude-error` 與其他原因算 B-2，`question-pending` 同備援（見 [API 額度 Worker › 中途沒收尾](./api-credit-worker#wrapper)）。
+
 ### C：跨出 PLAN 範圍 {#c}
 
 Worker 的回報裡建議「另開工單」「建議派研究」，或提到不在當前拆單表裡的工單、PLAN、BUG、EXP 編號，就是斷點 C。擴大範圍是人的決定，不是塔台可以自主做的。選項是擴大當前 PLAN、開新 PLAN，或忽略建議照原表繼續。
@@ -114,6 +116,7 @@ BAT 這一端怎麼呈現自主程度與「一定會停下來問你的時候」�
 - `control-tower/references/tower-config.md` § 可用選項（`yolo_max_retries`；6.2.0 起 `interactive-prompts` 的範圍擴大到塔台暫停）
 - `control-tower/references/memory-protocol.md` § 契約 v2 欄位〈暫停的提問方式〉（6.2.0 起，塔台暫停時怎麼問你的唯一權威）
 - `control-tower-guide/references/runtime-dispatch.md` § YOLO 與斷點：自主推進的邊界
+- `control-tower/references/yolo-mode.md` § 斷點 A（工單還沒到終態的 `需要協助`，v6.12.0+）、§ 計數（API Worker 未收尾）；`control-tower/references/work-order-system.md` § 回報處理流程 › API Worker 未收尾
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

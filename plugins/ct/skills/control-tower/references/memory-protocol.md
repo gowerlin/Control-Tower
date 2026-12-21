@@ -79,10 +79,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.11.0"
+ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.11.0）"
+session: "2026-10-25 17:48 塔台 session（CT v6.12.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -241,7 +241,7 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.11.0"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.12.0"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定。值 `deliverables` 保留給日後狀態檔版的產出文件清單，現在不寫；v6.10.0+ 工單的 `deliverables` 不受本旗標控制（[work-order-template.md](work-order-template.md) § `deliverables`） |
 | `id_prefix` | 字串，選填（v6.8.0+），`^[A-Z]{2,4}$` | 專案前綴：待決、待執行編號給人看時寫成 `<id_prefix>-<id>`。**`_tower-state.md` frontmatter 頂層**的字串鍵，與 `inbox_features` 同層，**不在 `next_ids` 底下**。值取自設定 `project-prefix`；沒設或空字串時**不寫這個鍵**。讀者只在 `inbox_features` 有 `prefix` 時讀它。寫法、讀者規則與範例見下方〈專案前綴〉 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉）；v6.8.0+ 設了前綴也照舊短形 |
@@ -316,7 +316,7 @@ menu_open:
 
    ```yaml
    bat_contract: 2
-   ct_version: "6.11.0"
+   ct_version: "6.12.0"
    inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
    id_prefix: "XX"
    updated_at: "2026-12-08T14:30:00+0800"
@@ -641,7 +641,7 @@ v6.8.0 起另檢查 `id_prefix`（上方〈專案前綴〉）：頂層 `id_prefi
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.11.0"
+ct_version: "6.12.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -859,7 +859,7 @@ reminders:
 | `_decision-log.md` | 索引表表頭 `ID`；每列 `\|` 開頭與結尾；儲存格內沒有 `\|`；索引表涵蓋熱檔每一筆決策；詳細紀錄標題 `### D### YYYY-MM-DD — 標題`；熱檔沒有其他含 `ID` 欄的表格 | [decision-log-system.md](decision-log-system.md) § 格式規則 |
 | `_bug-tracker.md` | 狀態只看 `##` 區段標題；`ID` 以 `BUG-` 開頭；嚴重度格子含英文等級；時間欄 `報修時間`／`關閉時間`；`相關工單` 欄 | [bug-plan-system.md](bug-plan-system.md) § 索引格式 |
 | `_backlog.md` | `ID` 以 `PLAN-` 開頭；優先級格子含英文等級；Active 列的 `狀態` 欄蓋過區段；`## Dropped` 表頭 `ID`；只放 BUG 列的區段 BAT 會略過 | [bug-plan-system.md](bug-plan-system.md) § 索引格式 |
-| `T*.md`、`BUG-*.md`、`PLAN-*.md` | frontmatter `schema_version: 1`（整數）、`schema_kind`、`status`；沒有 frontmatter 才讀本文元資料。v6.1.0+ 工單的 `waiting_user: "U-n"`（契約 v2，BAT 顯示 ⏸；v6.8.0+ 設了前綴也照舊短形）。v6.10.0+ 工單的 `deliverables`（產出文件清單，BAT 產出文件視圖讀它；不受 `inbox_features` 控制，`bat_contract` 不變）：BAT 依賴的欄位，改形狀前先通知 BAT；格式只在 [work-order-template.md](work-order-template.md) § `deliverables` | [work-order-template.md](work-order-template.md) § PLAN-034 Sprint 2 transition、[bug-plan-system.md](bug-plan-system.md) § PLAN-034 Sprint 2 transition |
+| `T*.md`、`BUG-*.md`、`PLAN-*.md` | frontmatter `schema_version: 1`（整數）、`schema_kind`、`status`；沒有 frontmatter 才讀本文元資料。v6.1.0+ 工單的 `waiting_user: "U-n"`（契約 v2，BAT 顯示 ⏸；v6.8.0+ 設了前綴也照舊短形）。v6.10.0+ 工單的 `deliverables`（產出文件清單，BAT 產出文件視圖讀它；不受 `inbox_features` 控制，`bat_contract` 不變）：BAT 依賴的欄位，改形狀前先通知 BAT；格式只在 [work-order-template.md](work-order-template.md) § `deliverables`。v6.12.0+ 工單的 `credit`／`api_max_budget_usd`／`api_model`／`api_cost_usd` BAT 不讀（BAT 的包裝程式只讀 `status`；[work-order-template.md](work-order-template.md) § `credit` 與 API 額度欄位） | [work-order-template.md](work-order-template.md) § PLAN-034 Sprint 2 transition、[bug-plan-system.md](bug-plan-system.md) § PLAN-034 Sprint 2 transition |
 | `tower-config.md` § 可用選項 | 表格標題 `### 可用選項` 與欄序 `選項 \| 有效值 \| 預設 \| 說明`（BAT 總覽的預設層讀它）。**可以新增列，不得改標題或欄序** | [tower-config.md](tower-config.md) § 可用選項 |
 
 `_ct-workorders/_insights/`（v6.0.0-beta.10+，例：`_insights/session-stats/<YYYY-MM>.json` 統計快照）**不在** BAT 塔台面板讀取範圍，也不受上方大小預算約束；
@@ -999,6 +999,9 @@ todo:
    6.10.0 起任何檔的 frontmatter 有 `deliverables` 就檢查（比照 `waiting-user`，不限狀態檔）：形狀、筆數上限、`path` 規則、長度、`series` 格式、型別
    不符 → `deliverables`（錯誤）；寫成 `deliverables: []` 或空值 → `deliverables-empty-list`（只提示，不影響 exit code；與狀態檔的 `v2-empty-list` 分開）。
    規則只在 [work-order-template.md](work-order-template.md) § `deliverables`；有沒有 PyYAML 都檢查，訊息只寫行號，不印值。
+   6.12.0 起任何檔的 frontmatter 有 `credit`、`api_max_budget_usd`、`api_model`、`api_cost_usd` 就檢查型別與值域（`credit` 只收 `api`／`subscription`、
+   `api_max_budget_usd` 是 0.01～100 的數字、`api_model` 符合模型 id 規則、`api_cost_usd` 是 ≥ 0 的數字；數字加了引號也算錯）→ `api-credit`（錯誤）。
+   規則只在 [work-order-template.md](work-order-template.md) § `credit` 與 API 額度欄位；有沒有 PyYAML 都檢查，訊息只寫行號，不印值。
 2. **腳本不在**（例：Worker 端只裝了 `ct-exec`、找不到 `control-tower`）→ 用環境裡現成的 YAML 解析器（PyYAML、node `yaml`／`js-yaml`），
    只印問題描述與行號。PyYAML 的例子：先用 Write 工具把下面的程式寫到 scratchpad 檔（例 `check_fm.py`；v6.0.2+ 不用 heredoc，
    規則見 `ct-exec/SKILL.md` § Long Content Via Files），再執行 `python -X utf8 -B <scratchpad>/check_fm.py <檔>`
@@ -1053,7 +1056,13 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
 | auto-session | 生效值與來源層（`session` / `project` / `global` / `defaults`） | [tower-config.md](tower-config.md) § 三層設定架構 |
 | 分頁標題 | `已設定` / `未設定（宣告失敗）` / `未設定（Worker 分頁）` / `略過（非 BAT）` | 何時取哪個值見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告（第 1 點呼叫條件、第 5 點 exit code），本節不複述 |
 | BAT 契約（v6.1.0+） | `v2` / `不支援（BAT 太舊）` / `未知（宣告失敗）` / `略過（非 BAT）`；Antigravity CLI 塔台（v6.5.0+）在值後面加「（選單：可用）」或「（選單：文字範本）」 | 同一次宣告的結果；何時取哪個值（含 agy 的選單能力）見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點，本節不複述 |
+| API 額度（v6.12.0+，選用） | `可用（估計剩 USD <remainingUsdEstimate>）` / `BAT 未開啟` / `不支援` / `不可用（<原因一句>：例 BAT 沒有存 API key、沒有設本期預算）`；沒有 `apiCreditWorker` 鍵時**不顯示這一行** | 開工那一次 `bat_whoami` 的 `apiCreditWorker`（見下方說明），不另查 |
 | 立即待辦 | 待辦清單 | `_tower-state.md` § 🌅 起手式 › 立即待辦 |
+
+**API 額度列**（v6.12.0+，選用）：只用開工時那一次 `bat_whoami`（與下方 session 名稱提示、`ctReadLimitBytes` 同一次），不為它另查，也不寫進 `_tower-state.md`。
+`supported` 不是 `true` → `不支援`；`enabled` 不是 `true` → `BAT 未開啟`（BAT 設定的開關關著）；可用條件全部成立 → `可用（估計剩 USD x）`；
+其他條件不成立 → `不可用（<原因一句>）`。鍵不存在（舊 BAT）、不在 BAT、MCP 不可用、`api_credit_worker` 生效值是 `off` → 不顯示這一行。
+可用條件與每次派工前重讀的規則只在 [auto-session.md](auto-session.md) § API 額度 Worker，本列只是開工當下的快照。
 
 **塔台 session 名稱提示**（v5.9.0+，BAT `>= 0.7.1-pre.1`）：不是欄位，是面板最後加的一行提示。
 
@@ -1063,7 +1072,8 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
   （agy 塔台怎麼被辨識見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人）。
 - 提示內容（一行，措辭可調）：`提示：用 BAT「以塔台開啟 Claude」開塔台，其他專案的塔台就能在跨 session 清單直接找到你`。
 - 不顯示、不報錯、不另查：鍵不存在（舊 BAT）、MCP 不可用或回錯誤、非 BAT。這與上方「不得為了填欄位去跑額外掃描」一致：
-  `bat_whoami` 只在啟動時查這一次，不為它改跑其他查詢（同一次也讀 `ctReadLimitBytes`，v6.11.0+，見 § BAT 塔台面板讀取契約 › 大小預算）。
+  `bat_whoami` 只在啟動時查這一次，不為它改跑其他查詢（同一次也讀 `ctReadLimitBytes`，v6.11.0+，見 § BAT 塔台面板讀取契約 › 大小預算；
+  v6.12.0+ 同一次也讀 `apiCreditWorker`，給上方 API 額度列）。
 - 只在啟動時判斷一次，不重複提示；不阻擋啟動；不替使用者改名、不要求 BAT 改名。
 - 判斷「以 ` · Tower` 結尾」而不是「含 `Tower`」：工作區名稱本身可能含 `Tower`（例 `BMad-Control-Tower · <短 id>`）。
   名稱格式見 [cross-project-coordination.md](cross-project-coordination.md) § 跨 session 選收件人，欄位見 [auto-session.md](auto-session.md) § BAT MCP 唯讀 tool。
@@ -1099,6 +1109,7 @@ auto-session 生效值為 `yolo` 時，面板**下方**接 YOLO 警語區塊；�
   [<hooks 提示>]                                    ← 只在 hooks: none／plugin 過舊時（agy 塔台：值不是 BAT 的三種 agy 值時）
   [⚠️ <agy 塔台的 yolo 警語>]                        ← 只在 agy 塔台、BAT 不支援、yolo 時
   [⚠️ 待辦清單筆數超過上限（…）]                     ← 只在超過上限時
+  [API 額度：<可用（估計剩 USD x）| BAT 未開啟 | 不支援 | 不可用（…）>]   ← v6.12.0+，只在 bat_whoami 有 apiCreditWorker 鍵時
   立即待辦：
     1. <取自 _tower-state.md § 起手式>
   [提示：用 BAT「以塔台開啟 Claude」開塔台，其他專案的塔台就能在跨 session 清單直接找到你]   ← 只在上方顯示條件成立時

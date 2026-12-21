@@ -51,7 +51,7 @@ const ROUTES: Feature[] = [
   },
   {
     title: '進階：設計理念與功能深入',
-    body: '想知道規則是什麼、為什麼這樣定：7 篇設計理念、14 篇功能深入。',
+    body: '想知道規則是什麼、為什麼這樣定：7 篇設計理念、15 篇功能深入。',
     link: '/deep/'
   },
   {
@@ -72,10 +72,11 @@ const PRINCIPLES: Feature[] = [
   { title: '會學習的系統', body: '從觀察到 Playbook 再到 Skill，也讓系統公開質疑自己。', link: '/deep/principles/learning' }
 ]
 
-// /deep/ 總覽：功能深入 14 篇
+// /deep/ 總覽：功能深入 15 篇
 const FEATURES: Feature[] = [
   { title: '工單系統', body: '編號、粒度、模板欄位、overlap check 與回報處理；6.10.0 起可列出給人看的產出文件（deliverables）。', link: '/deep/features/work-orders' },
   { title: '派工：auto-session 與 BAT', body: '四種派工模式、成功判讀、啟動確認與降級鏈。', link: '/deep/features/dispatch' },
+  { title: 'API 額度 Worker', body: '6.12.0 起 BAT 允許、額度還有剩時，小工單交給 BAT 用 claude -p 執行、扣 API 附送額度；BAT 拒絕或用完時改派訂閱。', link: '/deep/features/api-credit-worker' },
   { title: '待辦分頁（BAT ↔ CT 契約 v2）', body: '塔台把要你決定、要你執行的事寫進檔案，BAT 待辦分頁唯讀顯示，回覆結尾重列；6.8.0 起題號可帶專案前綴；BAT 0.8.3-pre.2 起另列工單的產出文件。', link: '/deep/features/bat-todo' },
   { title: 'Antigravity CLI（agy）當 Worker 與塔台', body: '6.5.0 起 agy 也能接派工、當塔台：另裝一份 CT、暫停選單與 Esc、session id 先判定 runtime。', link: '/deep/features/antigravity' },
   { title: 'yolo 與斷點 A–E', body: '自主推進，以及五種斷點什麼時候停下來。', link: '/deep/features/yolo' },

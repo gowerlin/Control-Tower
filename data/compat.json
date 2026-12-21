@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.11.0",
+  "ctVersion": "6.12.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -303,6 +303,13 @@
       "bat": ">= 0.8.4-pre.1",
       "note": "MINOR。這個 BAT 版本是預覽版；遠端視窗的 bat-server 也要升到同一版，那個視窗才回報上限。CT 只看欄位在不在、不比 BAT 版號：舊 BAT、舊 bat-server、不在 BAT 裡、Codex 或 Antigravity CLI 塔台沒有 BAT MCP 時照 400 KB 級，不必升級也不會出錯。這個上限只對 BAT 指揮塔面板讀 CT 熱檔有效；檔案頁籤、Markdown 預覽仍是 512 KiB。其他最低版本都不變；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。同版另寫明 Worker 用 BAT 通道提問時題目是一個 JSON 物件，不需要新 BAT。",
       "source": "memory-protocol.md § BAT 塔台面板讀取契約 › 大小預算；decision-log-system.md § 收斂；CHANGELOG.md [6.11.0]；Guide bat-integration.md § 熱檔大小預算與 BAT 讀取上限"
+    },
+    {
+      "feature": "API 額度 Worker（apiCreditWorker、--credit api、exit 14、包裝程式代送、apiCost；Worker 端 CT_RUN_MODE）：BAT 設定的開關開著、key 已存、還有額度、工單適合時，塔台以 --agent claude-cli --credit api --max-budget-usd 派 API 額度 Worker（BAT 用 claude -p 執行、扣 API 附送額度）；BAT 拒絕（exit 14）或沒收尾時改派訂閱一次；收單記 api_cost_usd",
+      "ct": "v6.12.0",
+      "bat": ">= 0.8.4-pre.6",
+      "note": "MINOR。這個 BAT 版本是預覽版。CT 只看 bat_whoami 有沒有 apiCreditWorker 鍵、不比 BAT 版號：沒有這個鍵（舊 BAT）時一律派訂閱 Worker，與 6.11.0 相同，不必升級也不會出錯。BAT 設定的「自動判斷使用 API 額度」預設停用，打開後還要存好 API key、設好本期預算；CT 設定鍵 api_credit_worker（預設 auto）跟著它。helper 不認 --credit 時（exit 1、Unknown option '--credit'）改派訂閱一次。舊 BAT 不設 CT_RUN_MODE，Worker 照舊執行。其他最低版本都不變；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
+      "source": "auto-session.md § API 額度 Worker；work-order-system.md § 回報處理流程 › API Worker 未收尾、§ 收單補記 API 花費；ct-exec SKILL.md § Mode And Environment › Run mode；CHANGELOG.md [6.12.0]"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

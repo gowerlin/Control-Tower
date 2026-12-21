@@ -60,6 +60,7 @@
 | `user_inbox` | `on` / `off` | `on` | v6.1.0+（BAT ↔ CT 契約 v2）。`on` = 塔台把要你決定的事（`awaiting_user`）與要你執行的事（`user_actions`）寫進 `_tower-state.md` frontmatter，Better Agent Terminal 的「待辦」分頁可以顯示；`off` = 不寫這兩個清單，退回 6.0.x 寫法（待決只在終端輸出、待執行的項目照舊放 `todo`）。`bat_contract`、`ct_version`、`reminders` 與每次回覆結尾的待決重列照舊。專案不能把這類內容寫進檔案時才關。規則見 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位 |
 | `pending_reminder` | `every` / `on-change` | `every` | v6.2.0+。回覆結尾 `⏸ 待你決定／🙋 待你執行` 重列行的頻率。`every` = 有待決時每則回覆都印（與 6.1.x 相同）；`on-change` = 只在 session 第一則回覆、清單新增項目、使用者問待決或下 `*sync` 時印，以及暫停選單被 Esc 關掉後的下一則回覆。只影響終端的重列行；frontmatter 清單、BAT 待辦分頁、暫停訊息照舊。規則見 `control-tower/SKILL.md` § Output Style |
 | `clear_threshold_pct` | `0`，或 `5` - `95`（整數，%） | `25` | v6.6.0+。context 門檻提醒的門檻：塔台讀得到自己的 context 用量（以生效的自動壓縮視窗為 100%）而且已用 ≥ 門檻時，在告一段落時建議一次換新（只建議，不換新）。`0` = 關閉提醒，**而且優先於 BAT 的值**（使用者明確關掉）；不是 `0` 時，BAT 回報了門檻值就以 BAT 為準（讀法見 [auto-session.md](auto-session.md) § 塔台換新對話（`--new-conversation`）第 6 點），沒有才用本鍵。`*config` 顯示生效值與來源層；BAT 的值生效時，來源欄寫「BAT 設定（<值>）」。何時查、條件、頻率、訊息與用量來源只寫在 [session-wrapup.md](session-wrapup.md) § context 門檻提醒、§ context 用量來源（`ctx-bridge/1`）。只有 Claude Code 塔台；Codex、Antigravity CLI 塔台不適用 |
+| `api_credit_worker` | `auto` / `ask` / `off` | `auto` | v6.12.0+。這個專案的塔台要不要派 API 額度 Worker（BAT 在「API 額度」分頁用 `claude -p` 跑、扣 API 附送額度）。`auto` = 跟著 BAT 設定的開關，BAT 開了就照判斷表派；BAT 的開關預設停用，所以預設零變化。`ask` = 每個塔台 session 只問一次。`off` = 不讀 BAT 的 `apiCreditWorker`，一律派訂閱 Worker（例：客戶專案不想用個人額度）。可在 global 與 project 層設定。各值的做法見下方 § `api_credit_worker`；判斷表與派工只寫在 [auto-session.md](auto-session.md) § API 額度 Worker |
 | `workflow_integration` | `off` / `ask` / `on` | `on` | v5.11.0+。Claude Code Workflow 工具的整合強度（token 焦慮時可臨時關閉）。`off` = 塔台不建議、不授權 Worker 用 Workflow，不跑工具型 workflow；`ask` = 每次要授權 Worker 用 Workflow 都先問使用者，⭐ 也一樣；`on` = 知識卡到 ⭐ 之前先問使用者，⭐ 之後塔台在 yolo 下可自決。三個值下，規則分析、預篩腳本與 `--workflow` brief 都照常（不花 workflow token）。只約束塔台；Worker 不讀此值，依工單裡的授權段落行事。行為細節見 [workflow-engine.md](workflow-engine.md) § `workflow_integration` 的行為。v6.5.0+：Antigravity CLI 塔台不適用（Workflow 只有 Claude Code；agy 塔台不跑工具型 workflow，授權 Worker 用 Workflow 時照常只派 `--agent claude-cli`） |
 | `methodology` | `auto` / `none` / `<adapter id>` | `auto` | v6.0.0+。主方法論（沒有個別指定的層都跟它）。語意見 [methodology-adapters.md](methodology-adapters.md) § 抽換 |
 | `methodology_planning` | `inherit` / `none` / `<adapter id>` | `inherit` | v6.0.0+。規劃層的負責 adapter。語意見 [methodology-adapters.md](methodology-adapters.md) § 抽換、§ 層次 |
@@ -138,6 +139,25 @@
 
 **runtime**：Claude Code、Codex、Antigravity CLI 塔台都照本節。Codex 塔台：`on` 時塔台檔與產品小變動**都要 commit**
 （6.8.1 實測 Codex 塔台兩種都沒 commit，小變動連 git 指令都沒下）；沙箱擋 `.git` 時照上方〈commit 失敗〉回報一行，不重試。
+
+### `api_credit_worker`（v6.12.0+）
+
+> 本節是設定鍵 `api_credit_worker` 的**唯一權威定義**（值、預設、各值的做法、`*config`）。判斷表、能力偵測、派工參數、BAT 拒絕的處理只寫在
+> [auto-session.md](auto-session.md) § API 額度 Worker；API Worker 沒收尾時的處置只寫在 [work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾。
+
+**兩層開關**：BAT 設定的「自動判斷使用 API 額度」（BAT 全域一個、不分工作區，預設停用）決定這台 BAT 允不允許用 API key 跑 Worker；本鍵決定這個專案的塔台用不用、用之前要不要先問。
+要開始用 API 額度 Worker，**只要打開 BAT 的開關**（本鍵預設 `auto` 會跟著它）；要讓某個專案不用，設本鍵 `off`。
+
+| 值 | 做法 |
+|---|---|
+| `auto`（預設） | 照判斷表：BAT 回報開關開著、key 已存、還有額度，而且工單適合，就派 API 額度 Worker；否則派訂閱 Worker，不提示。yolo 下不問使用者。BAT 沒有回報 `apiCreditWorker`（舊 BAT）或開關關著 → 與 6.11.0 相同 |
+| `ask` | **每個塔台 session 只問一次**，不逐張問。本 session 第一次有工單符合判斷表（判斷表其他條件都成立）時，先不派這張，寫一筆 `awaiting_user`（`source: "tower-question"`；問題「本 session 符合條件的工單是否用 API 額度？」；選項 `A 用（推薦）`、`B 本 session 不用`；`recommended: "A"`），等使用者回答再派這張。答 A → 這張與本 session 之後的工單照 `auto` 做；答 B → 這張派訂閱，本 session 記成「停止派 API」，不再問、不再派。寫法與提問方式照 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈暫停的提問方式〉 |
+| `off` | 不呼叫 `bat_whoami` 讀 `apiCreditWorker`，一律派訂閱 Worker；派工命令與 6.11.0 相同 |
+
+- 可在 global（Layer 2）與 project（Layer 3）設定，`*config api_credit_worker <值>` 也可只改本 session。生效值照上方 § 三層設定架構。
+- API Worker 中途用完額度、預算或輪數時，yolo 而且生效值是 `auto` → 塔台自動改派訂閱一次、不問使用者；`ask` 或非 yolo → 照各模式原本的 Renew 確認方式（[work-order-system.md](work-order-system.md) § 回報處理流程 › API Worker 未收尾）。
+- **`*config`** 顯示這個鍵的生效值與來源層；生效值是 `ask` 時在值後面加本 session 的狀態（「還沒問」「已答：用」「已答：不用」）。
+- Worker 不讀本鍵（D062）：Worker 只看 BAT 注入的 `CT_RUN_MODE`（`ct-exec/SKILL.md` § Mode And Environment › Run mode）。
 
 ### experience-level 行為差異
 
@@ -364,6 +384,8 @@ control-tower:
   pending_reminder: every
   # v6.6.0+ context 門檻提醒（0 = 關閉；5～95；BAT 有門檻值時以 BAT 為準，0 除外）
   clear_threshold_pct: 25
+  # v6.12.0+ API 額度 Worker（auto = 跟著 BAT 設定的開關 / ask = 每個 session 問一次 / off = 一律訂閱）
+  api_credit_worker: auto
   # v5.11+ Claude Code Workflow 整合強度（off / ask / on）
   workflow_integration: on
   # v6.0.0+：方法論轉接（語意見 methodology-adapters.md § 抽換）
@@ -404,6 +426,7 @@ control-tower:
 - 選項名稱不存在 → 報錯，列出可用選項
 - 設定檔語法錯誤 → 警告，使用預設值
 - `methodology*` 9 個鍵另有逐鍵規則（關鍵字、adapter id 格式、找不到 adapter 照存但警告），見 § 方法論設定鍵 › 值的驗證
+- `api_credit_worker`（v6.12.0+）只收 `auto`、`ask`、`off`（小寫）；其他值 → 報錯、不修改。設定檔裡的值不合法 → 警告，當成預設 `auto`
 
 ## 擴展新選項
 

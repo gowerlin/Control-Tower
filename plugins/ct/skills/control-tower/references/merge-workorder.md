@@ -105,6 +105,8 @@
 **不論 `behind == 0` 或第 1 條的放寬情況，一律在整合 worktree `--no-ff` 合併後，再對 `main` `--ff-only`（D031）。**
 不使用「`behind == 0` 時直接對 `main` `git merge --ff-only ct/T####`」的線性做法。
 
+Worker 沒有 commit（`ahead 0`）→ 不需合併，直接照 § 合併完成後清理 移除 worktree；分支依清理規則處理。
+
 1. 記下 `base_main_sha` = 目前 `merge_target` 的 SHA。
 2. 整合 worktree 乾淨 → `git -C "<integration_worktree>" switch -c ct-merge/T#### <base_main_sha>`。
 3. `git -C "<integration_worktree>" merge --no-ff -m "merge(ct): T#### <標題>" ct/T####`。

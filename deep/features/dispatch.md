@@ -85,6 +85,16 @@ BAT `>= 0.8.1-pre.8` 起，從 BAT 面板「▶ 執行」開的 Worker 分頁（
 
 v6.1.0 起，同一個宣告另帶 `--bat-contract 2`，告訴 BAT 這個塔台說 **BAT ↔ CT 契約 v2**：塔台把要你決定（`U-n`）與要你執行（`A-n`）的事寫進 `_tower-state.md`，BAT 的「待辦」分頁唯讀顯示，另外啟用通知保護與回合訊息卡（需要 BAT `>= 0.8.0-pre.3`）。塔台先寫好狀態檔再宣告，每次 `--set-role`（含改模式時的再宣告）都要帶；舊 BAT 不認得這個參數時，塔台不帶它重送一次、開工面板印一行降級提示，待決事項仍列在每次回覆的結尾。詳見[待辦分頁（BAT ↔ CT 契約 v2）](./bat-todo)。
 
+### API 額度 Worker（6.12.0 起） {#api-credit}
+
+BAT 設定的「自動判斷使用 API 額度」打開、API 附送額度還有剩、工單又適合時，塔台改派 **API 額度 Worker**：BAT 在「API 額度」分頁用 `claude -p` 執行，扣 API 附送額度（什麼時候派、預算、出錯怎麼辦，見 [API 額度 Worker](./api-credit-worker)）。派工命令只改幾處：
+
+- `--agent` 改 `claude-cli`：只有 claude 能用 API 額度跑，`default` 解析成 Codex 或 agy 時 BAT 會拒絕；一律加 `--no-interactive`；只派 `ct-exec`。
+- 在 `--wait-started` **之前**加 `--credit api --max-budget-usd <本單預算> [--model <模型 id>]`；隔離工單的 `--isolation worktree` 照舊，放在 credit 參數之前。
+- 工單 `credit` 不是 `api`（或沒有這個鍵）時**不帶任何 `--credit*` 參數**，命令與 6.11.0 相同；`bat_whoami` 沒有 `apiCreditWorker` 鍵（舊 BAT）時一律這樣派。
+
+帶 `--credit api` 的派工另有兩個結果不走下方的[降級鏈](#fallback)：exit `14` 是 BAT 拒絕這次 API 派工（不建分頁、不建 worktree），塔台不提示錯誤，去掉 credit 那一組參數、`--agent` 改回 `default`，**改派訂閱一次**；exit `1` 而且 stderr 含 `Unknown option '--credit'` 是 helper 太舊，同樣改派訂閱一次，本 session 之後不再派 API（見 [API 額度 Worker › BAT 拒絕（exit 14）與舊 helper](./api-credit-worker#exit-14)）。
+
 ## 成功判讀：只認兩個信號 {#success}
 
 派工成不成功，CT 只信兩件事：
@@ -123,7 +133,7 @@ BAT 內部終端（BAT_SESSION=1）
 文字複製提示（永遠顯示）
 ```
 
-降級是**靜默**的，不顯示錯誤、不打擾你。例外只有兩個，都會多顯示一行原因：在 Worker 分頁啟動了塔台（`Forbidden`），以及 BAT 重開後的 Recovery 提示還沒回答（`RECOVERY_PENDING`）。不論哪種情況，塔台都**不自動重派**。
+降級是**靜默**的，不顯示錯誤、不打擾你。例外只有兩個，都會多顯示一行原因：在 Worker 分頁啟動了塔台（`Forbidden`），以及 BAT 重開後的 Recovery 提示還沒回答（`RECOVERY_PENDING`）。不論哪種情況，塔台都**不自動重派**。帶 `--credit api` 的 API 額度派工被 BAT 拒絕（exit `14`）或 helper 太舊時，也不走降級鏈，而是改派訂閱一次（見[上方](#api-credit)）。
 
 就算分頁成功開了，文字提示也照樣顯示。你可能切到別的環境、想重開一次，或剪貼簿根本無法確認有沒有寫進去（OSC 52 就無法偵測成敗），那一行文字是唯一不依賴任何工具的保底。
 
@@ -149,6 +159,7 @@ v5.12.0 起還有另一種回收：要對**同一張工單**重派 Worker 之前
 - `control-tower-guide/references/runtime-dispatch.md`（全篇）
 - `control-tower-guide/references/bat-integration.md` § 一張分頁的生命週期、§ 兩組環境變數，兩個角色、§ BAT ↔ CT 契約 v2：待辦分頁（v6.1.0+）
 - `control-tower/references/auto-session.md` § 塔台分頁角色宣告（`--set-role tower`，v5.2.0+）（v6.1.0 起含 `--bat-contract 2`）；§ 塔台換新對話（`--new-conversation`，v6.6.0+）
+- `control-tower/references/auto-session.md` § API 額度 Worker（`--credit api`，v6.12.0+）（派工參數、exit `14` 與舊 helper）
 - BAT 站：<BatLink path="control-tower#division">分工：塔台、跑道與雷達</BatLink>
 
 ::: warning 摘要不具權威

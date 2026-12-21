@@ -1086,6 +1086,7 @@ landing_check:                       # 可選；僅塔台可填，Worker 不得�
 # session_ids:                      # 選填（v6.0.0-beta.10+）；Worker 收尾寫、塔台收單補記，建立工單時不寫，見下方 `session_ids`
 #   - "<uuid>"
 # waiting_user: "U-n"               # 選填（v6.1.0+）；塔台寫：這張單在等使用者決定，回答後塔台刪除，見下方 `waiting_user`
+# credit: api                       # 選填（v6.12.0+）；塔台派 API 額度 Worker 前寫，連同 api_max_budget_usd 等，見下方 `credit` 與 API 額度欄位
 # deliverables:                     # 選填（v6.10.0+）；Worker 收尾寫〈預期產出〉標為給人看、收尾時存在的文件，建立工單時不寫，見下方 `deliverables`
 #   - path: "<repo 相對路徑>"
 #     summary: "<一句話>"
@@ -1251,13 +1252,39 @@ tower_question: open          # Worker 寫：有待塔台答覆的問題；全�
 worker_question_timeout: 30   # 塔台寫：yolo 派工時的生效值（分鐘）
 ```
 
-- 兩個欄位都只用在 `CT_MODE=yolo`；非 yolo 工單不寫。規則的唯一權威見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問，
+- 兩個欄位都只用在 `CT_MODE=yolo`；非 yolo 工單不寫（例外：API 額度工單（`credit: api`，v6.12.0+）不論模式一律寫 `worker_question_timeout: 0`，見下方 § `credit` 與 API 額度欄位）。規則的唯一權威見 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問，
   `worker_question_timeout` 的有效值與預設見 [tower-config.md](tower-config.md) § 可用選項。
 - `tower_question` 只有 `open` 一個值；沒有待答問題 = 沒有這個欄位。走備援（`BLOCKED`）時保留，塔台據此知道要在 Renew 區段答覆。
 - `tower_question: open` 是送 `T#### 提問` **前**必加的欄位（v5.6.1 起；原地等待與 `worker_question_timeout = 0` 直接走備援都一樣），
   並與 `### 待塔台決策` 的題目一起 commit 後才送出。走 BAT 通道（v5.7.0+，`--ask`）時一樣要加（雙寫）：BAT 通道成功時塔台不在工單寫答覆行，
   Worker 收到答覆、全部答完後照樣刪除此欄位。
 - 塔台不改 `tower_question`；Worker 不改 `worker_question_timeout`。
+
+#### `credit` 與 API 額度欄位（v6.12.0+，選填）
+
+```yaml
+credit: api                  # 塔台寫：api / subscription；沒有這個鍵 = subscription
+api_max_budget_usd: 3.92     # 塔台寫：本單 API 額度上限（USD，數字，0.01～100）
+api_model: example-model-id  # 選填，塔台個別指定模型時才寫（範例值）
+api_cost_usd: 2.1            # 選填，塔台收單時寫：BAT 回報的實際花費（USD，數字 ≥ 0）
+worker_question_timeout: 0   # API 額度工單一律 0
+```
+
+**本小節是這四個工單鍵的唯一權威定義。** 什麼時候派 API 額度 Worker、怎麼派只寫在 [auto-session.md](auto-session.md) § API 額度 Worker；
+`api_cost_usd` 的寫入時機只寫在 [work-order-system.md](work-order-system.md) § 收單補記 API 花費。
+
+| 鍵 | 型別與值域 | 誰寫、何時 | 說明 |
+|---|---|---|---|
+| `credit` | `api` 或 `subscription`（字串） | 塔台：派 API 額度 Worker 之前寫 `api`；BAT 拒絕（exit `14`）、helper 不認 `--credit`，或 Renew 改派訂閱時改成 `subscription` | 沒有這個鍵 = `subscription`（與 6.11.0 以前的工單相同）。`subscription` 時派工不帶任何 `--credit*` 參數 |
+| `api_max_budget_usd` | 數字，`0.01`～`100`（不加引號） | 塔台：與 `credit: api` 同時寫；值照判斷表的預算表，塔台可以個別覆寫（覆寫的下限見 [auto-session.md](auto-session.md) § API 額度 Worker 預算表下方） | 派工時以 `--max-budget-usd` 傳給 BAT（claude 的花費上限）。這是軟上限：claude 每輪結束才檢查，實際花費可能多一輪（同上）。`credit` 不是 `api` 時沒有人讀，可以留著當紀錄 |
+| `api_model` | 字串，符合 `^[A-Za-z0-9][A-Za-z0-9._:-]*$`、≤ 128 字（同 BAT 的模型 id 規則） | 塔台：只在個別指定模型時寫 | 有這個鍵才帶 `--model`；沒有 = 跟著 BAT 工作區的 claude 設定。不預設任何模型 |
+| `api_cost_usd` | 數字，≥ 0（不加引號） | 塔台：收單時，BAT 回報的金額已確定（`final: true`）才寫 | 選填；只對 `credit: api` 的工單寫。BAT 的金額是估計值，不是帳單 |
+
+- **API 額度工單一律 `worker_question_timeout: 0`**（不論 `CT_MODE`）：`claude -p` 沒有人在看、回合結束就結束，Worker 不能原地等塔台答覆；
+  `CT_RUN_MODE=print` 的 Worker 自己也會當成 `0`（`ct-exec/SKILL.md` § Mode And Environment › Run mode），寫 `0` 讓不認得 `CT_RUN_MODE` 的舊 ct-exec 也不等。
+  改派訂閱時改回一般派工的值（yolo 寫生效值，非 yolo 刪掉這一行）。
+- Worker 不改這四個鍵；BAT 不讀這四個鍵（BAT 的包裝程式只讀 `status`）。
+- `check-frontmatter.py` 檢查型別與值域，問題代碼 `api-credit`（[memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢）。
 
 #### `session_ids`（v6.0.0-beta.10+，選填）
 

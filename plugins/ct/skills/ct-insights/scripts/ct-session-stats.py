@@ -984,6 +984,21 @@ def encode_project(path: str) -> str:
     return re.sub(r"[^A-Za-z0-9-]", "-", path)
 
 
+def worktree_projects(projects_dir, cwd) -> list:
+    """沒給 --project 時自動納入的 BAT worktree 專案目錄（v6.12.0+）。
+
+    BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目前目錄名>/<T####>`（可帶 2～4 個大寫字母的前綴，例 `XX-T0001`），
+    所以專案目錄是 `encode(<上層>/.bat-worktrees/<目錄名>)-T####`，開頭不是目前目錄編碼後的名稱。只用 regex 整串比對、不比前綴，
+    名稱開頭相同的別的 repo（例 `<目錄名>-x`）不會被收進來。只列目錄名，不讀內容。"""
+    cwd = os.path.abspath(cwd).rstrip("\\/")
+    parent, name = os.path.split(cwd)
+    if not name:
+        return []
+    base = encode_project(os.path.join(parent, ".bat-worktrees", name))
+    pat = re.compile("^" + re.escape(base) + r"-(?:[A-Z]{2,4}-)?T\d+$")
+    return [d for d in _dir_names(os.path.expanduser(projects_dir)) if pat.match(d)]
+
+
 class Unavailable(Exception):
     pass
 
@@ -2873,7 +2888,9 @@ def main(argv=None) -> int:
         print(f"facts: {len(facts)}")
         return EXIT_OK
     if not args.project:
-        args.project = [encode_project(os.getcwd())]
+        wt = worktree_projects(args.projects_dir, os.getcwd())  # v6.12.0+：BAT .bat-worktrees 的隔離工單
+        args.project = [encode_project(os.getcwd())] + wt
+        print(f"session-stats: 自動納入 worktree 專案目錄 {len(wt)} 個", file=sys.stderr)
     try:
         rep = build_report(args)
     except ValueError as e:

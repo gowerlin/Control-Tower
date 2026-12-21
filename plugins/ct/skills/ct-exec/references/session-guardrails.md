@@ -4,16 +4,19 @@
 > 目的：防止 sub-session 中的離題、死纏爛打、無限延伸等常見問題。
 > 防護等級由 `experience-level` 設定決定。
 > `CT_MODE=yolo` 時，下列各機制中向使用者提問的部分改依 § yolo 下的處理（v5.5.1+）；其他模式照本檔原文。
+> `CT_RUN_MODE=print`（由 `claude -p` 執行，v6.12.0+）時不論 `CT_MODE`，也照 § yolo 下的處理；定義只在 [ct-exec SKILL.md](../SKILL.md) § Mode And Environment › Run mode。
 
 ---
 
 ## yolo 下的處理（`CT_MODE=yolo`，v5.5.1+）
 
 只在 `CT_MODE=yolo` 時適用；`CT_MODE` 為其他值或未設定時，本節不適用，下列四項機制完全照原文。
+例外（v6.12.0+）：`CT_RUN_MODE=print` 時不論 `CT_MODE`，本節照樣適用；「向塔台提問」一律是寫題目 → `BLOCKED` → 通知 `需要協助`，不等待
+（[ct-exec SKILL.md](../SKILL.md) § Mode And Environment › Run mode 第 1～2 點）。沒有 `CT_RUN_MODE` 時與 6.11.0 相同。
 yolo Worker 不向使用者提問（[yolo-mode.md](../../control-tower/references/yolo-mode.md) § Worker 向塔台提問）。
 觸發條件、計數方式、experience-level 差異不變，只改「問使用者」的那一步：
 
-| 機制 | 原文問使用者的地方 | yolo 下 | 理由 |
+| 機制 | 原文問使用者的地方 | yolo 或 `CT_RUN_MODE=print` 下 | 理由 |
 |------|------------------|---------|------|
 | 1. 範圍守衛 | `[A/B/C]` 選項 | 一律照 [B]：記到回報區，不擴大範圍。若不先決定就無法完成工單，改向塔台提問（範圍變更屬塔台代決邊界外，塔台會轉問使用者） | Worker 自行擴大範圍（[C]）在 yolo 下沒有人確認 |
 | 2. 熔斷計數器 | `worker_strikeout_action: warn` 的 `[A/B/C]` | 照 `block` 處理：三振出局格式回報、`PARTIAL` 或 `BLOCKED`、標準收尾 | 是否再試由塔台的 `yolo_max_retries`（斷點 B-1 / B-2）與 Renew 決定，不在 Worker 內另開一輪 |

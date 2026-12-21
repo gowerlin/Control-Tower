@@ -53,6 +53,10 @@ BAT 只提供**唯讀信號**：`--worktree-status` 回報分支的 ahead／behi
 - **② 衝突解決**：Worker 在整合 worktree 以 `--no-ff` 合併、解衝突、跑完整驗收，逐檔寫下 `main` 那邊與工單分支各自為什麼這樣改、怎麼解、為什麼。發現情況超出解衝突（例如合併後邏輯必須改寫），回報 `PARTIAL` 並**建議**改 ③，不自行升級，因為換模式等於換一種工作。
 - **③ 等價移植**：分支太舊、程式碼已重構，或來源是 EXP／上游成果時，Worker 以原工單的目標與驗收條件為規格，從目前的 `main` 重新實作，附「原改動 → 新位置」對照表，並逐條重驗原工單的驗收條件。
 
+### Worker 沒有 commit：免合併（6.12.0 起寫明） {#ahead-0}
+
+隔離分支沒有任何 commit（`ahead 0`）時不需要合併，也不派合併工單：直接照下方的[合併後清理](#breakpoint-e)移除 worktree，分支依清理規則處理。例如 Worker 只更新了主 checkout 裡的工單、產品沒有改動。這一句是 6.12.0 依 [API 額度 Worker](./api-credit-worker#worktree) 的隔離派工實測補上的，寫在合併規則裡，不限 API 額度 Worker。
+
 ## 共同護欄 {#guardrails}
 
 三種模式共用一組護欄：
@@ -106,7 +110,7 @@ BAT 這一端的 worktree 建立、合併前狀態與回收選項，見 <BatLink
 
 ## 延伸閱讀 {#further-reading}
 
-- `control-tower/references/merge-workorder.md` § 適用範圍、§ 三種模式、§ 共同護欄、§ 塔台直接合併判準、§ 直接合併的做法、§ 合併判準資料來源、§ 收單 SHA 比對五步、§ 合併完成後清理、§ 斷點 E
+- `control-tower/references/merge-workorder.md` § 適用範圍、§ 三種模式、§ 共同護欄、§ 塔台直接合併判準、§ 直接合併的做法（6.12.0 起寫明 `ahead 0` 免合併）、§ 合併判準資料來源、§ 收單 SHA 比對五步、§ 合併完成後清理、§ 斷點 E
 - `control-tower/references/auto-session.md` § BAT 內部終端路由（Better Agent Terminal）› worktree 隔離派工（`--isolation worktree`，v5.3.0+）
 - `control-tower/references/work-order-template.md` § `isolation`（v5.3.0+，選用）、§ 合併工單模板（v5.3.0+）
 - `ct-exec/SKILL.md` § Worktree Isolation (`CT_HOME`, v5.3.0+)

@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.11.0 -->
+<!-- ct-exec-version: 6.12.0 -->
 
 # ct-exec
 
@@ -24,11 +24,13 @@ Rules for every runtime (Claude Code, Codex, Antigravity CLI; v6.5.0+):
   of events, or from memory: a guessed time drifts further with each entry. A time the user states is written as given.
 - Not every runtime loads the same user-level rule files (for example Antigravity CLI does not read `CLAUDE.md`), so the rules this skill needs are
   written here; where this file refers to a tool by its Claude Code name (Write, Edit, Monitor, AskUserQuestion), use the runtime's equivalent.
+- **`CT_RUN_MODE=print` (v6.12.0+): never ask a person.** A Worker run by `claude -p` never calls AskUserQuestion or any tool like it,
+  under any `CT_MODE`; what it would ask goes under `### 待塔台決策` → `BLOCKED` → notify (§ Mode And Environment › Run mode).
 
 ## Startup
 
 1. Parse `$ARGUMENTS` for a work order id or path.
-2. Locate the file under `_ct-workorders/` (under `$CT_HOME/_ct-workorders/` when `CT_HOME` is set; see § Worktree Isolation); if multiple match, stop and ask for the exact target.
+2. Locate the file under `_ct-workorders/` (under `$CT_HOME/_ct-workorders/` when `CT_HOME` is set; see § Worktree Isolation); if multiple match, stop and ask for the exact target (`CT_RUN_MODE=print`: do not ask, § Mode And Environment › Run mode item 5).
 3. Read project instructions first when present: `AGENTS.md`, `_ct-workorders/_local-rules.md`, and product guidance such as `CLAUDE.md`.
 4. Read the complete work order, including frontmatter, body metadata table, execution steps, validation gates, exclusions, and report template.
    Note the `## 塔台補充（…）` headings already there: they are the baseline of § Tower Addenda Check (v6.0.0-beta.11+).
@@ -48,6 +50,8 @@ Runtime mode is passed by Tower. Worker must not read Tower config to decide dis
 - `CT_MODE`: legal values are `yolo`, `ask`, `off`, `on`.
 - `CT_INTERACTIVE`: `1` allows research interaction; `0` forbids it; missing means follow work order metadata.
   With `CT_MODE=yolo` (v5.5.0+) the Worker never asks the user, whatever `CT_INTERACTIVE` says; it asks Tower instead (§ Questions For Tower).
+  With `CT_RUN_MODE=print` (v6.12.0+) `CT_INTERACTIVE` always counts as `0`, whatever its value (§ Run mode below).
+- `CT_RUN_MODE` (v6.12.0+): whether this Worker may wait and may ask a person; `print` = run by `claude -p`. Defined only in § Run mode below.
 - `interaction.mode_hint` in work order frontmatter is informational only.
 - Reading `_tower-config.yaml` or `${CLAUDE_CONFIG_DIR:-~/.claude}/control-tower-data/config.yaml` is allowed only for worker tuning values such as retry limits or commit policy, not for runtime mode.
 
@@ -61,13 +65,50 @@ BAT detection rules:
   v6.0.0-beta.10+: the session id is the one value written into the work order (v6.5.0+: the variable of this session's own runtime only);
   how and where is § Phase 4 › Session id only. Other `ANTIGRAVITY_*` and `CODEX_*` variables are listed by name only.
 - Detection checks presence only: never use a command that lists a whole group of variables with their values. `BAT_REMOTE_TOKEN` is
-  always recorded only as 「已設定」. Named exceptions, each read as a single variable: `CT_MODE` / `CT_INTERACTIVE` (mode), `BAT_WORKSPACE_ID`
+  always recorded only as 「已設定」. Named exceptions, each read as a single variable: `CT_MODE` / `CT_INTERACTIVE` (mode), `CT_RUN_MODE`
+  (§ Run mode below, v6.12.0+), `BAT_WORKSPACE_ID`
   (§ Landing Zone Check › Recording), `CT_HOME` / `CT_WORKTREE*` (§ Worktree Isolation evidence). Single authoritative rule:
   `../control-tower/references/auto-session.md` § BAT 內部終端路由 › 偵測條件 (BUG-001, D377).
 - Treat PowerShell-visible but helper-shell-empty BAT vars as `shell env visibility mismatch`, not as non-BAT.
 - Worker notify requires `BAT_TOWER_TERMINAL_ID`, `BAT_REMOTE_PORT`, and `BAT_REMOTE_TOKEN`.
 - Use helper path order: `BAT_HELPER_DIR\bat-notify.mjs`, then `C:\Program Files\BetterAgentTerminal\resources\scripts\bat-notify.mjs`.
 - `--submit` is valid only when `CT_MODE=yolo`.
+
+### Run mode (`CT_RUN_MODE`, v6.12.0+)
+
+This subsection is the single authoritative definition of `CT_RUN_MODE`. Every other place in this skill, in `ct-done` and in the Tower
+references gives at most a one-line summary and refers here.
+
+- **Values.**
+  - `print` = this Worker is run by `claude -p`: nobody is watching, the process ends when the turn ends, and nothing can be approved
+    interactively. BAT sets it in the tab it runs `claude -p "/ct-exec <id>"` in.
+  - Not set, or the empty string = current behavior: everything else in this file applies exactly as in 6.11.0.
+  - Any other non-empty value is treated as `print`, and the report gets one WARN line with the raw value, for example
+    `- ⚠️ CT_RUN_MODE=<raw value>：不認得的值，當成 print 執行`.
+- **Reading it.** One single-variable read, like `CT_MODE` (`printenv CT_RUN_MODE`; PowerShell `$env:CT_RUN_MODE`). It is not a secret: the
+  raw value may be written into the report; record it in the landing evidence when it is set.
+- **Not the same thing as `CT_MODE`; neither overrides the other.** `CT_MODE` decides how a notify is sent (`--submit` or not) and who a
+  question goes to (Tower under yolo). `CT_RUN_MODE` decides whether the Worker may wait and whether it may ask a person.
+- **With `print`** (each item is restated in one line at the section it changes, which refers back here):
+  1. **No waiting.** Use neither the BAT question channel (`--ask` and its waits) nor the work order wait: treat `worker_question_timeout`
+     as `0`, whatever the work order or config says. A question for Tower goes straight to the fallback of § Questions For Tower: questions
+     under `### 待塔台決策`, `tower_question: open`, report finished, `BLOCKED`, commit, notify `<工單 ID> 需要協助`.
+  2. **No asking a person.** Never call AskUserQuestion or any tool like it (Antigravity CLI `ask_question` included), under any `CT_MODE`.
+     Every place that would ask the user — research interaction, an out-of-scope request, the scope guard in `references/session-guardrails.md`,
+     a methodology question or approval gate — instead writes the question under `### 待塔台決策` in the format of § Questions For Tower and
+     takes the same fallback as item 1 (`BLOCKED` → notify `<工單 ID> 需要協助`). The notify follows § BAT Notify And Fallback as usual:
+     `--submit` only when `CT_MODE=yolo`.
+  3. **`CT_INTERACTIVE` counts as `0`**, whatever its value.
+  4. **No Workflow, no background sub-agents.** Do not call the Workflow tool, even when the work order authorizes it, and start no sub-agent
+     in the background (methodology sub-agents included): `-p` waits for background work only for a limited time. If the work cannot be done
+     without one, write the question → `BLOCKED` as in item 2. Read-only sub-agents run in the foreground may still be used.
+  5. **Work order already in a final status at Startup** (§ Error Handling): do not reopen it and do not edit it, report included; send one
+     `<工單 ID> 需要協助`, giving the reason in the last message before the notify. The same applies when Startup cannot settle on exactly one
+     work order file (none or several match): nothing is edited, the reason goes in the last message, then the notify.
+  6. **Unchanged:** the closeout notify, the session id and the commit rules work under `-p` as usual.
+  7. The Tower's optional cross-session reminder to re-read the work order may not reach a `-p` session; the three nodes of
+     § Tower Addenda Check are what counts.
+- `ct-done` (remedial closeout) is never run under `print`; see `../ct-done/SKILL.md`.
 
 ## Worktree Isolation (`CT_HOME`, v5.3.0+)
 
@@ -336,10 +377,13 @@ Follow the work order literally:
 - If user input redirects the work, record it in the report and obey the newest instruction unless it makes the work order impossible.
 - If the request becomes out of scope, stop and ask whether to finish current scope, record for Tower, or explicitly expand scope.
   With `CT_MODE=yolo`, that question goes to Tower (§ Questions For Tower), not to the user.
+  With `CT_RUN_MODE=print` (v6.12.0+), under any `CT_MODE`: do not widen scope and do not ask; write the question → `BLOCKED` (§ Mode And Environment › Run mode item 2).
 
 For research work:
 
 - Use `CT_INTERACTIVE` first, then work order metadata. With `CT_MODE=yolo`, research questions go to Tower (§ Questions For Tower).
+  With `CT_RUN_MODE=print` (v6.12.0+), `CT_INTERACTIVE` counts as `0` and nothing is asked of the user; a question that must be settled
+  is written → `BLOCKED` (§ Mode And Environment › Run mode items 2–3).
 - Ask only task-relevant questions and record Q/A in the report.
 - End with a decision-ready conclusion: root cause or findings, options, recommendation, residual risk, and suggested next work order if needed.
 - See `../control-tower/references/research-workorder.md` when the work order is research-heavy.
@@ -350,8 +394,11 @@ For retry, scope, timeout, and escalation behavior, read `references/session-gua
 
 Applies only when `CT_MODE=yolo`. With any other `CT_MODE` (or none) this subsection does not apply and nothing above changes.
 The single authoritative definition is `../control-tower/references/yolo-mode.md` § Worker 向塔台提問; this is the Worker summary.
+With `CT_RUN_MODE=print` (v6.12.0+) the question format and the fallback below are also used under any other `CT_MODE`, and nothing
+waits: no BAT channel, no work order wait, straight to the fallback (§ Mode And Environment › Run mode items 1–2).
 
-- Never use AskUserQuestion or any other tool that asks the user (v6.5.0+: on Antigravity CLI that includes `ask_question`). Ask only about an in-scope choice you cannot settle from the
+- Never use AskUserQuestion or any other tool that asks the user (v6.5.0+: on Antigravity CLI that includes `ask_question`; v6.12.0+:
+  with `CT_RUN_MODE=print` under every `CT_MODE`). Ask only about an in-scope choice you cannot settle from the
   work order, decision log or project conventions, where a wrong guess means rework.
 - Write each question as `#### Q-n` under `### 待塔台決策` at the top of `## 回報區` (question, options incl. 「其他」, your
   recommendation and reason, impact, whether it blocks later steps). Do not pre-write any answer line.
@@ -366,7 +413,7 @@ The single authoritative definition is `../control-tower/references/yolo-mode.md
 - The three steps above (write the questions, add `tower_question: open`, commit) are the same whether or not the BAT channel is used
   (v5.7.0, written to both places). Then send each question once, by exactly one of the two ways below; never both.
 - BAT channel (v5.7.0+, BAT `>= 0.7.0-pre.7`; authority § Worker 端 3-A, with the commands, exit codes, result fields and the
-  version/fallback table in § BAT 通道): unless `worker_question_timeout = 0`, send each question with `bat-notify.mjs --ask`, then keep
+  version/fallback table in § BAT 通道): unless `worker_question_timeout = 0` (`CT_RUN_MODE=print` counts as `0`, § Run mode item 1), send each question with `bat-notify.mjs --ask`, then keep
   calling `bat_wait_question` (fallback `--wait-answer --timeout-ms`) until it ends.
   The question goes on stdin only (never in argv), and it is **one JSON object, not plain text** (v6.11.0 clarification; the helper
   rejects anything else with `ask: INVALID_INPUT`). Write it with the Write tool to `<scratchpad>/q-n.json` (one file per question, never a
@@ -418,7 +465,8 @@ The single authoritative definition is `../control-tower/references/yolo-mode.md
   (v5.6.1). The same words elsewhere in the work order body are not an answer, so never decide by grepping the whole file for
   `塔台答覆 Q-n`. Lines inside fenced code blocks do not count either (v5.7.1). The section-scoped `awk` check, which skips fenced
   code blocks, is in the authority, § Worker 端 3-B.
-- Fallback — timeout, `worker_question_timeout = 0`, BAT `expired`, no usable wait tool for the work order wait (for example Codex or
+- Fallback — timeout, `worker_question_timeout = 0`, `CT_RUN_MODE=print` (v6.12.0+, § Mode And Environment › Run mode item 1),
+  BAT `expired`, no usable wait tool for the work order wait (for example Codex or
   Antigravity CLI; say so in the report),
   or the `提問` notify failed: finish the report with the questions kept and `tower_question: open`, set `BLOCKED`, commit the work order
   (with `BLOCKED`) and product changes, cancel any question still waiting on the BAT channel (v5.7.0+), then notify `<工單 ID> 需要協助`.
@@ -430,6 +478,8 @@ This subsection is the single authoritative definition of when a Worker may call
 the sub-agents it starts itself. Tower-side governance (the `workflow_integration` setting, when Tower may write an authorization) lives
 in `../control-tower/references/workflow-engine.md` § 同意治理; the authorization template lives in
 `../control-tower/references/work-order-template.md` § 撰寫 Workflow 使用授權. The Worker never reads config to decide this (D062).
+With `CT_RUN_MODE=print` (v6.12.0+) no Workflow run and no background sub-agent is started, authorization or not; foreground read-only
+sub-agents stay allowed; work that needs one is written as a question → `BLOCKED` (§ Mode And Environment › Run mode item 4).
 
 **Workflow tool: only with an explicit authorization in the work order.**
 
@@ -534,7 +584,8 @@ methodology skill started also get a row each, with the step written as `<parent
    the adapter's `handoff.consumes[].how` describes. The work order's own steps, exclusions and validation gates still apply.
 4. Questions the methodology wants to ask the user (adapter `worker.asks_user`) follow this file: with `CT_MODE=yolo` they go to Tower
    (§ Questions For Tower); otherwise as for any in-scope question. A methodology gate that waits for the user's approval before going on
-   (for example a design-approval gate) is handled the same way: never stop and wait on the gate itself.
+   (for example a design-approval gate) is handled the same way: never stop and wait on the gate itself. With `CT_RUN_MODE=print`
+   (v6.12.0+) both are written as questions → `BLOCKED` under any `CT_MODE` (§ Mode And Environment › Run mode item 2).
 5. Files the methodology writes stay in `affects_files` or the Worker scratchpad (contract C7). Without a scratchpad (headless `claude -p`,
    Codex, Antigravity CLI, a plain terminal) use `ct-<work order id>/` under the system temp directory (`$TMPDIR` / `%TEMP%`) and delete it at closeout;
    nothing is left outside the repo (wording: `### 方法論邊界` template). The closeout `git status` rule is unchanged.
@@ -546,7 +597,8 @@ sub-agents you start yourself.
 - `deny` (default, also when the key is missing): methodology sub-agents may only read. A step that needs a writing sub-agent is done by
   the main Worker itself or skipped, and written in the skill-use table. Read-only review sub-agents that an allowed workflow starts on its
   own (adapter `session.subagents.only_in` / `background`; for example `pstack:thermos`, `pstack:interrogate`) may run, background ones
-  included; report each as below, with whether it ran in the background and the skills it called.
+  included; report each as below, with whether it ran in the background and the skills it called. With `CT_RUN_MODE=print`
+  (v6.12.0+) background ones are not started (§ Mode And Environment › Run mode item 4).
 - `authorized`: only together with a 〈方法論子代理授權〉 block in the work order (`work-order-template.md` § 撰寫方法論子代理授權). Do only the
   listed rows, within each row's sub-agent cap and write scope (inside `affects_files`); a sub-agent commits only where its row says it may.
   No methodology-made worktree or branch: isolation is BAT `--isolation worktree` only. `authorized` without the block, or the block with
@@ -590,7 +642,8 @@ order is `IN_PROGRESS` (PLAN-005 P1, D545). How the Tower writes such a section 
   Not between long steps, and not as part of waiting for a Tower answer (§ Questions For Tower keeps its own rules). A user's 「重讀工單」 or another
   Renew trigger word (`../control-tower/references/research-workorder.md` § Worker 端：Renew 偵測與行為), or a cross-session message saying the
   work order has a new section, counts as one extra node: run the same check at once. Such a message is only a pointer; what to do comes
-  only from the work order.
+  only from the work order. With `CT_RUN_MODE=print` (v6.12.0+) such a message may never arrive; the three nodes above are what counts
+  (§ Mode And Environment › Run mode item 7).
 - **Check.** One grep of section headings per node, skipping fenced code blocks; nothing else is read (any equivalent command that skips
   fenced code blocks will do):
 
@@ -846,7 +899,8 @@ a script or a program's stdin. The Tower follows the same rule when it writes wo
 ## Error Handling
 
 - Missing work order: list likely matches and stop.
-- Work order already final: ask before reopening or changing.
+- Work order already final: ask before reopening or changing. With `CT_RUN_MODE=print` (v6.12.0+): do not ask, reopen or edit it;
+  send one `<工單 ID> 需要協助` with the reason in the last message (§ Mode And Environment › Run mode item 5; also for a missing or ambiguous work order).
 - Work order has contradictory scope: stop and report the contradiction.
 - Validation blocker: record as `PARTIAL` or `BLOCKED` with the exact gate.
 - Repeated same failure: stop after the configured retry threshold and write a structured blocker report.

@@ -57,6 +57,7 @@ BUG、PLAN、EXP 單據有自己的編號規則，不適用這個正則（見 [B
 | `memory_overrides` | 工單指示與 Worker 歷史慣例衝突時，明文宣告覆蓋哪一條、理由是什麼 | 不填；但有衝突卻沒寫，Worker 有照舊慣例做的風險 |
 | `repo` | 落點檢查 C-0 的承重欄位，值是 repo 根目錄名稱 | 落點檢查改用啟發式判斷（見 [落點檢查](./landing-check)） |
 | `deliverables` | 6.10.0 起。Worker 收尾時寫的給人看的產出文件；塔台在〈預期產出〉標「（給人看）」才寫（見[工單的產出文件](#deliverables)） | 不寫；〈預期產出〉沒有標記的工單本來就不寫 |
+| `credit`、`api_max_budget_usd`、`api_model`、`api_cost_usd` | 6.12.0 起。塔台派 [API 額度 Worker](./api-credit-worker) 前寫 `credit: api` 與本單上限，收單時寫實際花費（見 [API 額度欄位](#api-credit-fields)） | 沒有 `credit` = `subscription`，與 6.11.0 以前的工單相同 |
 
 `intervention_type` 的視角值得多說一句。傳統的 agent 分類看 agent 內部構造（有沒有記憶、有沒有目標），CT 看的是「這個 Worker 對塔台的介入成本」：`fire-and-forget` 幾乎不佔使用者的注意力，`decision-requiring` 中途會打斷好幾次。有了這個欄位，塔台可以讓前者多張並行、讓後者序列執行，也能在工單鏈裡看到 `decision-requiring` 時先預告使用者「等一下要做架構決策」。
 
@@ -250,6 +251,29 @@ deliverables:
 
 6.10.1 起：上方 1、3 沒有改，仍照 `[6.10.0]`；2 已驗證。6.9.0 的 4～6 也已驗證（見[塔台收尾清單 › 已經驗過的](./tower-wrapup#auto-commit-verified)）。
 
+## API 額度欄位：`credit` 等（6.12.0 起） {#api-credit-fields}
+
+塔台派 [API 額度 Worker](./api-credit-worker) 之前，在工單 frontmatter 寫這幾個鍵（都是選填；沒有 `credit` 的工單與 6.11.0 以前相同）：
+
+```yaml
+credit: api                  # 塔台寫：api / subscription；沒有這個鍵 = subscription
+api_max_budget_usd: 3.92     # 塔台寫：本單 API 額度上限（USD，數字，0.01～100）
+api_model: example-model-id  # 選填，塔台個別指定模型時才寫（範例值）
+api_cost_usd: 2.1            # 選填，塔台收單時寫：BAT 回報的實際花費（USD，數字 ≥ 0）
+worker_question_timeout: 0   # API 額度工單一律 0
+```
+
+| 鍵 | 型別與值域 | 誰寫、何時 |
+|---|---|---|
+| `credit` | `api` 或 `subscription` | 塔台：派 API 額度 Worker 之前寫 `api`；BAT 拒絕（exit `14`）、helper 不認 `--credit`，或 Renew 改派訂閱時改成 `subscription`。`subscription` 時派工不帶任何 `--credit*` 參數 |
+| `api_max_budget_usd` | 數字，`0.01`～`100`（不加引號） | 塔台：與 `credit: api` 同時寫，值照[預算表](./api-credit-worker#budget)；個別覆寫不低於 USD 1。派工時以 `--max-budget-usd` 傳給 BAT，這是軟上限，實際花費可能多一輪 |
+| `api_model` | 模型 id 字串（≤ 128 字） | 塔台：只在個別指定模型時寫；有這個鍵才帶 `--model`，沒有就跟 BAT 工作區的 claude 設定，不預設任何模型 |
+| `api_cost_usd` | 數字，≥ 0（不加引號） | 塔台：收單時，BAT 回報的金額已確定（`final: true`）才寫；金額是 BAT 的估計，不是帳單 |
+
+- **API 額度工單一律 `worker_question_timeout: 0`**（不論 `CT_MODE`）：`claude -p` 沒有人在看、回合結束就結束，Worker 不能原地等塔台答覆；寫 `0` 讓不認得 `CT_RUN_MODE` 的舊 `ct-exec` 也不等。改派訂閱時改回一般派工的值。
+- Worker 不改這四個鍵；BAT 也不讀（BAT 的包裝程式只讀 `status`）。
+- `check-frontmatter.py` 檢查型別與值域，問題代碼 `api-credit`（錯誤，exit 1）：`credit` 不是 `api`／`subscription`、數字加了引號或超出範圍、`api_model` 不符合模型 id 規則。訊息只寫鍵名與規則，不印值；沒有這些鍵的工單不檢查。
+
 ## 延伸閱讀 {#further-reading}
 
 - `control-tower/references/work-order-system.md` § 工單編號規則（含「工單 ID 格式（權威定義）」）、§ 工單粒度原則、§ Story → Dev 之間的品質檢查點、§ 派發前 overlap check（v4.4.0+）、§ 回報處理流程、§ PARTIAL 當下收尾（含 resolved `PARTIAL` 補正）、§ sprint-status.yaml 同步
@@ -257,6 +281,7 @@ deliverables:
 - `control-tower/references/doctrine.md` § `intervention_type` / `affects_files` / `spec_level_check` 的設計依據
 - `control-tower/references/work-order-template.md` § `deliverables`（6.10.0 起，產出文件的唯一權威）；`control-tower/references/work-order-system.md` § 回報處理流程（第 1.5 步）；`control-tower/references/archive-system.md` § git mv 策略；`ct-exec/SKILL.md` § Phase 4（第 4 步）、§ Frontmatter Rules；`ct-done/SKILL.md`
 - `control-tower-guide/references/preview-workorder-deliverables.md`、`control-tower-guide/references/bat-integration.md` § 工單的產出文件（v6.10.0）；CT `CHANGELOG.md` `[6.10.0]`、`[6.10.1]`（BAT 安裝版的畫面已驗證）；CT 安裝與使用指南 § 2.82、§ 2.83
+- `control-tower/references/work-order-template.md` § `credit` 與 API 額度欄位（6.12.0 起，這四個鍵的唯一權威）；`control-tower/references/work-order-system.md` § 收單補記 API 花費；`control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢（`api-credit`）
 - 本站：[一張工單的一生](/lifecycle)、[檔案即真相來源](/deep/principles/files-as-truth)、[待辦分頁 › 產出文件](./bat-todo#deliverables)
 
 ::: warning 摘要不具權威
