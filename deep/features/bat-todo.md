@@ -677,7 +677,7 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 - 6.3.0 列的：Codex 塔台的多選只走文字範本；確認行超過 4 筆時這一則不開選單
 - 6.5.2 本身：Codex 塔台的決策日誌（見[什麼時候寫、什麼時候清](#lifecycle)）；面板「▶ 執行」派出的 Worker 帶塔台的模式（yolo 自動送出、`ask` 預填不送出）；BAT 升級後自動接回的塔台不必重新宣告
 
-驗收中發現的兩個問題，就是 6.5.2 修的寫入後自檢縮排錯誤（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）與 Codex 塔台的決策日誌。6.5.2 仍未驗：沒有模式的 Worker（例如重建的面板分頁）以 `ask` 收尾時把完成訊息預填到塔台輸入框；`duplicate-key`、`bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下（有樣本測試與存檔比對）。完整清單見[更版紀錄 v6.5.2](/versions/releases#v6-5-2)。
+驗收中發現的兩個問題，就是 6.5.2 修的寫入後自檢縮排錯誤（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）與 Codex 塔台的決策日誌。6.5.2 仍未驗：沒有模式的 Worker（例如重建的面板分頁）以 `ask` 收尾時把完成訊息預填到塔台輸入框；`duplicate-key`、`bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下（有樣本測試與存檔比對）。完整清單見[演進史 › 版本一覽 v6.5.2](/versions/evolution#all-versions)。
 
 6.8.0 發佈前在 BAT `0.8.2-pre.9` 與前一版上聯合驗收了題號前綴（Claude Code 塔台、Codex 塔台實跑，BAT 新舊兩版讀實際寫出的狀態檔），見[題號前綴 › 已經驗過的](#prefix-verified)；還沒驗的見[已知未驗](#prefix-unverified)。完整清單見[更版紀錄 v6.8.0](/versions/releases#v6-8-0)。6.8.1 補驗了 Antigravity CLI 塔台寫長形，並量測了同一則回覆的混用與空清單（見[已經驗過的](#prefix-verified)），完整清單見[更版紀錄 v6.8.1](/versions/releases#v6-8-1)。
 

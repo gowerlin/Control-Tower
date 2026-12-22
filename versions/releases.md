@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.1），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.12.0**（2026-12-21）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 81 版（v2.1.1 ～ v6.5.1）請看[演進史](./evolution)。
+目前版本 **v6.12.1**（2026-12-22）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 82 版（v2.1.1 ～ v6.5.2）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0。
 
@@ -16,6 +16,63 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.0），
 :::
 
 ::: v-pre
+
+## 6.12.1 <small>2026-12-22</small> {#v6-12-1}
+
+
+> **PATCH：只更新 `*insights sessions` 的價目資料。** Claude Opus 5.6、Sonnet 5.6 已上市，Claude Code 的 `opus`／`sonnet` 別名也已指向它們；
+> 6.12.0 的價目表沒有這些模型，`*insights sessions` 會把它們的 token 記成未計價（`unpriced_tokens`），整段都未計價時估算花費顯示 `0.0`。
+> 本版在價目表補上 Claude Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5 四個模型，價格取自 Anthropic 官方 pricing 頁。
+> **規則、契約、設定鍵、命令都不變**：估算程式、模型比對方式、API 額度 Worker 的預算表與模型係數都沒有改。
+> **從 6.12.0 只換 skill 檔**：實際只有 `ct-insights` 的內容變了，其餘 7 個 skill 只改版號；照例 8 個一起換。
+> **需要的 BAT**：與 6.12.0 相同，不必升級。契約版本不變：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.12.0 相同。
+> **plugin**：6.12.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.12.1），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.12.1`（Latest）；6.12.0 成為上一個穩定版，Release `ct-v6.12.0` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.12.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.12.1"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。內容有改的只有 `ct-insights`（`scripts/pricing.json`、`references/analysis-rules.md`）；
+  `control-tower` 只改版號（`SKILL.md`、`references/version-governance.md`、`references/memory-protocol.md` 的範例值、`adapters/bmad.yaml` 的註解），其餘 6 個只改版號註解。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.12.1。
+- BAT 不必升級。
+- 換版後，`*insights sessions` 對已經存在的 session 也會重新計價：之前算成未計價的 Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5 session 會有估算花費。
+
+### Changed
+
+- **價目表加 4 個模型**（`ct-insights/scripts/pricing.json`；USD／百萬 token，依序 input、output、快取讀取、快取寫入 5 分鐘、快取寫入 1 小時）：
+  - Claude Opus 5.6（`claude-opus-5-6`）：4、20、0.20、5、8（與 Opus 5.5 同價）
+  - Claude Sonnet 5.6（`claude-sonnet-5-6`）：2、10、0.10、2.50、4
+  - Claude Fable 5.2（`claude-fable-5-2`）：8、40、0.20、10、16
+  - Claude Sonnet 5.5（`claude-sonnet-5-5`）：2、10、0.10、2.50、4（之前也沒有列）
+
+  現有三筆（Opus 5.5、Fable 5.1、Haiku 5.5）的值不變。同家族新版排在前面。
+- **價目來源與日期**：`source` 改指官方 pricing 頁（`platform.claude.com/docs/en/about-claude/pricing`），並註明與 Claude Code 2.1.354 內附 claude-api skill 的價目表對照一致；`as_of` 改成 2026-12-22。
+- **價目說明（notes）**：保留快取寫入倍率（5 分鐘 1.25 倍、1 小時 2 倍）與 Haiku 5.5 不分段兩行；新增快取讀取倍率（Opus 5.5／5.6 與 Sonnet 5.5／5.6 是 input 的 0.05 倍、Fable 5.1／5.2 是 0.025 倍、其他 0.1 倍），
+  與「除 Haiku 5.5 外，現行模型 1M context 全段標準價（沒有長 context 加價）」。
+- `ct-insights/references/analysis-rules.md`〈已知限制〉加一句：新模型上市（或預設模型換代）時要補 `pricing.json`，否則該模型的 token 計入 `unpriced_tokens`、不計價。
+- 測試：`*insights sessions` 的測試改用新的 `as_of`，並新增以 Opus 5.6、Sonnet 5.6 session 用預設價目表估算的測試（未計價 0、估算金額與手算相同），以及四個新模型兩種快取寫入的計價測試（測試不在 zip 裡）。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.12.1 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.12.1（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：新增 § 2.86 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- **API 額度 Worker 的預算表與模型係數**（`auto-session.md` § API 額度 Worker）：Sonnet 5.6 的五項價格正好都是 Opus 5.6 的一半，「Opus 1、Sonnet 0.5」的係數照樣成立；
+  Opus 5.6 與 Opus 5.5 同價，以 Opus 等價 USD 訂的預算表不用重算。
+- **模型比對仍是完全比對**：session 紀錄裡的模型字串要與價目表的 id 完全相同才計價，不做前綴或別名對應；不在價目表的模型照舊計入 `unpriced_tokens`。
+- 估算程式 `ct-session-stats.py`、價目表格式（`schema` 仍是 `ct-session-stats-pricing/0.1`）、`*insights sessions` 的輸出欄位不變
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值、`--set-role` 不變；設定鍵與預設值、命令、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
+- 方法論轉接不變（adapter 只改版號註解）；Worker 端 skill 只改版號
+- 歷史段落（本檔 `[6.12.0]` 以前的段落、版號表舊列、安裝指南 § 2.85 以前的章節）與「v6.12.0+」等引入標記不改
+
+### Known unverified
+
+1. 本機還沒有 Opus 5.6、Sonnet 5.6 的 session，session 紀錄實際寫入的模型字串沒有實測：依官方文件（5.x 只有不帶日期的 id）與過去 session 都寫不帶日期的 API id 推論是 `claude-opus-5-6`、`claude-sonnet-5-6`；若出現其他寫法，那些 token 會計入 `unpriced_tokens`。
+
+6.12.0 的五項（包裝程式延後關分頁、額度真的用完、`auth-token` 以真 BAT 端對端、包裝程式代送的其他原因、`ask` 模式與期末放寬）本版沒有改，仍照 `[6.12.0]` 段落；6.11.0 的已知未驗也照舊。
 
 ## 6.12.0 <small>2026-12-21</small> {#v6-12-0}
 
@@ -896,144 +953,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.0），
 3. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
 4. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
 
-## 6.5.2 <small>2026-11-30</small> {#v6-5-2}
-
-
-> **6.5.1 與 BAT 0.8.2-pre.2 聯合驗收後的修正。** 修兩個行為錯誤：寫入後自檢只用 Python 標準函式庫時，放過一種會讓 BAT 整份讀不到的壞 YAML；
-> Codex 塔台處理你的回答時沒有建立決策日誌。另外依實測改寫幾處說明：BAT 升級或「保留」接回後不必重新宣告塔台、Windows PowerShell 5.1 的實際症狀、
-> 從 BAT 面板派出的 Worker 在新版 BAT 會帶塔台的模式、合併後清 worktree 的做法，以及幾個選單細節。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變，`menu_open` 的格式與意思不變；沒有新設定鍵或命令。
-> **需要的 BAT**：最低版本不變（契約 v2 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`，agy Worker 與 agy 塔台仍是 `0.8.1-pre.7`）。
-> 面板「▶ 執行」派出的 Worker 帶塔台的模式、在 Windows PowerShell 5.1 分頁派 agy Worker，需要 BAT `0.8.2-pre.3`，屬選用；較舊的 BAT 照舊運作。
-> BAT `0.8.2-pre.3` 起，塔台派出的 Codex Worker 不再停在「Trust this folder?」：BAT 只對這次的工作資料夾設定信任，不寫進 Codex 設定檔；CT 的派工命令不變。
-> **plugin**：6.5.2 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.5.2），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.5.2`（Latest）；6.5.1 成為上一個穩定版，Release `ct-v6.5.1` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`，**契約不變**；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6（只改版號註解）。
-
-### 升級說明
-
-**從 `6.5.1` 升級**：只換 skill 檔案；沒有新設定鍵、新的 frontmatter 欄位或新命令，舊工單與 `_tower-state.md` 照常，`ct_version` 在下一次寫入時自動變成 `"6.5.2"`。
-
-- 建議 8 個 skill 一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（含 `scripts/check-frontmatter.py`）、`ct-exec` 與 `ct-help`；其餘 5 個只改版號。
-- 有裝 agy 端的人，三端（Claude Code、Codex、agy）各換一次。
-- 新規則從換版後新開的 session 起生效；已開著的塔台與 Worker 仍照 6.5.1。
-- 換版後對舊檔跑自檢，如果出現新的 `bad-indent` 或 `plain-key-suspicious`，那份 frontmatter 本來就有問題（PyYAML 也讀不懂，或鍵名前面黏了別的字），照訊息的行號修正即可。
-- 不用升級 BAT 也能用：BAT 比 `0.8.2-pre.3` 舊時，面板「▶ 執行」派出的 Worker 照舊沒有模式（完成訊息預填在塔台輸入框，要你按 Enter 送出），
-  Windows PowerShell 5.1 分頁照舊派不了 agy Worker（改用 pwsh 7 或 Git Bash）。
-- plugin 使用者：marketplace 更新後把 `ct@control-tower`、`ct-guide@control-tower` 升到 6.5.2（安裝指南 § 4.1〈用 plugin marketplace 安裝／升級〉）。
-
-### Fixed
-
-- **寫入後自檢放過「行內值之後縮排更深」的壞 YAML**：例如編輯時把暫存字串黏在清單項目 `  - id:` 的前面、沒有換行，那一行就變成頂層的鍵，下一行反而縮排更深。
-  PyYAML 會報錯，但預設的 Python 常常沒有 PyYAML；6.5.1 的 `check-frontmatter.py` 只用標準函式庫時判 PASS，BAT 卻整份讀不到（待辦分頁看不到清單）。現在：
-  - 新增 FAIL `bad-indent`：引號字串或 `[ ]` `{ }` 之後任何縮排更深的行，或沒加引號的值之後縮排更深的「鍵: 值」（多行文字的續行照舊可以）。訊息寫出行號，不印原文
-  - 新增 FAIL `plain-key-suspicious`：沒加引號的鍵名含連續空白或「 - 」（YAML 合法，但 CT 寫的鍵不會這樣寫，多半是前面黏了別的字，讀者會讀到錯的鍵）
-  - 腳本內部的小型解析器遇到看不懂的縮排不再靜默跳過，改發 `v2-skipped` 警告並寫出行號（不影響 exit code）
-  - 這三項有沒有 PyYAML 都一樣。新舊腳本對維護者自己的工單目錄（599 份 frontmatter）與聯合驗收的 300 份存檔比對：新增的 FAIL 只有驗收中那一份真的寫壞的中間存檔，沒有誤報
-- **Codex 塔台處理你的回答時沒有建立決策日誌**：條文本來就要求每個 `U-n`／`A-n` 的回答記一筆決策日誌、`_decision-log.md` 還不存在時以初始模板建立（不問你），
-  但這條只寫在參考文件裡，Codex 塔台實測兩次都沒照做。現在 `control-tower/SKILL.md` 的待決摘要直接寫明這一點（每個 runtime 都適用）
-
-### Changed
-
-- **BAT 升級或「保留」接回後不必重新宣告塔台**（`auto-session.md` § BAT MCP 唯讀 tool、`cross-project-coordination.md`）：6.5.1 以前寫「BAT 重開後要重新宣告、角色不持久化」，
-  和新版 BAT 的行為相反。現在寫明：
-  - 接回同一個塔台程序時（Recovery「保留」要 BAT 0.8.1-pre.1 以上；升級後自動接回要 0.8.2-pre.2 以上），BAT 會還原宣告，塔台不必做任何事
-  - ⏻ 重啟、Recovery「重新開始」等開出新 agent 的情況，`/control-tower` 啟動時本來就會宣告
-  - 更舊的 BAT，或從 0.8.0 升上來的第一次接回，待辦分頁會說沒有已宣告的塔台：在塔台分頁再執行一次 `/control-tower`
-  - 接回後 `bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`，不代表分頁不是塔台
-- **Windows PowerShell 5.1 的實際症狀**（`auto-session.md` § Antigravity CLI Worker 第 1 點）：6.5.0 推測 agy Worker 會停在信任對話框；實測是 agy 印出
-  `--settings must be a JSON object…` 後立即結束、派工 exit 8。塔台照 exit 8 的規則處理（不重派），看到這個錯誤時提示你把該分頁的 shell 改成 pwsh 7 或 Git Bash。
-  BAT `0.8.2-pre.3` 起修正
-- **派 yolo 的 agy Worker 時，權限提醒改成看你的設定**（`auto-session.md` § Antigravity CLI Worker 第 3 點）：BAT 不會替 agy 加 `--dangerously-skip-permissions`，
-  但你可以自己加在 agy 的自訂參數裡；以前塔台一律提醒「權限詢問不會自動通過」，你加了的時候這句話就不對。現在提醒寫成「自訂參數沒有加時，權限詢問會讓 Worker 停下等你」
-- **面板「▶ 執行」派出的 Worker 在新版 BAT 會帶模式**（`auto-session.md` § 範圍權杖與分頁角色 第 3 點、`ct-exec` § BAT Notify And Fallback 第 4 點）：
-  - BAT `0.8.2-pre.3` 起，綁定唯一已宣告塔台的面板 Worker 會帶那個塔台宣告的模式（yolo 另帶不互動的旗標），收尾和塔台派出的 Worker 一樣，yolo 塔台會自動收到完成通知
-  - 沒有模式時（較舊的 BAT、受限 Worker、塔台沒宣告模式、重建的分頁）Worker 照 `ask` 收尾：有通知變數就把完成訊息預填到塔台輸入框（不自動送出），
-    失敗或沒有通知變數才給你一行手動訊息。6.5.1 只寫「給手動訊息」，和面板的說明不一致
-- **合併後清 worktree 改成直接手動**（`merge-workorder.md` § 合併完成後清理、`work-order-system.md`、`auto-session.md`）：標準流程在收單時已用 `--worktree keep` 關掉分頁，
-  這時 `--close-worker … --worktree remove` 一定找不到分頁（exit 3）。現在寫成：分頁已關時直接 `git worktree remove`（不加 `--force`），分頁還開著時才用 `--worktree remove`
-- **選單的幾個細節**（`memory-protocol.md` § 契約 v2 欄位）：
-  - `menu_open.opened_at` 取寫入前最後一次取得的系統時間即可，不必為它多跑一次指令；早幾十秒不影響 BAT 的 5 分鐘判斷
-  - 被關掉的選單裡，寫進題目的文字題也算這個選單的題：照留、和沒回答的題一起提醒，不另開選單（〈暫停的提問方式〉第 7 點）
-  - agy 選單的多選和 Claude Code 一樣，把勾選的標籤以「, 」連接回傳（第 8 點，實測）
-  - 選單開著時從待辦分頁回答 `A-n`：BAT 不代按 Esc，保留到選單關閉才送，塔台照常處理（〈競態〉，實測）
-- **`agentKind` 是 `null` 時不交叉確認 session id**（`ct-exec` § Session id、`memory-protocol.md` § 塔台 session id）：沒有可比對的值，回報裡不留一行
-- ct-help 的 BAT 版本說明加一段：BAT `0.8.2-pre.3` 的面板 Worker 模式與 PowerShell 5.1；接回同一個塔台後不必重跑 `/control-tower`
-- `check-frontmatter.py` 的說明（`memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢）加上兩個新的檢查；樣本測試加 6 個案例
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.5.2 列）、`methodology-adapters.md` 版本歷史（加 6.5.2 列，契約不變）、
-  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.5.2（`adapter_version` 仍 0.2.6）
-- 安裝指南：新增 § 2.76 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 受影響的列
-
-### Unchanged
-
-- **BAT ↔ CT 契約 v2**：`bat_contract` 仍是 `2`、`summary_version` 不升、欄位與型別、回答格式、開工宣告與 `--set-role` 不變
-- `inbox_features` 的值（`["recommended", "dismiss", "multi", "menu"]`）；`menu_open` 的格式（`ids` 1～4 筆、`opened_at` 帶冒號時區）、位置與意思；建議的兩步寫入
-- BAT 最低版本：契約 v2 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、複選畫面 `0.8.0-pre.8`、推薦標記與放棄控制項 `0.8.0-pre.4`、agy Worker 與 agy 塔台 `0.8.1-pre.7`、面板「▶ 執行」派 agy Worker `0.8.1-pre.8`；契約 v2 以外的功能 `>= 0.7.0-pre.7`
-- 設定鍵與預設值、狀態值、命令、派工命令；`check-frontmatter.py` 既有檢查項目的意思與 exit code（只多兩個 FAIL 與一種警告的時機）
-- 方法論契約 `ct-methodology-adapter/v1`、adapter 描述檔
-- zip 手動安裝流程與發行物版面（全量 zip、8 個單一 skill zip、`ct-adapter-pstack` zip、Guide zip），不含 `scripts/tests/`；三端安裝位置；plugin 規則
-- 歷史段落（本檔 `[6.5.1]` 以前的段落、版號表舊列、安裝指南 § 2.75 以前的章節）與「v6.5.1+」等引入標記不改
-
-### 實機驗證（已驗證）
-
-在 BAT 0.8.2-pre.2 上聯合驗收 CT 6.5.1：隔離的執行環境裡跑 Claude Code、Codex、agy 的塔台與 Worker，另有一次真實環境的 BAT 升級。
-以下項目原本列在各版的〈已知未驗〉，這次實機驗過，從〈已知未驗〉移出：
-
-1. 建議的兩步寫入（`[6.5.1]`）：8 次選單都是先寫待決、再加 `menu_open`、下一個動作就開選單；寫好 `menu_open` 到選單開出來約 1.3 秒（以前的實例是 19 秒）；agy 塔台也是兩步
-2. BAT 0.8.2-pre.1 起保留選單開出來之前送出的回答（`[6.5.1]`）：Claude Code 與 agy 塔台都是 BAT 先保留、選單開出來後代按一次 Esc 再送，塔台當成一般回答處理
-3. 在 agy 選單裡直接勾選送出的多選（`[6.5.0]`）：回傳形式和 Claude Code 相同，塔台解析正確
-4. Codex Worker（含從 BAT 面板「▶ 執行」派 Codex Worker），以及 Codex 與 agy 在同一個工作區並存（`[6.5.0]`）：派工、啟動確認、session id、收單補記都正確；
-   兩個 Worker 互不干擾，session id 各自正確；面板派的 Worker 照條文給手動訊息
-5. worktree 隔離派 agy Worker（`[6.5.0]`）：派工、SHA 證據、收單保留 worktree、合併後清理都照條文
-6. Codex 塔台不寫 `menu_open`、所有題走文字範本（`[6.4.0]`）
-7. 權限詢問與 MCP 要求輸入的暫停：BAT 照舊保留回答、不代按 Esc，塔台照常處理（`[6.4.0]`）
-8. 混用選單與文字題的幾個分支（`[6.4.0]`）：文字題超過 2 題時整則不開選單、文字多選題的「可複選」、確認行 → 提醒 → 文字題 → 本題的順序
-9. 分幾次寫時 `menu_open` 最後寫、最先清（`[6.4.0]`）：驗收中 112 份中間存檔逐份檢查都對
-10. 不開新選單時，提醒緊接在確認行之後（`[6.4.0]`）
-11. Worker 提問升級給你的選單，以及選單開著時從待辦分頁回答 `A-n`（`[6.4.0]`）
-12. Codex 塔台的多選只走文字範本、確認行照常以文字輸出（`[6.3.0]`）
-13. 確認行超過 4 筆時這一則不開選單；4 筆時題目完整（`[6.3.0]`）
-
-另外驗到：BAT 升級後自動接回的塔台不必重新宣告（上方 Changed 第 1 點的依據）。驗收中發現的兩個問題就是上方 Fixed 的兩點。
-
-之後在 BAT 0.8.2-pre.3 上聯合驗收 CT 6.5.2（範圍較小，只驗本版的修正與新版 BAT 的配合；同樣在隔離的執行環境裡跑）。
-以下是本版原本列在〈已知未驗〉的項目，這次實機驗過，從〈已知未驗〉移出：
-
-1. Codex 塔台的決策日誌（本版修正）：Codex 塔台第一次收到你對待決的回答，就以初始模板建立 `_decision-log.md` 並記一筆（不另外問你），同時移除那一筆待決、決策編號往下走；
-   回答「待你執行」的 `完成` 也照常記一筆
-2. 面板「▶ 執行」派出的 Worker 帶塔台的模式：yolo 塔台的 Worker 帶 yolo 與不互動的旗標，收尾自動送出，塔台不必按鍵就收單；
-   `ask` 塔台的 Worker 帶 `ask`，完成訊息預填在塔台輸入框、不送出，按 Enter 後照常收單
-3. Windows PowerShell 5.1 分頁派 agy Worker：工作目錄含空白與不含空白各一次，agy 都正常啟動、沒有信任對話框，Worker 照常收尾、塔台自動收單
-
-### Known unverified（已知未驗）
-
-`[6.3.0]` 轉列的 `[6.1.0]`、`[6.1.1]`、`[6.2.0]` 各項不變。`[6.3.0]`～`[6.5.1]` 列的項目除上方〈實機驗證〉移出的 13 項外，仍未實機驗證的是：
-
-1. agy Worker 實際跑 BMad workflow（`[6.5.0]`）：需要在 agy 端裝 BMad-Method
-2. 工單有 pstack 負責的層時不派 agy Worker（`[6.5.0]`）：規則已寫，驗收的情境沒有走到
-3. agy plugin 版的 CT（`[6.5.0]`）：沒有提供
-4. Linux、遠端（WSL／SSH）的 agy（`[6.5.0]`）：只在 Windows 驗過
-5. `*insights sessions`／`*insights tools` 不支援 agy（`[6.5.0]`）
-6. 重複的鍵（`duplicate-key`）在塔台真的寫錯時被自檢擋下（`[6.4.0]`）：驗收中沒有寫出重複的鍵
-
-本版另有：
-
-7. 沒有模式的 Worker 以 `ask` 收尾時把完成訊息預填到塔台輸入框：條文改了，尚未實機觀察（塔台宣告 `ask` 而帶著 `ask` 的 Worker 已驗過，見上方〈實機驗證〉第二段第 2 項；沒有模式的情況，例如重建的面板分頁，還沒跑）
-8. `bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下：有樣本測試與存檔比對，實機沒有發生
-
-### Known limitations（已知限制）
-
-`[6.5.0]` 的兩項不變。本版另有：
-
-- Windows PowerShell 5.1 當 agy Worker 的 shell：BAT 比 `0.8.2-pre.3` 舊時不支援。5.1 會拆掉 BAT 信任參數的雙引號，agy 立即結束、派工 exit 8；請把該分頁的 shell 改成 pwsh 7 或 Git Bash
-- BAT 升級後接回的分頁，`bat_whoami` 的 `agentKind`、`agentSessionId` 可能是 `null`（BAT 0.8.2-pre.2 實測）：CT 照 `null` 的規則跳過，影響只是少了一個交叉確認的來源
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 91 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 92 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 81 版與九個世代
+- [演進史](./evolution)：更早的 82 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

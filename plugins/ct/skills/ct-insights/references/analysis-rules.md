@@ -446,7 +446,7 @@ Claude Code 預設只保留 session 紀錄 30 天（`cleanupPeriodDays`），換
 
 ### 已知限制
 
-- 估算成本比 `cost-state` 低約 10%（E9，原因未證實）；價目要人工更新（`pricing.json` 的 `source`、`as_of`；列入 CT 發版檢查）。
+- 估算成本比 `cost-state` 低約 10%（E9，原因未證實）；價目要人工更新（`pricing.json` 的 `source`、`as_of`；列入 CT 發版檢查）。新模型上市（或預設模型換代）時要補 `pricing.json`，否則該模型的 token 計入 `unpriced_tokens`、不計價。
 - 卡住門檻、`tower_by_decision` 的方向都未經結果驗證（樣本裡的工單全是 `DONE`）。
 - 第一則訊息不是 ct-exec（例：先 `/clear`）、又沒有 ⓪ 與標題的 session 歸不到工單。
 - `/clear` 後同一分頁換了新 session id；BAT 只記最後一個（D517），所以 ct-exec 收尾寫的 `session_ids` 是主要來源，收單補記是備援。
