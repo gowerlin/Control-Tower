@@ -1,6 +1,6 @@
 ---
 title: bmad7-guide（BMad-Method v7）
-description: BMad-Method v7 的繁體中文學習指南 bmad7-guide：它是什麼、和 v6 的 bmad-guide 怎麼分工、和 CT 6.7.0 內建 adapter bmad7 的關係、什麼時候問它、啟動版本檢查與 *update、怎麼安裝（zip 或 plugin marketplace），以及版號為什麼跟 BMad-Method v7 走。
+description: BMad-Method v7 的繁體中文學習指南 bmad7-guide：它是什麼、和 v6 的 bmad-guide 怎麼分工、和 CT 6.7.0 內建 adapter bmad7 的關係、7.3.0 的重點（Amelia、result 檔、審查深度）、什麼時候問它、啟動版本檢查與 *update、怎麼安裝（zip 或 plugin marketplace），以及版號為什麼跟 BMad-Method v7 走。
 ---
 
 <script setup>
@@ -16,13 +16,13 @@ const lineRows = [
 ]
 
 const refRows = [
-  ['workflow-map.md', '四種活動、依情境的路線、角色與選單代碼、build 路線（oneshot／full）、審查深度、狀態（built 與 done）、產出物、v7.0～v7.2.1 的重點變更'],
-  ['ticket-tree.md', '四個層級、資料夾結構、tickets.toml、plan 檔與狀態、什麼叫 ready、tickets.py 的子命令與結束碼、repo 內票證與外部 tracker、EARS 編號、spec_lint.py'],
-  ['v6-to-v7-migration.md', '你說出 v6 的 skill、檔案、設定鍵或選單代碼時；五份 retired.toml；bmad migrate method；YAML 設定改 TOML；sprint-status.yaml、stories.yaml 改成票證樹'],
-  ['supplementary-workflows.md', 'bmad-facilitate 的範本（PRD、brief、PRFAQ、UX、architecture…）、bmad-forge-idea、bmad-brainstorming、bmad-deep-recon、bmad-review、bmad-code-review、bmad-walkthrough、bmad-retrospective、Party Mode、Advanced Elicitation'],
+  ['workflow-map.md', '四種活動、依情境的路線、角色與選單代碼、Amelia 的動作（BUILD、ORCHESTRATE、DEBUG、REFACTOR、SIMPLIFY、TEST）與 auto 模式、審查深度、result 檔、狀態（built 與 done）、產出物、v7.0～v7.3.0 的重點變更'],
+  ['ticket-tree.md', '四個層級、資料夾結構、tickets.toml、result 檔與狀態、什麼叫 ready、tickets.py 的子命令、鎖與結束碼、repo 內票證與外部 tracker、EARS 編號、tickets.py trace'],
+  ['v6-to-v7-migration.md', '你說出 v6 的 skill、檔案、設定鍵或選單代碼，或 7.3.0 退役的名稱時；五份 retired.toml；已棄用的 build skill；bmad migrate method；YAML 設定改 TOML；sprint-status.yaml、stories.yaml 改成票證樹；搬了位置的自訂設定鍵（含 7.2 → 7.3 的審查設定）'],
+  ['supplementary-workflows.md', 'bmad-facilitate 的範本（PRD、brief、PRFAQ、UX、architecture…）、bmad-forge-idea、bmad-brainstorming、bmad-deep-recon、bmad-distill、bmad-review、bmad-code-review、bmad-walkthrough、bmad-retrospective、Amelia 的 TEST、Party Mode、Advanced Elicitation（AE）、bmad-shard-pro'],
   ['ecosystem-modules.md', '各模組、三種安裝管道（安裝器、Skills CLI、plugin）、skill 裝在哪裡、設定的層次、rules.toml、bmad-customize'],
-  ['brownfield.md', '既有程式碼的專案、bmad-project-context 與 AGENTS.md 區塊、對 repo 跑 bmad-deep-recon、worktree 與多 repo 工作區'],
-  ['tea-module.md', '測試：bmad-qa-generate-e2e-tests 與 TEA 的差別、ATDD、追溯'],
+  ['brownfield.md', '既有程式碼的專案、bmad-project-context 與精簡的 AGENTS.md、對 repo 跑 bmad-deep-recon、Amelia 的 DEBUG／REFACTOR、worktree 與多 repo 工作區'],
+  ['tea-module.md', '測試：Amelia 的 TEST 與 TEA 的差別、ATDD、追溯'],
   ['ct-routing.md', 'CT 的 bmad7 adapter 怎麼路由：每一層對到哪個 skill、章節錨點、狀態對應、CT 專屬的注意事項'],
   ['diagrams.md', '畫任何 SVG 圖之前'],
   ['update-protocol.md', '你輸入 *update、要求更新知識庫，或啟動版本檢查發現版本不同']
@@ -31,7 +31,7 @@ const refRows = [
 
 # bmad7-guide（BMad-Method v7）
 
-<p class="ct-lead">bmad7-guide（skill 名稱 <code>bmad7-guide</code>）是 BMad-Method <b>v7</b> 的繁體中文學習指南：解釋 v7 的四種活動、四個層級與票證樹、build 的路線與審查深度、<code>built</code> 與 <code>done</code> 的差別、從 v6 遷移時每個舊名稱對到什麼，也是 CT 6.7.0 內建 adapter <code>bmad7</code> 的路由依據。</p>
+<p class="ct-lead">bmad7-guide（skill 名稱 <code>bmad7-guide</code>）是 BMad-Method <b>v7</b> 的繁體中文學習指南：解釋 v7 的四種活動、四個層級與票證樹、Amelia（<code>bmad-agent-dev</code>）怎麼建置與測試、審查深度與 result 檔、<code>built</code> 與 <code>done</code> 的差別、從 v6 遷移時每個舊名稱對到什麼，也是 CT 6.7.0 內建 adapter <code>bmad7</code> 的路由依據。</p>
 
 本站內容以 **bmad7-guide v{{ bmad7Guide.version }}**（BMad-Method v{{ bmad7Guide.bmadMethodVersion }}）為準。
 
@@ -51,7 +51,7 @@ BMad-Method v7 是全面重建，不是 v6 的小改版，所以 v6 與 v7 各�
 
 ## 它是什麼 {#what}
 
-- **解釋 v7，不代替 v7 判斷**：它教你 v7 怎麼運作（四種活動 Clarify、Plan、Build and verify、Learn and adjust；四個層級 story、epic、initiative、program；票證樹、plan 與狀態），比較 v7 與 v6，並把 v6 的舊名稱對到 v7 的替代者。回答用繁體中文，skill ID、檔案路徑、狀態值、指令保留上游原文（上游 v7 文件只有英文，它不替 skill 或範本另取中文名）。
+- **解釋 v7，不代替 v7 判斷**：它教你 v7 怎麼運作（四種活動 Clarify、Plan、Build and verify、Learn and adjust；四個層級 story、epic、initiative、program；票證樹、result 檔與狀態），比較 v7 與 v6，並把 v6 的舊名稱對到 v7 的替代者。回答用繁體中文，skill ID、檔案路徑、狀態值、指令保留上游原文（上游 v7 文件只有英文，它不替 skill 或範本另取中文名）。
 - **不是第二個路由器**：在裝了 v7 的專案裡，上游的 `bmad` skill（BMad Agent）讀得到真正的專案狀態（裝了哪些模組、`_bmad/`、透過 `tickets.py` 讀票證樹），所以 setup、狀態、更新、修復、遷移、模組增減、「現在該跑什麼」這類問題，它會請你改問已安裝的 `bmad`（例如 `/bmad setup`、`/bmad status`、`bmad migrate method`），只在你問概念時解釋，不模擬 `bmad` 的結果。
 - **圖可以點**：需要流程圖時，它依 `references/diagrams.md` 畫 SVG，節點點下去就等於再問一句「介紹 ……」。配色有固定意義：四種活動是青綠、藍、珊瑚、紫；票證樹的層級由靛藍到綠；狀態值用琥珀色；退役的 v6 名稱畫成淡色虛線，箭頭指向 v7 的替代者。
 
@@ -63,12 +63,25 @@ v7 有很多 skill 名稱沒變、意思卻變了（`bmad-build`、`bmad-build-a
 - **兩種標記都有（遷移到一半）**：它會說專案看起來遷移到一半，`bmad setup` 有「Clean up v6」，`bmad migrate method` 會搬產出物。
 - **`bmad-guide`（6.12.4）偵測到上游已經是 v7**：版本檢查只比對最新的 6.x，另外提示一次「v7 教學請用 bmad7-guide」，不會叫你用 `*update` 升到 v7（見 [BMad Guide Skill › 啟動版本檢查](./bmad-guide#update)）。
 
+## 7.3.0 的重點 {#v730}
+
+BMad-Method 7.3.0 把建置交給 Amelia，並退役兩個名稱；bmad7-guide v7.3.0 依這一版改寫（摘自 `references/workflow-map.md` § 6、§ 7、§ 11）：
+
+- **Amelia（`bmad-agent-dev`）接手建置與測試**：互動的 `BUILD`（預設）、無人值守的 `auto` 模式（`bmad-agent-dev auto`，一次只做一個 story 或一個請求，不會自己挑下一張票）、給大型 story 或整個 epic 用的 `ORCHESTRATE`，以及 `DEBUG`、`REFACTOR`、`SIMPLIFY`、`TEST`。`BUILD` 沒有事先的程式計畫與路線選擇；7.2.1 的 `oneshot`／`full` 與 Checkpoint 1 只留在已棄用的 `bmad-build`。
+- **`bmad-build`、`bmad-build-auto` 已棄用，但還沒退役**：叫名字仍照 7.2 的流程執行，只是不會再被自動選到；上游打算之後改成轉給 Amelia 的 shim，再移除。舊設定不會帶過去：Amelia 不讀 `_bmad/custom/bmad-build*.toml`，要請 `bmad-customize` 搬到 `bmad-agent-dev.toml`。新的工作建議直接用 `bmad-agent-dev`。
+- **退役兩個名稱**：`bmad-qa-generate-e2e-tests`（改用 Amelia 的 `TEST`）、`bmad-ingest`（改用新增的 `bmad-distill`：把逐字稿、討論串、報告等整份來源濃縮成附出處的筆記，結論在前）。v7 沒有 shim，退役的名稱叫不動。
+- **result 檔**：對票證、`spec-*.md` 或 intent 檔建置，都會寫一份精簡的 `<slug>-result.md`：frontmatter 的 `status` 是 `built`（或 `blocked` 加 `blocked_reason`），本文的 `## Verification & AC Proof` 表每條需求與驗收條件一列，沒跑的寫 `NOT VERIFIED`。既有的舊 `*-plan.md` 就地更新，不另寫。
+- **審查深度改成 `none`／`low`／`medium`／`high`，預設 `medium`**：Amelia 內建的審查與獨立的 `bmad-code-review` 各自選。`bmad-code-review` 改寫過（7.2.1 的預設是 `thorough`），`quick`／`thorough` 仍可用（等於 `medium`／`high`）；舊的 `quick_lenses`／`thorough_lenses` 自訂表現在會擋住啟動。
+- **從 v6.12.4 可以直接升到 7.3**：上游這一版新增「Upgrade from BMad v6」頁；`bmad migrate method` 多了檢查，沒做完的遷移可以從第一個沒完成的步驟續做。
+- **其他**：`tickets.py` 加了同一台機器上的鎖與 `mark --baseline`；`spec_lint.py` 移除（EARS 規則保留）；Advanced Elicitation 有了選單代碼 `AE`；腦力激盪的記錄改成 `ideas.md`；Deep Recon 可以用本機語料與混合來源；`bmad-project-context` 直接寫精簡的 `AGENTS.md`；retrospective 可以涵蓋一個 session、story、branch 或整個專案。票證的狀態值不變，build 仍停在 `built`、不寫 `done`。
+
 ## 和 CT 的關係 {#ct}
 
 CT 6.7.0 起內建第二份 BMAD 方法論轉接 `bmad7`，與 v6 的 `bmad` 並列；`bmad7` 找的就是 `bmad7-guide`，每一層的入口說明指向它的 `references/ct-routing.md`。重點：
 
 - **預設仍是 v6**：`methodology` 沒設（`auto`）時只會選 `bmad`，**永遠不會因為你裝了 `bmad7-guide` 就切到 v7**。要用 v7，專案設定 `*config methodology bmad7 --save project`，或對單張工單說「這張用 bmad7 做」。
 - **沒裝 `bmad7-guide` 時**：`bmad7` 的那一層退成自由文字，塔台照常運作。
+- **CT 6.13.0 的 `bmad7` adapter 仍以 7.2.1 測試**：派工仍用 `bmad-build`／`bmad-build-auto`，這兩個在 7.3.0 已棄用、但叫名字仍可執行，所以 v7 工單照常能派。驗證層的替代 skill `bmad-qa-generate-e2e-tests` 在 7.3.0 已退役，叫不到時那一步退成自由文字。改由 Amelia（`bmad-agent-dev`）執行的 CT 支援預計在之後的 CT 版本（見[7.3.0 的重點](#v730)）。
 - **v7 專案保護、`built` 與 `done`、重派前清掉 blocked**：見[功能總覽 › BMAD v7（`bmad7`）](/features#bmad7)。
 
 塔台讀它（你不用做任何事），和你自己直接問它，讀的是同一份 skill。
@@ -77,10 +90,12 @@ CT 6.7.0 起內建第二份 BMAD 方法論轉接 `bmad7`，與 v6 的 `bmad` 並
 
 下面這些情況，它會接手（摘自 `SKILL.md` § When To Use）：
 
-- 想學 v7 怎麼運作：四種活動、四個層級與票證樹、plan、狀態。
+- 想學 v7 怎麼運作：四種活動、四個層級與票證樹、result 檔、狀態。
 - 提到 v7 的角色或 skill：BMad Agent（`bmad`）、Mary（`bmad-agent-analyst`）、John（`bmad-agent-pm`）、Sofia（`bmad-agent-po`）、Sally（`bmad-agent-ux-designer`）、Winston（`bmad-agent-architect`）、Amelia（`bmad-agent-dev`），以及選用模組的角色、TEA。
-- 問 `built` 是什麼、為什麼 build 從不寫 `done`、`tickets.py` 的 `next`／`status`／`trace`／`mark` 做什麼，或 `spec_lint.py`、EARS 編號。
-- 說出 v6 的 skill 或檔案（`bmad-help`、`bmad-spec`、`bmad-prd`、`bmad-sprint-planning`、`bmad-create-story`、`sprint-status.yaml`、`stories.yaml`…），想知道 v7 對到什麼。
+- 問 Amelia 怎麼建置（`BUILD`、`ORCHESTRATE`、`DEBUG`、`REFACTOR`、`SIMPLIFY`、`TEST`）、`auto` 模式做什麼、`review=none|low|medium|high` 各跑什麼、`*-result.md` 裡有什麼。
+- 問 `built` 是什麼、為什麼 build 從不寫 `done`、`tickets.py` 的 `next`／`status`／`trace`／`mark` 做什麼，或 EARS 編號。
+- 提到 `bmad-build` 或 `bmad-build-auto`：7.3.0 起已棄用，但叫名字仍可執行；它會說明並指向 Amelia。
+- 說出 v6 的 skill 或檔案（`bmad-help`、`bmad-spec`、`bmad-prd`、`bmad-sprint-planning`、`bmad-create-story`、`sprint-status.yaml`、`stories.yaml`…），或 7.3.0 退役的名稱（`bmad-qa-generate-e2e-tests`、`bmad-ingest`），想知道 v7 對到什麼。
 - 問 CT 怎麼把 v7 的工作分到規劃、執行、審查、驗證四層。
 
 v7 的前置條件它也會先講：支援 skill 的 AI coding tool、`uv`（跑所有內附的 Python 腳本）、Node.js 22 以上、npm、Git；裝好 skill 之後**每個專案都要先跑一次 `bmad setup`**（寫出 `_bmad/` 的設定與腳本），沒跑過的話大多數 skill 會停下。
@@ -153,7 +168,7 @@ codex plugin add bmad7-guide@control-tower</code></pre></div>
 - **版號跟 BMad-Method v7 走，不跟 CT。** CT 發版時它不會跟著出新版；上游出新的 7.x 後才用 `*update` 更新。
 - 版號寫在 `SKILL.md` 正文的 `current_version` 標記；啟動版本檢查比對的就是這個標記。
 - bmad7-guide 每發一版，本頁的版本資料同一輪更新。plugin `bmad7-guide@control-tower` 的版號由同一份版本資料產生，公開站重推時跟著更新。
-- 上游 v7 改版很快，CT 內建的 `bmad7` 是 7.2.1 的快照；兩者落後時，路由以 `bmad7-guide` 為準。
+- 上游 v7 改版很快，CT 6.13.0 內建的 `bmad7` 仍是 7.2.1 的快照（bmad7-guide 已是 v7.3.0，見[和 CT 的關係](#ct)）；兩者落後時，路由以 `bmad7-guide` 為準。
 
 ## 延伸閱讀 {#further}
 

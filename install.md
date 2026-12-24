@@ -579,7 +579,7 @@ v5.14.0 起，CT 也可以用 Claude Code 與 Codex 的 plugin marketplace 安�
 |---|---|
 | marketplace | `control-tower`，放在本站的公開 repo <code>{{ mkt }}</code> |
 | plugin | `ct`：CT 的 8 個 skill，一定一起裝；`ct-guide`：CT Guide，可不裝；`bmad-guide`：[BMad Guide Skill](/guide/bmad-guide)（BMad-Method v6），可不裝；`bmad7-guide`：[bmad7-guide](/guide/bmad7-guide)（BMad-Method v7，6.7.0 起），可不裝 |
-| 版號 | `ct` 的版號 = CT 版號，`ct-guide` 的版號 = CT Guide 版號；`bmad-guide`、`bmad7-guide` 的版號跟 BMad-Method 走（例如 6.12.4、7.2.1），不跟 CT。內容就地補正而版號沒變時，plugin 版號另加後綴（例如 `bmad-guide` 目前是 `6.12.4{{ bmadGuide.pluginVersionSuffix }}`） |
+| 版號 | `ct` 的版號 = CT 版號，`ct-guide` 的版號 = CT Guide 版號；`bmad-guide`、`bmad7-guide` 的版號跟 BMad-Method 走（例如 6.12.4、7.3.0），不跟 CT。內容就地補正而版號沒變時，plugin 版號另加後綴（例如 `bmad-guide` 目前是 `6.12.4{{ bmadGuide.pluginVersionSuffix }}`） |
 | 預發行版 | 不上架：v6 的 beta、rc 照舊用 zip 手動安裝；v6 從正式版 6.0.0 起上架（目前 `ct`、`ct-guide` 6.13.0；agy 沒有 plugin 版，用 zip 手動安裝） |
 
 ::: warning 從 zip 手動安裝改用 plugin：先移除手動安裝

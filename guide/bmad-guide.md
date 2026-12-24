@@ -46,7 +46,7 @@ const refRows = [
 本站內容以 **bmad-guide v{{ bmadGuide.version }}**（BMad-Method v{{ bmadGuide.bmadMethodVersion }}）為準。它和 [CT Guide](./ct-guide) 是兩個不同的 skill，分工見[專區首頁](./)。
 
 ::: tip v6 專案看本頁、v7 專案看 bmad7-guide
-BMad-Method v7 是全面重建，教 v7 的是另一個 skill [bmad7-guide](./bmad7-guide)（BMad-Method v7.2.1，和本 skill 可以同時安裝）。**專案用 v6（6.12 以前）看本頁**，CT 用 v6 的 adapter `bmad`；**專案用 v7 看 [bmad7-guide](./bmad7-guide)**，CT 6.7.0 起用 adapter `bmad7`（要明寫 `methodology: bmad7`）。專案的 skill 目錄裡有 `bmod-method`、`bmod-core-tools` 資料夾（或 `bmod.toml`）就是 v7。
+BMad-Method v7 是全面重建，教 v7 的是另一個 skill [bmad7-guide](./bmad7-guide)（BMad-Method v7.3.0，和本 skill 可以同時安裝）。**專案用 v6（6.12 以前）看本頁**，CT 用 v6 的 adapter `bmad`；**專案用 v7 看 [bmad7-guide](./bmad7-guide)**，CT 6.7.0 起用 adapter `bmad7`（要明寫 `methodology: bmad7`）。專案的 skill 目錄裡有 `bmod-method`、`bmod-core-tools` 資料夾（或 `bmod.toml`）就是 v7。
 :::
 
 ::: info 6.12.4 已就地補正（版號不變）

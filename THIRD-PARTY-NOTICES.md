@@ -1,6 +1,6 @@
 # Third-party notices
 
-本 repo 與 Release 中的 BMad Guide Skill（`bmad-guide`）說明 BMad-Method v6 的工作流程，內文含少量引自 BMad-Method v6.12.4 原始檔的短句（都附出處路徑）；bmad7-guide（`bmad7-guide`）說明 BMad-Method v7 的工作流程，內文含少量引自 BMad-Method v7.2.1 原始檔的短句（都附出處路徑）；Control Tower（CT）與 CT Guide 也以 BMad-Method 的術語與 skill 名稱說明搭配方式（CT 內建的 `bmad`、`bmad7` 兩份 adapter 只含 skill 名稱與路由對照）。BMad-Method 以 MIT License 授權，全文與商標聲明如下。
+本 repo 與 Release 中的 BMad Guide Skill（`bmad-guide`）說明 BMad-Method v6 的工作流程，內文含少量引自 BMad-Method v6.12.4 原始檔的短句（都附出處路徑）；bmad7-guide（`bmad7-guide`）說明 BMad-Method v7 的工作流程，內文含少量引自 BMad-Method v7.3.0 原始檔的短句（都附出處路徑）；Control Tower（CT）與 CT Guide 也以 BMad-Method 的術語與 skill 名稱說明搭配方式（CT 內建的 `bmad`、`bmad7` 兩份 adapter 只含 skill 名稱與路由對照）。BMad-Method 以 MIT License 授權，全文與商標聲明如下。
 
 本 repo 未內含其他第三方檔案：網站字型（Noto Sans TC、Martian Mono、Chiron Hei HK）在瀏覽時由 Google Fonts 載入，不在本 repo；VitePress 是建置時才安裝的開發依賴，不在本 repo。
 
@@ -8,7 +8,7 @@
 
 Source: https://github.com/bmad-code-org/BMAD-METHOD
 
-v6.12.4 與 v7.2.1 的 `LICENSE` 全文相同（著作權人同為 BMad Code, LLC），以下照錄一份。上游另有 `TRADEMARK.md`（商標的範圍與使用規範），商標聲明見全文末段。
+v6.12.4 與 v7.3.0 的 `LICENSE` 全文相同（著作權人同為 BMad Code, LLC），以下照錄一份。上游另有 `TRADEMARK.md`（商標的範圍與使用規範），商標聲明見全文末段。
 
 ```
 MIT License

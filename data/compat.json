@@ -280,7 +280,7 @@
     {
       "feature": "BMAD v7 方法論轉接：內建 adapter bmad7（與 v6 的 bmad 並列，要明寫 methodology: bmad7 才用；auto 遇到 v7 專案（含 v6→v7 遷移中）時該工單不帶方法論；v7 的 built 由塔台收單後回寫 done；blocked 之後重派前塔台先清掉 blocked）",
       "ct": "v6.7.0",
-      "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.6.0 相同（契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5）。要另裝 bmad7-guide（v7.2.1）並由你先在專案跑過 bmad setup。方法論契約仍是 ct-methodology-adapter/v1（只加選填欄位）；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。同版另有兩項小改動，也不需要 BAT：收尾清單在不是 git repo 的專案改列寫過的塔台檔與驗證證據（仍是擋住項），決策編號寫成三位以上數字。",
+      "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.6.0 相同（契約 v2 仍是 >= 0.8.0-pre.3、選單交接仍是 >= 0.8.1-pre.4、agy Worker 與 agy 塔台仍是 >= 0.8.1-pre.7、自動換新仍是 >= 0.8.2-pre.5）。要另裝 bmad7-guide（6.7.0 發布時是 v7.2.1，目前 v7.3.0）並由你先在專案跑過 bmad setup。方法論契約仍是 ct-methodology-adapter/v1（只加選填欄位）；bat_contract 仍是 2、summary_version 不升、inbox_features 不變。同版另有兩項小改動，也不需要 BAT：收尾清單在不是 git repo 的專案改列寫過的塔台檔與驗證證據（仍是擋住項），決策編號寫成三位以上數字。",
       "source": "CHANGELOG.md [6.7.0]；methodology-adapters.md § 抽換 › BMAD v6 與 v7 並存；adapters/bmad7.yaml；work-order-system.md § 回報處理流程、§ 重派前回收舊 Worker 分頁；session-wrapup.md § C6：專案不是 git repo"
     },
     {
