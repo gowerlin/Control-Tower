@@ -1,20 +1,20 @@
 ---
 title: 演進史
-description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGELOG 記錄的 92 個正式版本，每一代改了哪個機制、是哪件事逼它改的。
+description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGELOG 記錄的 93 個正式版本，每一代改了哪個機制、是哪件事逼它改的。
 ---
 
 # 演進史
 
-<p class="ct-lead">CT 一開始是一個斜線指令，塔台寫出來的工作指引要靠人手複製到別的 session。八個月後，它是 8 個 skill：能在 BAT 裡自己開 Worker 分頁、收回報、關分頁，讓 Worker 在隔離的 worktree 裡改檔，看得出 Worker 是否已啟動、是否在等人，也能回答 Worker 的提問；6.0.0 起，BMad 等開發方法論也成了可以抽換、分層疊加的 adapter；6.1.0 起，塔台要你決定或執行的事寫進檔案，BAT 的待辦分頁讀得到；6.2.0 起，清單看得出塔台推薦哪個選項，也可以放棄；6.3.0 起，可以一次選好幾個選項，放棄附的文字只當原因；6.4.0 起，塔台開著選單時也能在待辦分頁作答；6.5.0 起，Antigravity CLI（agy）也能當 Worker 與塔台；6.6.0 起，塔台換新對話或收工前照一份固定清單逐項收尾；6.7.0 起，BMAD v7 也有自己的 adapter，與 v6 並列；6.8.0 起，同時開好幾個專案時，題號帶上專案前綴；6.9.0 起，`auto_commit: on` 時塔台自己寫的檔也在每次回覆結束前 commit；6.10.0 起，工單可以列出給人看的產出文件，BAT 集中列出；6.10.1 起，開原生選單時待決與 `menu_open` 改回同一筆寫入，讓 BAT 從題目出現那一刻就能保留回答；6.11.0 起，熱檔大小預算依 BAT 回報的讀檔上限分兩級；6.12.0 起，塔台可以把小工單交給 BAT 用 API 附送額度執行；6.12.1 起，`*insights sessions` 的價目表含 Claude Opus 5.6、Sonnet 5.6 等新模型。</p>
+<p class="ct-lead">CT 一開始是一個斜線指令，塔台寫出來的工作指引要靠人手複製到別的 session。八個月後，它是 8 個 skill：能在 BAT 裡自己開 Worker 分頁、收回報、關分頁，讓 Worker 在隔離的 worktree 裡改檔，看得出 Worker 是否已啟動、是否在等人，也能回答 Worker 的提問；6.0.0 起，BMad 等開發方法論也成了可以抽換、分層疊加的 adapter；6.1.0 起，塔台要你決定或執行的事寫進檔案，BAT 的待辦分頁讀得到；6.2.0 起，清單看得出塔台推薦哪個選項，也可以放棄；6.3.0 起，可以一次選好幾個選項，放棄附的文字只當原因；6.4.0 起，塔台開著選單時也能在待辦分頁作答；6.5.0 起，Antigravity CLI（agy）也能當 Worker 與塔台；6.6.0 起，塔台換新對話或收工前照一份固定清單逐項收尾；6.7.0 起，BMAD v7 也有自己的 adapter，與 v6 並列；6.8.0 起，同時開好幾個專案時，題號帶上專案前綴；6.9.0 起，`auto_commit: on` 時塔台自己寫的檔也在每次回覆結束前 commit；6.10.0 起，工單可以列出給人看的產出文件，BAT 集中列出；6.10.1 起，開原生選單時待決與 `menu_open` 改回同一筆寫入，讓 BAT 從題目出現那一刻就能保留回答；6.11.0 起，熱檔大小預算依 BAT 回報的讀檔上限分兩級；6.12.0 起，塔台可以把小工單交給 BAT 用 API 附送額度執行；6.12.1 起，`*insights sessions` 的價目表含 Claude Opus 5.6、Sonnet 5.6 等新模型；6.13.0 起，`*insights sessions` 列出未計價的模型、Haiku 5.5 依 prompt 長度分段計價，API 額度 Worker 的模型係數補上 Fable 與 Haiku。</p>
 
 | 數字 | 意思 |
 |---|---|
-| **92** | CHANGELOG 記錄的正式版本（v2.1.1 到 v6.12.1；v1 沒有編號，v6 的 36 個預發行版也不計入） |
-| **270 天** | 從 2026-03-27 第一次啟動，到 2026-12-22 發布 v6.12.1 |
+| **93** | CHANGELOG 記錄的正式版本（v2.1.1 到 v6.13.0；v1 沒有編號，v6 的 36 個預發行版也不計入） |
+| **272 天** | 從 2026-03-27 第一次啟動，到 2026-12-24 發布 v6.13.0 |
 | **8** | 目前的 skill 數；v1 時只有 1 個斜線指令 |
 | **4,938 → 865** | v5.0.3 把 8 個 `SKILL.md` 改成路由器時，總行數的變化 |
 
-這一頁照九個世代整理。每一版的完整紀錄見[更版紀錄](./releases)（近 10 版）與頁尾的[92 個版本一覽](#all-versions)。
+這一頁照九個世代整理。每一版的完整紀錄見[更版紀錄](./releases)（近 10 版）與頁尾的[93 個版本一覽](#all-versions)。
 
 ## 九個世代 {#eras}
 
@@ -22,7 +22,7 @@ description: CT 從一個斜線指令長成 8 個 skill：九個世代、CHANGEL
 
 <EraTimeline />
 
-九個世代裡有編號的八代，版數合計 1 + 8 + 11 + 10 + 5 + 17 + 19 + 21 = **92**，等於 CHANGELOG 的正式版條目數；v1 沒有編號，v6 的 36 個預發行版（6.0.0-pre.1～6.0.0-rc.1、6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2、6.3.0-pre.1～6.3.0-pre.3 、6.4.0-pre.1、6.4.0-pre.2、6.5.0-pre.1、6.5.0-pre.2、6.6.0-pre.1、6.6.0-pre.2、6.7.0-pre.1～6.7.0-pre.4、6.8.0-pre.1、6.9.0-pre.1、6.10.0-pre.1、6.11.0-pre.1、6.12.0-pre.1 與 6.12.0-pre.2）也不在其中。
+九個世代裡有編號的八代，版數合計 1 + 8 + 11 + 10 + 5 + 17 + 19 + 22 = **93**，等於 CHANGELOG 的正式版條目數；v1 沒有編號，v6 的 36 個預發行版（6.0.0-pre.1～6.0.0-rc.1、6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2、6.3.0-pre.1～6.3.0-pre.3 、6.4.0-pre.1、6.4.0-pre.2、6.5.0-pre.1、6.5.0-pre.2、6.6.0-pre.1、6.6.0-pre.2、6.7.0-pre.1～6.7.0-pre.4、6.8.0-pre.1、6.9.0-pre.1、6.10.0-pre.1、6.11.0-pre.1、6.12.0-pre.1 與 6.12.0-pre.2）也不在其中。
 
 ## v1 → v2：把人從傳輸線上拿掉
 
@@ -98,7 +98,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 5.2.4 之後的新機制則是一出生就先指定權威小節，其他檔案只放摘要：範圍權杖、worktree 隔離派工、Worker 啟動確認在 `auto-session.md`，合併流程在 `merge-workorder.md`，Worker 向塔台提問、斷點 D、BAT 提問通道在 `yolo-mode.md`，Worker 在 worktree 裡的行為在 `ct-exec/SKILL.md`，跨 session 選收件人在 `cross-project-coordination.md`。v5.10 之後照舊：Workflow 的定位與設計規則在 `workflow-engine.md`，重派前回收舊分頁在 `work-order-system.md`。這套做法的理由見[治理：單一權威與「摘要不具權威」](/deep/principles/governance)。
 
-## 6.0.0：方法論轉接，6.1.0～6.4.0：待辦分頁，6.5.0：Antigravity CLI，6.5.1：選單交接的空窗，6.5.2：聯合驗收後的修正，6.6.0：塔台收尾清單，6.7.0：BMAD v7 方法論轉接，6.8.0：待決編號的專案前綴，6.8.1：前綴的實測與提醒，6.9.0：塔台檔的 commit，6.10.0：工單的產出文件，6.10.1：選單寫入改回一步，6.11.0：熱檔預算依 BAT 回報的上限分級，6.12.0：API 額度 Worker，6.12.1：價目表補新模型
+## 6.0.0：方法論轉接，6.1.0～6.4.0：待辦分頁，6.5.0：Antigravity CLI，6.5.1：選單交接的空窗，6.5.2：聯合驗收後的修正，6.6.0：塔台收尾清單，6.7.0：BMAD v7 方法論轉接，6.8.0：待決編號的專案前綴，6.8.1：前綴的實測與提醒，6.9.0：塔台檔的 commit，6.10.0：工單的產出文件，6.10.1：選單寫入改回一步，6.11.0：熱檔預算依 BAT 回報的上限分級，6.12.0：API 額度 Worker，6.12.1：價目表補新模型，6.13.0：計價報告與模型係數
 
 5.x 的塔台只認得 BMad-Method：偵測到另外安裝的 bmad-guide，就依專案階段查出該走哪一套 BMad 流程。6.0.0 把這一層換成方法論中立的「方法論轉接」：CT 管編排，方法論管一張工單裡怎麼做，兩者用 adapter 描述檔接起來；BMad 成為內建、預設的 adapter，工單的規劃、執行、審查、驗證、交付各層可以交給不同的方法論。什麼都不設時行為與 5.x 相同，但 BUG／PLAN／EXP 預設改開啟、工單模板的方法論段落改名，所以升主版號。
 
@@ -144,9 +144,11 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 隔天的 6.12.1 是 PATCH，只更新 `*insights sessions` 的價目資料。Claude Opus 5.6、Sonnet 5.6 上市、Claude Code 的 `opus`／`sonnet` 別名也指向它們之後，6.12.0 的價目表沒有這些模型，它們的 token 都記成未計價，整段未計價時估算花費顯示 0。6.12.1 補上 Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5 四個模型，規則、契約、設定鍵與命令都不變；API 額度 Worker 的預算表與模型係數也不用改，因為 Sonnet 5.6 正好是 Opus 5.6 的半價、Opus 5.6 與 5.5 同價。
 
+兩天後的 6.13.0 是 v6 的第十三個 MINOR，補的是 6.12.x 計價留下的三個缺口。價目表沒有的模型只算進 `unpriced_tokens`，整段都是這種模型時估算花費顯示 0，塔台與其他 session 的合計又沒有這個欄位，只看合計的人會以為沒有花費；6.13.0 讓報告列出是哪些模型、各多少 token，合計也帶 `unpriced_tokens`。Claude Haiku 5.5 的官方價格依 prompt 長度分兩段，之前一律用低價估算，現在逐 request 判定，prompt 超過 100,000 token 的 request 全部用較高的價。API 額度 Worker 的模型係數原本只分 Sonnet 0.5、其他 1，塔台指定 Fable 時預算少給一半、指定 Haiku 時多給約 40 倍；6.13.0 依各模型對 Opus 的價格比改成 Fable 2、Haiku 0.025、Sonnet 0.5、其他 1，下限 USD 1 適用所有模型，並照「每次發 MINOR 前重算」的規定用新一期的使用資料重算預算表。這是本版唯一的規則變更：沒有個別指定模型的塔台只看到預算值微調，契約、設定鍵與命令都不變，BAT 不必升級。6.12.1 留下的未驗（5.6 的模型字串）這一版實測過，Haiku 分段也拿本機真實的長 prompt 紀錄比對過兩版的差額。這一版沒有預覽版，直接發正式版（見 [API 額度 Worker › 預算表](/deep/features/api-credit-worker#budget)、[觀測與改進 › `ct-insights`](/deep/features/observability#insights)）。
+
 ## 版本密度與發行檔大小
 
-**發版的節奏很不平均。** 以每 7 天為一格、從 2026-03-28 起算：92 版裡有 21 版落在頭五週；5.0.x 的十個版本拖了五個月，6 到 8 月只有兩版；10-17 起的一週發了 25 版，其中 10-17、10-18 兩天就有 17 版（第七世代），10-20 到 10-23 再 8 版（第八世代）；下一週的 10-25、10-27 又發了 v5.12.6、v5.12.7、v5.12.8，10-29 發 v5.13.0，10-30 發 v5.13.1、v5.14.0、v5.14.1、v5.14.2、v5.14.3 與 v5.14.4，11-01 發 v5.15.0，11-07 發 v6.0.0（v6 的 14 個預發行版在 10-25 到 11-05 之間，不計入），11-25 發 v6.0.1、v6.0.2、v6.1.0 與 v6.1.1（同一天的預覽版 6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2 不計入），11-26 發 v6.2.0，11-27 發 v6.3.0（同一天的預覽版 6.3.0-pre.1～pre.3 不計入），11-28 發 v6.4.0（同一天的預覽版 6.4.0-pre.1、pre.2 不計入），11-30 發 v6.5.0、v6.5.1 與 v6.5.2（6.5.0 的預覽版 6.5.0-pre.1、pre.2 在 11-29，不計入），12-07 發 v6.6.0（預覽版 6.6.0-pre.1、pre.2 在 12-06，不計入），12-08 發 v6.7.0 與 v6.8.0（同一天的預覽版 6.7.0-pre.1～pre.4、6.8.0-pre.1 不計入），12-09 發 v6.8.1 與 v6.9.0（同一天的預覽版 6.9.0-pre.1 不計入），12-11 發 v6.10.0（預覽版 6.10.0-pre.1 在 12-10，不計入），12-12 發 v6.10.1，12-18 發 v6.11.0（同一天的預覽版 6.11.0-pre.1 不計入），12-21 發 v6.12.0（同一天的預覽版 6.12.0-pre.1、pre.2 不計入），12-22 發 v6.12.1。
+**發版的節奏很不平均。** 以每 7 天為一格、從 2026-03-28 起算：93 版裡有 21 版落在頭五週；5.0.x 的十個版本拖了五個月，6 到 8 月只有兩版；10-17 起的一週發了 25 版，其中 10-17、10-18 兩天就有 17 版（第七世代），10-20 到 10-23 再 8 版（第八世代）；下一週的 10-25、10-27 又發了 v5.12.6、v5.12.7、v5.12.8，10-29 發 v5.13.0，10-30 發 v5.13.1、v5.14.0、v5.14.1、v5.14.2、v5.14.3 與 v5.14.4，11-01 發 v5.15.0，11-07 發 v6.0.0（v6 的 14 個預發行版在 10-25 到 11-05 之間，不計入），11-25 發 v6.0.1、v6.0.2、v6.1.0 與 v6.1.1（同一天的預覽版 6.1.0-pre.1、6.2.0-pre.1、6.2.0-pre.2 不計入），11-26 發 v6.2.0，11-27 發 v6.3.0（同一天的預覽版 6.3.0-pre.1～pre.3 不計入），11-28 發 v6.4.0（同一天的預覽版 6.4.0-pre.1、pre.2 不計入），11-30 發 v6.5.0、v6.5.1 與 v6.5.2（6.5.0 的預覽版 6.5.0-pre.1、pre.2 在 11-29，不計入），12-07 發 v6.6.0（預覽版 6.6.0-pre.1、pre.2 在 12-06，不計入），12-08 發 v6.7.0 與 v6.8.0（同一天的預覽版 6.7.0-pre.1～pre.4、6.8.0-pre.1 不計入），12-09 發 v6.8.1 與 v6.9.0（同一天的預覽版 6.9.0-pre.1 不計入），12-11 發 v6.10.0（預覽版 6.10.0-pre.1 在 12-10，不計入），12-12 發 v6.10.1，12-18 發 v6.11.0（同一天的預覽版 6.11.0-pre.1 不計入），12-21 發 v6.12.0（同一天的預覽版 6.12.0-pre.1、pre.2 不計入），12-22 發 v6.12.1，12-24 發 v6.13.0。
 
 | 期間 | 版數 | 內容 |
 |---|---|---|
@@ -168,6 +170,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 | 12-18 | 1 | v6.11.0：熱檔大小預算依 BAT 回報的 `ctReadLimitBytes` 分兩級（BAT `0.8.4-pre.1` 起回報；沒有時與 6.10.1 相同），契約不變（同一天的預覽版 6.11.0-pre.1 不計入） |
 | 12-21 | 1 | v6.12.0：API 額度 Worker（BAT `0.8.4-pre.6` 起回報 `apiCreditWorker`；沒有時與 6.11.0 相同）、`*insights sessions` 納入 worktree，契約不變（同一天的預覽版 6.12.0-pre.1、pre.2 不計入） |
 | 12-22 | 1 | v6.12.1：`*insights sessions` 的價目表補 Claude Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5，契約不變 |
+| 12-24 | 1 | v6.13.0：`*insights sessions` 列出未計價模型、Haiku 5.5 長 prompt 分段計價，API 額度 Worker 的模型係數補 Fable 與 Haiku（預算表依規則重算），契約不變 |
 
 **發行 zip 的大小**（v4.3.2 以前沒有 zip）：
 
@@ -199,15 +202,17 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 | v6.10.1 → v6.11.0 | 702,289 → 706,414 | +4,125：`memory-protocol.md` 的 § 大小預算（兩級、怎麼取、讀取契約表），`decision-log-system.md` § 收斂的切點目標與邊界，`SKILL.md`、`work-order-system.md`、`auto-session.md` 指回它的摘要，`ct-exec` 的 BAT 提問通道摘要，`version-governance.md` 的版號表，各處版號 |
 | v6.11.0 → v6.12.0 | 706,414 → 725,837 | +19,423：`auto-session.md` 的 § API 額度 Worker（能力偵測、判斷表、預算表、派工參數、exit `14` 與舊 helper、記憶旗標），`work-order-system.md` 的 API Worker 未收尾與收單補記花費，`work-order-template.md` 的 `credit` 與 API 額度欄位，`tower-config.md` 的 `api_credit_worker`，`check-frontmatter.py` 的 `api-credit` 檢查，`ct-exec` 的 § Run mode，`ct-insights` 的 worktree 統計，`yolo-mode.md`、`merge-workorder.md`、`memory-protocol.md`、`version-governance.md` 與各處版號 |
 | v6.12.0 → v6.12.1 | 725,837 → 726,404 | +567：`ct-insights` 的 `pricing.json` 補 4 個模型與價目說明、`analysis-rules.md`〈已知限制〉一句，`version-governance.md` 的版號表，各處版號 |
+| v6.12.1 → v6.13.0 | 726,404 → 730,170 | +3,766：`ct-insights` 的 `ct-session-stats.py`（未計價模型清單、`tower_usage`／`other_usage` 的 `unpriced_tokens`、長 prompt 分段）、`pricing.json`（`schema` 0.2、Haiku 5.5 的 `long_context`）、`analysis-rules.md` 兩段，`auto-session.md` § API 額度 Worker 的模型係數、下限與重算後的預算表，`version-governance.md` 的版號表，各處版號 |
 
-## 92 個版本一覽 {#all-versions}
+## 93 個版本一覽 {#all-versions}
 
 年份皆為 2026，日期為月-日。CHANGELOG 沒有 4.3.1 的段落，不計入。最新 10 版的完整內容見[更版紀錄](./releases)。
 
-::: details 第九世代 v6：方法論轉接、待辦分頁、Antigravity CLI、收尾清單、BMAD v7、題號前綴、塔台檔的 commit、工單的產出文件、熱檔預算分級與 API 額度 Worker（21 版）
+::: details 第九世代 v6：方法論轉接、待辦分頁、Antigravity CLI、收尾清單、BMAD v7、題號前綴、塔台檔的 commit、工單的產出文件、熱檔預算分級、API 額度 Worker 與計價報告（22 版）
 
 | 版本 | 日期 | 重點 |
 |---|---|---|
+| 6.13.0 MINOR | 12-24 | `*insights sessions` 的計價報告與 API 額度 Worker 的模型係數：報告加 `source.unpriced_models`（價目表沒有的模型 id 與 token 數，多的在前；沒有時空清單、價目表讀不到時 `null`），`tower_usage`、`other_usage` 加 `unpriced_tokens`，文字輸出有未計價時多一行提示；只新增欄位，報告與快照的格式版本不變。Claude Haiku 5.5 長 prompt 分段：prompt（input＋快取讀取＋快取寫入）超過 100,000 的 request 全部用長 prompt 價，逐 request 判定；價目表 `schema` 0.2（選用的 `long_context`），0.1 仍可讀、不分段。API 額度 Worker 的模型係數依序 `fable` 2、`haiku` 0.025、`sonnet` 0.5、其他 1，下限 USD 1 適用所有模型；預算表依規則重算（bugfix 11.27、implementation 15.21，合併 3.27、docs 3.92 不變）。沒有指定模型時以 Opus 計。契約、設定鍵與命令都不變，BAT 不必升級。實測：5.6 的模型字串（6.12.1 的未驗）、Haiku 分段。未驗：Fable、Haiku 係數沒有實機派過 |
 | 6.12.1 | 12-22 | PATCH，契約不變：`*insights sessions` 的價目表（`ct-insights/scripts/pricing.json`）補 Claude Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5（6.12.0 沒有這些模型，它們的 token 記成未計價）；模型仍要與價目表的 id 完全相同才計價；API 額度 Worker 的預算表與模型係數不變。未驗：5.6 的 session 紀錄實際寫入的模型字串 |
 | 6.12.0 MINOR | 12-21 | API 額度 Worker：派工前判斷表全部成立（`api_credit_worker` 不是 `off`；`bat_whoami` 的 `apiCreditWorker` 開關開著、key 已存；合併、docs 或 `sizing: S` 的 implementation／bugfix；剩餘 ≥ 本單預算）→ `--agent claude-cli --credit api --max-budget-usd <預算>` 派，BAT 用 `claude -p` 執行、扣 API 附送額度；預算表寫死、是軟上限。BAT 拒絕（exit `14`）或 helper 太舊時改派訂閱一次；包裝程式代送 `需要協助` 時依原因自動 Renew 改派訂閱；收單記 `api_cost_usd`。Worker 看到 `CT_RUN_MODE=print` 就不等待、不問人。新設定鍵 `api_credit_worker`（預設 `auto`）、工單欄位 `credit` 等、自檢代碼 `api-credit`；`*insights sessions` 納入 worktree。沒有 `apiCreditWorker` 鍵時與 6.11.0 相同；BAT `0.8.4-pre.6` 起。契約不變。由 6.12.0-pre.2 定稿：實機驗收後補五處說明 |
 | 6.11.0 MINOR | 12-18 | 熱檔大小預算分兩級：塔台開工時從 `bat_whoami` 讀 `ctReadLimitBytes`（不另呼叫；`*sync` 沿用），是正整數且不小於 524,288 → 上限 = 該值、預算 = 該值 × 0.75（4 MiB → 3 MiB）；其他情況（舊 BAT、舊 bat-server、沒有 BAT MCP、值不合格）→ 400 KB／512 KiB，與 6.10.1 相同。只看欄位、不比 BAT 版號；提示行帶出級別。決策日誌收斂目標改成生效預算的一半以下，索引表照舊保留全部決策。Worker 用 BAT 通道提問的題目寫明是一個 JSON 物件（`q-n.json`、位置參數不能少）。BAT `0.8.4-pre.1` 起回報（遠端 bat-server 也要同版）。契約、設定鍵與命令都不變。由 6.11.0-pre.1 定稿：聯合驗收後釐清五處 |
@@ -355,7 +360,7 @@ v4 的工單狀態寫在內文的表格裡，`*sync`、`ct-status`、歸檔各�
 
 ## 延伸閱讀
 
-- CT `CHANGELOG.md`（v2.1.1 至 v6.12.1；5.12.7～5.15.0 在 5.15.0 的 CHANGELOG）
+- CT `CHANGELOG.md`（v2.1.1 至 v6.13.0；5.12.7～5.15.0 在 5.15.0 的 CHANGELOG）
 - CT `version-governance.md` § 歷史版號表
 
 資料來源：CT CHANGELOG 與開發紀錄。Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

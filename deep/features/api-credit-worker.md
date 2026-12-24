@@ -54,17 +54,18 @@ description: 6.12.0 起，BAT 允許、額度還有剩、工單又適合時，�
 
 ## 預算表與軟上限 {#budget}
 
-本單預算 `api_max_budget_usd` = 下表該類型的值 × 模型係數，四捨五入到小數 2 位。
+本單預算 `api_max_budget_usd` = 下表該類型的值 × 模型係數，四捨五入到小數 2 位；低於 USD 1 時用 USD 1。
 
-| 類型 | 預算（Opus 等價 USD） |
-|---|---|
-| 合併工單 | 3.27 |
-| docs | 3.92（樣本少，用中位數） |
-| bugfix | 11.39 |
-| implementation | 14.97（期末放寬的 `sizing: M` 用同一個值） |
+| 類型 | 預算（Opus 等價 USD） | Sonnet（×0.5） | Fable（×2） | Haiku（×0.025 → 下限） |
+|---|---|---|---|---|
+| 合併工單 | 3.27 | 1.64 | 6.54 | 1（算出 0.08） |
+| docs | 3.92（樣本少，用中位數） | 1.96 | 7.84 | 1（算出 0.10） |
+| bugfix | 11.27 | 5.64 | 22.54 | 1（算出 0.28） |
+| implementation | 15.21（期末放寬的 `sizing: M` 用同一個值） | 7.61 | 30.42 | 1（算出 0.38） |
 
-- 這些數字是 BAT 使用資料（2026-11-23～2026-12-21，280 張工單）各類型的 P90，寫死在規則裡，每次發 MINOR 前用 `*insights sessions` 重算一次；不開設定鍵，因為數字跟著實測資料走，不是使用者偏好。
-- **模型係數**：Opus 1、Sonnet 0.5。模型一律跟 BAT 工作區的 claude 設定；CT 讀不到工作區設定，所以以 Opus 計。塔台個別指定模型（工單寫 `api_model`）時才帶 `--model`，不預設 Sonnet。
+- 這些數字是 BAT 使用資料（2026-11-24～2026-12-22，288 張工單）各類型的 P90（docs 用中位數），寫死在規則裡，每次發 MINOR 前用 `*insights sessions` 重算一次；不開設定鍵，因為數字跟著實測資料走，不是使用者偏好。6.13.0 照這條規定重算：合併工單、docs 不變，bugfix 11.39 → 11.27、implementation 14.97 → 15.21。Sonnet、Fable、Haiku 欄是「預算 × 係數」，方便查表，以算式為準。
+- **模型係數**（6.13.0 起分四級）：塔台個別指定模型時，依序看模型 id，第一個符合的就是係數：含 `fable` → 2、含 `haiku` → 0.025、含 `sonnet` → 0.5、其他（含 Opus、沒有指定）→ 1。依據是各模型對 Opus 的價格比（Fable 5.2 是 Opus 5.6 的 2 倍、Haiku 5.5 在 prompt ≤ 100,000 時是 0.025 倍、Sonnet 5.6 是 0.5 倍）；6.12.x 只分 Opus 1、Sonnet 0.5。模型一律跟 BAT 工作區的 claude 設定；CT 讀不到工作區設定，所以以 Opus 計。塔台個別指定模型（工單寫 `api_model`）時才帶 `--model`，不預設 Sonnet、Fable 或 Haiku。
+- **下限 USD 1 適用所有模型**：`預算 × 係數` 低於 1 時，本單預算就是 1（Haiku 的四個類型都是這樣）。低於 1 時一輪就可能超出數倍；Haiku 5.5 的長 prompt（超過 100,000 token）價是標準價的 5 倍，Worker 的 context 常超過這個長度，0.025 倍只是下界。
 - 塔台可以個別覆寫某張工單的 `api_max_budget_usd`，**覆寫值不低於 USD 1**：低於這個值，一輪就可能超出數倍。欄位值域仍是 0.01～100（BAT 接受的範圍）。
 - **`--max-budget-usd` 是軟上限**：claude 每一輪結束才檢查花費，實際花費可能比上限多一輪（實測：上限 USD 0.05 時一輪花了 0.28）。每期總額的最後防線是 BAT 設定的本期預算與 Anthropic Console 工作區的月上限，不是這個值。
 
@@ -149,9 +150,10 @@ BAT 寫在 stderr 的原因只用來挑提示、決定本 session 還派不派 A
 
 ## 需要的 BAT 與升級 {#versions}
 
-- 要用 API 額度 Worker，需要 BAT `0.8.4-pre.6` 以上（預覽版），並在 BAT 設定打開「自動判斷使用 API 額度」、存好 API key、設好本期預算。CT 只看 `apiCreditWorker` 鍵在不在、不比 BAT 版號，版號只是給人看的（見[相容版本對照](/versions/compatibility)）。
+- 要用 API 額度 Worker，需要 BAT `0.8.4-pre.6` 以上（含正式版 0.8.4），並在 BAT 設定打開「自動判斷使用 API 額度」、存好 API key、設好本期預算。CT 只看 `apiCreditWorker` 鍵在不在、不比 BAT 版號，版號只是給人看的（見[相容版本對照](/versions/compatibility)）。
 - 沒有這個鍵的 BAT，行為與 6.11.0 相同：所有 Worker 照舊是訂閱 Worker，舊 BAT 不會設 `CT_RUN_MODE`，Worker 也照舊執行。
 - 從 6.11.0 升級只換 skill 檔；`control-tower`、`ct-exec`、`ct-insights`、`ct-done` 要一起換，塔台與 Worker 才是同一版規則（見[安裝 › 從 6.11.0 升級到 6.12.0](/install#upgrade-6120)）。
+- 6.13.0 改的模型係數與預算表不需要新的 BAT：從 6.12.1 升級只換 skill 檔，BAT 不必升級（見[安裝 › 從 6.12.1 升級到 6.13.0](/install#upgrade-6130)）。
 
 ## 已經驗過的 {#verified}
 
@@ -180,6 +182,8 @@ BAT 寫在 stderr 的原因只用來挑提示、決定本 session 還派不派 A
 
 預覽版 6.12.0-pre.2 的四項：真 key 端對端與包裝程式代送的時間點已驗證（見[已經驗過的](#verified)）；額度用完是上方 2；收單與包裝程式結束的先後，收單時 `final` 已是 `true` 已驗證，延後路徑是上方 1。6.11.0 的已知未驗本版沒有改。
 
+6.13.0 的模型係數（與 CT `CHANGELOG.md` `[6.13.0]` 的 Known unverified 同義）：Fable、Haiku 的係數只依官方價格比與紙上核對，沒有實機派過 Fable 或 Haiku 的 API Worker；實際花費與預算的比例（尤其 Haiku 長 prompt 時）沒有量過。上方 1～5 在 6.13.0 照舊。
+
 ## 延伸閱讀 {#further-reading}
 
 - `control-tower/references/auto-session.md` § API 額度 Worker（`--credit api`，v6.12.0+）（能力偵測、判斷表、預算表、派工參數、exit `14` 與舊 helper、本 session 的記憶旗標的唯一權威）、§ BAT 派發成功判讀規則（唯一信號源）
@@ -190,6 +194,7 @@ BAT 寫在 stderr 的原因只用來挑提示、決定本 session 還派不派 A
 - `ct-exec/SKILL.md` § Mode And Environment › Run mode（`CT_RUN_MODE`，v6.12.0+）；`ct-done/SKILL.md`
 - `control-tower-guide/references/preview-api-credit-worker.md`、`control-tower-guide/references/bat-integration.md`（版本對照表 v6.12.0 列）
 - CT `CHANGELOG.md` `[6.12.0]`；CT 安裝與使用指南 § 2.85
+- CT `CHANGELOG.md` `[6.13.0]`（模型係數、預算表重算）；CT 安裝與使用指南 § 2.87
 - 本站：[派工：auto-session 與 BAT](./dispatch#api-credit)、[Worker 向塔台提問](./worker-questions#api-credit)、[yolo 與斷點](./yolo#b)、[工單系統 › API 額度欄位](./work-orders#api-credit-fields)
 
 ::: warning 摘要不具權威

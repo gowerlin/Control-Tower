@@ -409,7 +409,7 @@ const towerRows = [
 #### `*insights sessions [T#### …]` {#insights-sessions}
 
 - **語法**：`*insights sessions`、`*insights sessions T0123 T0124`、`*insights sessions --since 2026-11-01`
-- **做什麼**：讀 Claude Code 留在本機的 session 紀錄，依工單彙總 token 用量與估算成本；工單的 `session_ids`（Worker 收尾時寫、塔台收單時補記）讓原始紀錄清掉之後仍對得上工單。**只讀**，不改工單。產生的候選事實可以用 [`/ct-evolve --facts-from`](#ct-evolve) 接進學習流程。只支援 Claude Code。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（見 [`*insights`](#insights)）。v6.5.0+：不統計 Antigravity CLI 的 session（工單 `session_ids` 照寫、統計時略過；不讀 agy 的 `log/`、`brain/`）。v6.12.0+：沒給 `--project` 時自動納入隔離派工的 worktree 專案目錄（BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`；只用整串比對，名稱開頭相同的別的 repo 不會被收進來），以前會漏算這些 session；給了 `--project` 時不變，同一個 session id 只算一次。
+- **做什麼**：讀 Claude Code 留在本機的 session 紀錄，依工單彙總 token 用量與估算成本；工單的 `session_ids`（Worker 收尾時寫、塔台收單時補記）讓原始紀錄清掉之後仍對得上工單。**只讀**，不改工單。產生的候選事實可以用 [`/ct-evolve --facts-from`](#ct-evolve) 接進學習流程。只支援 Claude Code。v6.1.1+：讀的 session 紀錄目錄預設跟隨 `CLAUDE_CONFIG_DIR`（見 [`*insights`](#insights)）。v6.5.0+：不統計 Antigravity CLI 的 session（工單 `session_ids` 照寫、統計時略過；不讀 agy 的 `log/`、`brain/`）。v6.12.0+：沒給 `--project` 時自動納入隔離派工的 worktree 專案目錄（BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`；只用整串比對，名稱開頭相同的別的 repo 不會被收進來），以前會漏算這些 session；給了 `--project` 時不變，同一個 session id 只算一次。v6.13.0+：報告列出未計價的模型與各自的 token 數（`source.unpriced_models`），塔台與其他 session 的合計也帶 `unpriced_tokens`；Claude Haiku 5.5 的長 prompt request（prompt 超過 100,000 token）逐 request 用長 prompt 價計算。
 - **起始版本**：6.0.0
 - **權威出處**：`ct-insights/references/analysis-rules.md` § Session 用量統計；`ct-exec/SKILL.md` § Phase 4 › Session id
 
@@ -530,7 +530,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.12.1）、§ 14. 命令速查表（v6.12.1）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.13.0）、§ 14. 命令速查表（v6.13.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

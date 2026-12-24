@@ -1,20 +1,30 @@
 ---
 name: control-tower-guide
-description: "Learning guide for BMad Control Tower v6.12.1 stable (replaces 6.12.0), the file-driven work order orchestrator. For concepts and rationale: Orchestrator/Worker, work order lifecycle, three-layer architecture, cross-project coordination, runtime dispatch, governance guardrails, or methodology adapters. Triggers: 塔台學習, CT 入門, ct-guide, 工單流程, 蜂王模式, context 衛生, 三層架構, Layer 1 寫入規則, frontmatter, 寫入後自檢, heredoc, 證據分道, affects_files, intervention_type, BAT, YOLO, 工單前綴, 完整工單 ID, 斷點 D, auto-session, worker_auto_close, --set-role, 分頁標題, 範圍權杖, worktree, 合併工單, Codex, $ct-exec, plugin, marketplace, ct@control-tower, 落點檢查, Landing Zone, 跨專案協調, HANDOVER, ADVISORY, 除錯防線, 品質閘門, 範圍守護, BUG, PLAN, EXP, 研究型工單, Renew, 反序寫入, 歸檔, 遷移引擎, 知識管線, Playbook, 三區學習, FIELDGUIDE, *import, *onboard, 決策日誌, 機器可讀摘要, 塔台面板, 契約 v2, 待你決定, 待辦分頁, bat_contract, 結案判準, 不回歸閘, 方法論轉接, pstack, 推薦項, 放棄, inbox_features, 多選, menu_open, 選單交接, Antigravity, agy, *clear, 收工, 塔台檔, 產出文件, deliverables, 大小預算, 讀檔上限, API 額度, CT_RUN_MODE. Not ct-help or beginner mode."
+description: "Learning guide for BMad Control Tower v6.13.0 stable (replaces 6.12.1), the file-driven work order orchestrator. For concepts and rationale: Orchestrator/Worker, work order lifecycle, three-layer architecture, cross-project coordination, runtime dispatch, governance guardrails, or methodology adapters. Triggers: 塔台學習, CT 入門, ct-guide, 工單流程, 蜂王模式, context 衛生, 三層架構, Layer 1 寫入規則, frontmatter, 寫入後自檢, heredoc, 證據分道, affects_files, intervention_type, BAT, YOLO, 工單前綴, 完整工單 ID, 斷點 D, auto-session, worker_auto_close, --set-role, 分頁標題, 範圍權杖, worktree, 合併工單, Codex, $ct-exec, plugin, marketplace, ct@control-tower, 落點檢查, Landing Zone, 跨專案協調, HANDOVER, ADVISORY, 除錯防線, 品質閘門, 範圍守護, BUG, PLAN, EXP, 研究型工單, Renew, 反序寫入, 歸檔, 遷移引擎, 知識管線, Playbook, 三區學習, FIELDGUIDE, *import, *onboard, 決策日誌, 機器可讀摘要, 塔台面板, 契約 v2, 待你決定, 待辦分頁, bat_contract, 結案判準, 不回歸閘, 方法論轉接, pstack, 推薦項, 放棄, inbox_features, 多選, menu_open, 選單交接, Antigravity, agy, *clear, 收工, 塔台檔, 產出文件, deliverables, 大小預算, 讀檔上限, API 額度, CT_RUN_MODE. Not ct-help or beginner mode."
 ---
-<!-- control-tower-guide-version: 6.12.1 -->
+<!-- control-tower-guide-version: 6.13.0 -->
 
 # BMad Control Tower Interactive Learning Guide
 
-An interactive visual guide to the Control Tower ecosystem, written against **BMad Control Tower v6.12.1（正式版 PATCH，取代 6.12.0 成為穩定版）**.
-6.12.1 (the current stable release) is a stable PATCH that replaces 6.12.0 and only updates the price data of `*insights sessions`: Claude Opus 5.6 and Sonnet 5.6
+An interactive visual guide to the Control Tower ecosystem, written against **BMad Control Tower v6.13.0（正式版 MINOR，取代 6.12.1 成為穩定版）**.
+6.13.0 (the current stable release) is a stable MINOR that replaces 6.12.1. `*insights sessions` now lists the unpriced models and their tokens
+(`source.unpriced_models`; `[]` when none, `null` when the price table cannot be read) and `tower_usage`/`other_usage` carry `unpriced_tokens`, so a period priced at
+`0.0` because its models are missing from the price table no longer looks free; the text output adds one line when tokens are unpriced. Haiku 5.5 is priced per request
+by prompt length: a request whose prompt (input + cache read + cache writes, not output) is over 100,000 tokens pays the long-prompt prices for all its tokens
+(0.50/2.50 instead of 0.10/0.50 USD per million input/output tokens); the price table schema is `ct-session-stats-pricing/0.2` with an optional `long_context`,
+and a `0.1` file is still read, without the split. The one rule change: the API-credit Worker model factor, applied only when the Tower names `api_model`, is
+`fable` 2, `haiku` 0.025, `sonnet` 0.5, otherwise 1, with the USD 1 floor for every model (every Haiku budget lands on the floor); the budget table was recalculated
+as the rule requires before a MINOR (merge 3.27, docs 3.92, bugfix 11.27, implementation 15.21). Only fields were added; contract, settings and commands are unchanged
+and BAT need not be upgraded. Not verified yet: no Fable or Haiku API Worker has been dispatched for real. No new chapter: answer from CT `CHANGELOG.md` [6.13.0],
+install guide § 2.87, and for the API-credit Worker `references/preview-api-credit-worker.md`.
+6.12.1 (the previous stable release) is a stable PATCH that replaces 6.12.0 and only updates the price data of `*insights sessions`: Claude Opus 5.6 and Sonnet 5.6
 are out and Claude Code's `opus`/`sonnet` aliases point to them, but the 6.12.0 price table (`ct-insights/scripts/pricing.json`) only had Opus 5.5, Fable 5.1 and Haiku 5.5,
 so their sessions were counted as unpriced (`unpriced_tokens`) and a fully unpriced period showed an estimated cost of `0.0`. 6.12.1 adds Claude Opus 5.6 (4/20 USD per
 million input/output tokens), Sonnet 5.6 (2/10), Fable 5.2 (8/40) and Sonnet 5.5 (2/10) from the official pricing page, with cache reads at 0.05× input for Opus/Sonnet
 5.5–5.6 and 0.025× for Fable. Matching is still by exact model id; rules, contract, settings, commands, and the API-credit Worker budgets and model factors are unchanged
 (Sonnet 5.6 costs exactly half of Opus 5.6, and Opus 5.6 costs the same as 5.5); BAT need not be upgraded. Not verified yet: the model string a 5.6 session actually
 writes (inferred as the bare id). No new chapter: answer from CT `CHANGELOG.md` [6.12.1] and install guide § 2.86.
-6.12.0 (the previous stable release) is a stable MINOR that replaces 6.11.0, finalized from the 6.12.0-pre.2 preview (Worker side first previewed in 6.12.0-pre.1,
+6.12.0 is a stable MINOR that replaces 6.11.0, finalized from the 6.12.0-pre.2 preview (Worker side first previewed in 6.12.0-pre.1,
 Tower side in 6.12.0-pre.2): the API-credit Worker. Some plans include monthly API credit that covers non-interactive `claude -p` runs only; with BAT 0.8.4-pre.6 or later
 (a pre-release; CT checks only the `apiCreditWorker` key, never the version) the Tower can hand a small work order to BAT's "API credit" tab, where BAT runs
 `claude -p "/ct-exec <id>"` on the API key it stores (CT never stores or reads a key). Two switches: BAT's "auto API credit" setting (off by default) and CT's key
@@ -464,6 +474,9 @@ Worker side `CT_RUN_MODE=print`) from `references/preview-api-credit-worker.md` 
 6.12.0-pre.1 or 6.12.0-pre.2: CT `CHANGELOG.md` [6.12.0] and install guide § 2.85).
 6.12.1 is a stable PATCH with no new chapter: the `*insights sessions` price table gains Claude Opus 5.6, Sonnet 5.6, Fable 5.2 and Sonnet 5.5; answer from CT
 `CHANGELOG.md` [6.12.1] and install guide § 2.86 (see the API-credit Worker indicators below; upgrading from 6.12.0: only `ct-insights` content changes).
+6.13.0 is a stable MINOR with no new chapter: unpriced-model list and `unpriced_tokens` in `tower_usage`/`other_usage`, the Haiku 5.5 long-prompt split, and the
+API-credit Worker model factors (Fable 2, Haiku 0.025, Sonnet 0.5, otherwise 1; floor USD 1) with the recalculated budgets; answer from CT `CHANGELOG.md` [6.13.0],
+install guide § 2.87 and `references/preview-api-credit-worker.md` (upgrading from 6.12.1: `ct-insights` and `auto-session.md` § API 額度 Worker change).
 Which methodologies to adopt (and why Superpowers is not recommended) → § 方法論不是一定要引入：各家定位; mattpocock/skills → § 在 CT 專案使用 mattpocock/skills; P3 findings → § 實測 P3. Never present a methodology as recommended beyond its positioning there.
 For the old Level 2 (external bmad-guide) still read `integration.md` § Level 2, then the Beta chapter's § 從 Level 2 到方法論轉接.
 For env detection also read `bat-integration.md` § 兩組環境變數，兩個角色 (listing names only is the same as in 5.12.7+; the bash `compgen -e` form and one-variable-per-command are v6-only, not in 5.x).
@@ -472,7 +485,8 @@ For env detection also read `bat-integration.md` § 兩組環境變數，兩個�
 Keywords: 6.12.0, 6.12.0-pre.2, 6.12.0-pre.1, 正式版, 預覽, 0.8.4-pre.6, 軟上限, 覆寫下限, 不檢查剩餘, `ahead 0`, 兩層開關, BAT 開關, 判斷表, `--credit api`, `--max-budget-usd`, exit 14, `CREDIT_UNAVAILABLE`, 改派訂閱一次, 包裝程式代送,
 `apiCreditWorker`, `apiCost`, `credit: api`, `api_max_budget_usd`, `api_model`, `api_cost_usd`, `api-credit`, 為什麼沒用 API 額度, 花費從哪裡看, 專案不用 API 額度, API 額度, API key, 附送額度, `CT_RUN_MODE`, `print`, `claude -p`, print 模式, 不等待, 不問人, 沒有人在看, `需要協助`, `BLOCKED`,
 `worker_question_timeout` 0, `CT_INTERACTIVE` 0, AskUserQuestion, 背景子代理, Workflow 不啟動, 終態工單, ct-done 不執行, `api_credit_worker`, 改派訂閱,
-`*insights sessions` worktree, `.bat-worktrees`, 漏算, 6.12.1, 價目表, `pricing.json`, Opus 5.6, Sonnet 5.6, Fable 5.2, 未計價, `unpriced_tokens`
+`*insights sessions` worktree, `.bat-worktrees`, 漏算, 6.12.1, 價目表, `pricing.json`, Opus 5.6, Sonnet 5.6, Fable 5.2, 未計價, `unpriced_tokens`,
+6.13.0, `unpriced_models`, 未計價模型, Haiku 5.5, 長 prompt, 分段計價, `long_context`, 模型係數, Fable 係數, Haiku 係數, 預算重算
 → Teach from `references/preview-api-credit-worker.md` (why BAT uses `claude -p`, the two switches, the decision table and budgets, dispatch, what happens on failure,
 where the cost shows, the Worker side `CT_RUN_MODE=print`, FAQ, misreadings, what was verified, known unverified); the rules themselves are CT `control-tower/references/auto-session.md`
 § API 額度 Worker, `work-order-system.md` § 回報處理流程 › API Worker 未收尾, `tower-config.md` § `api_credit_worker` and `ct-exec/SKILL.md` § Mode And Environment › Run mode.

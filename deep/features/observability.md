@@ -132,7 +132,7 @@ BAT 視窗裡的指揮塔面板（總覽、決策、臭蟲、待辦池、工單�
 
 6.0.0 起另有兩個只讀的子命令，都讀 Claude Code 留在本機的 session 紀錄：
 
-- **`*insights sessions`**：依工單彙總 token 用量與估算成本，回答「這張工單、這次塔台對話用了多少」。Worker 收尾時把自己的 session id 寫進工單的 `session_ids`，塔台收單時補記，所以原始紀錄清掉之後仍對得上工單。統計出的候選事實可以用 `/ct-evolve --facts-from` 接進學習流程。只支援 Claude Code。6.12.0 起，沒給 `--project` 時自動加上 BAT 隔離派工的 worktree 專案目錄：BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`，它的 Claude Code 紀錄在另一個專案目錄，以前只讀目前目錄那一個，所以漏算隔離工單的 session；現在只用整串比對收進這些目錄（名稱開頭相同的別的 repo 不會被收進來），stderr 印納入的目錄數。給了 `--project` 時行為不變，同一個 session id 只算一次。[API 額度 Worker](./api-credit-worker) 的花費另由塔台收單時寫進工單的 `api_cost_usd`。估算用的價目表在 `ct-insights/scripts/pricing.json`：6.12.1 起含 Claude Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5。session 紀錄裡的模型要與價目表的 id 完全相同才計價，不在表上的（例如剛上市、價目表還沒更新的模型）計入 `unpriced_tokens`、不計價，整段都未計價時估算花費是 0；新模型要等價目表更新才計價。
+- **`*insights sessions`**：依工單彙總 token 用量與估算成本，回答「這張工單、這次塔台對話用了多少」。Worker 收尾時把自己的 session id 寫進工單的 `session_ids`，塔台收單時補記，所以原始紀錄清掉之後仍對得上工單。統計出的候選事實可以用 `/ct-evolve --facts-from` 接進學習流程。只支援 Claude Code。6.12.0 起，沒給 `--project` 時自動加上 BAT 隔離派工的 worktree 專案目錄：BAT 把隔離工單的 worktree 放在 `<上層>/.bat-worktrees/<目錄名>/<T####>`，它的 Claude Code 紀錄在另一個專案目錄，以前只讀目前目錄那一個，所以漏算隔離工單的 session；現在只用整串比對收進這些目錄（名稱開頭相同的別的 repo 不會被收進來），stderr 印納入的目錄數。給了 `--project` 時行為不變，同一個 session id 只算一次。[API 額度 Worker](./api-credit-worker) 的花費另由塔台收單時寫進工單的 `api_cost_usd`。估算用的價目表在 `ct-insights/scripts/pricing.json`：6.12.1 起含 Claude Opus 5.6、Sonnet 5.6、Fable 5.2、Sonnet 5.5。session 紀錄裡的模型要與價目表的 id 完全相同才計價，不在表上的（例如剛上市、價目表還沒更新的模型）計入 `unpriced_tokens`、不計價，整段都未計價時估算花費是 0；新模型要等價目表更新才計價。6.13.0 起，報告另外列出未計價的模型（`source.unpriced_models`：模型 id 與各自的 token 數，多的在前），塔台與其他 session 的合計（`tower_usage`、`other_usage`）也帶 `unpriced_tokens`，文字輸出有未計價時多一行提示，不會只看到估算花費 0；Claude Haiku 5.5 依 prompt 長度分段計價：prompt（input＋快取讀取＋快取寫入）超過 100,000 token 的 request 全部用較高的長 prompt 價，逐 request 判定。
 - **`*insights tools`**：找出每一輪 context 都載入、卻很少或從來沒用到的 skill、plugin、MCP server、agent 類型與內建工具，依工單類型分組，寫明在哪一層（專案、使用者、claude.ai 帳號）用哪個設定關掉。**只建議、不改設定**，要不要套用由你決定，改完開新 session 才生效。
 
 **讀哪個目錄（v6.1.1 起）。** 這兩個子命令與塔台收單時寫的用量快照，都由 `ct-insights` 附帶的 `ct-session-stats.py` 讀 Claude Code 的紀錄。預設位置跟著 `CLAUDE_CONFIG_DIR` 走：設了（去掉前後空白後不是空的）就讀 `$CLAUDE_CONFIG_DIR/projects`（session 紀錄）、`$CLAUDE_CONFIG_DIR`（使用者設定）與 `$CLAUDE_CONFIG_DIR/.claude.json`；沒設時讀 `~/.claude/projects`、`~/.claude`、`~/.claude.json`；命令列明確給的 `--projects-dir`、`--claude-home`、`--claude-json` 一律優先。6.1.0 以前三個位置寫死在家目錄，在隔離設定目錄裡跑的塔台收單時讀不到紀錄，快照只能跳過；沒設 `CLAUDE_CONFIG_DIR` 的人行為不變。
@@ -186,6 +186,7 @@ Worker 遇到問題時，塔台依序建議三層：
 - CT `CHANGELOG.md` `[6.11.0]`；CT 安裝與使用指南 § 2.84
 - CT `CHANGELOG.md` `[6.12.0]`（Fixed：`*insights sessions` 納入 worktree）；CT 安裝與使用指南 § 2.85
 - CT `CHANGELOG.md` `[6.12.1]`（價目表補 4 個模型）；CT 安裝與使用指南 § 2.86
+- CT `CHANGELOG.md` `[6.13.0]`（未計價模型清單、Haiku 5.5 長 prompt 分段計價）；CT 安裝與使用指南 § 2.87
 
 ::: warning 摘要不具權威
 Portal 是摘要，不具權威，與 reference 有出入時以 reference 為準。

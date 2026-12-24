@@ -47,7 +47,11 @@ REPORT_SCHEMA = "ct-session-stats-report/0.1"
 SNAPSHOT_SCHEMA = "ct-session-stats-snapshot/0.2"
 SNAPSHOT_SCHEMAS_READ = ("ct-session-stats-snapshot/0.1", SNAPSHOT_SCHEMA)
 FACT_SCHEMA = "ct-session-fact/0.1"
-PRICING_SCHEMA = "ct-session-stats-pricing/0.1"
+PRICING_SCHEMA = "ct-session-stats-pricing/0.2"
+# v6.13.0：0.2 加選用的 models.<模型>.long_context（長 prompt 分段價）；0.1 仍可讀，0.1 一律不分段
+PRICING_SCHEMAS_READ = ("ct-session-stats-pricing/0.1", PRICING_SCHEMA)
+PRICE_KEYS = ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h")
+LONG_TIER = "long"
 TOOLS_SCHEMA = "ct-tool-usage/0.1"
 
 EXIT_OK, EXIT_USAGE, EXIT_PRIVACY, EXIT_UNAVAILABLE = 0, 2, 3, 4
@@ -547,6 +551,15 @@ class Acc:
             out[q["model"] or "<unknown>"].update(q["usage"])
         return {m: {k: int(c.get(k, 0)) for k in TOKEN_FIELDS} for m, c in out.items()}
 
+    def tokens_by_tier(self, pricing) -> dict:
+        """v6.13.0：同 tokens_by_model，但逐 request（去重後）判定長 prompt 分段。
+        標準價的 key 是模型 id（與 tokens_by_model 相同），長 prompt 價的 key 是 (模型 id, "long")。"""
+        out = collections.defaultdict(collections.Counter)
+        for q in self.req.values():
+            m = q["model"] or "<unknown>"
+            out[(m, LONG_TIER) if _tier(m, q["usage"], pricing) == LONG_TIER else m].update(q["usage"])
+        return {m: {k: int(c.get(k, 0)) for k in TOKEN_FIELDS} for m, c in out.items()}
+
     def tool_metrics(self) -> dict:
         by_tool, by_mcp, skills, fail_by_tool, agents = (collections.Counter() for _ in range(5))
         read_hits, norm_fail = collections.Counter(), collections.Counter()
@@ -749,7 +762,8 @@ def load_pricing(path: str):
             p = json.load(f)
     except (OSError, ValueError):
         return None
-    return p if isinstance(p, dict) and p.get("schema") == PRICING_SCHEMA and isinstance(p.get("models"), dict) else None
+    return p if isinstance(p, dict) and p.get("schema") in PRICING_SCHEMAS_READ and isinstance(p.get("models"), dict) \
+        else None
 
 
 # ---------------------------------------------------------------------------
@@ -788,22 +802,80 @@ def resolve(s: dict, wo_info: dict, tower_sids: set, bat) -> dict:
 # ---------------------------------------------------------------------------
 # 成本（估算，等價 API 成本；E9）
 # ---------------------------------------------------------------------------
-def est_cost(by_model: dict, pricing):
+def _num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _long_rates(p, pricing):
+    """v6.13.0：模型的長 prompt 價（`long_context`）。只有 0.2 價目檔才看；欄位不齊或門檻不是正整數就當沒有（不分段）。"""
+    if not isinstance(pricing, dict) or pricing.get("schema") != PRICING_SCHEMA or not isinstance(p, dict):
+        return None
+    lc = p.get("long_context")
+    if not isinstance(lc, dict):
+        return None
+    th = lc.get("threshold_prompt_tokens")
+    if not (isinstance(th, int) and not isinstance(th, bool) and th > 0) or not all(_num(lc.get(k)) for k in PRICE_KEYS):
+        return None
+    return lc
+
+
+def prompt_tokens(u: dict) -> int:
+    """一個 request 的 prompt 長度 = input＋cache_read＋cache write。cache write 取 5m＋1h 與總數
+    （`cache_creation_input_tokens`）較大者，和 est_cost 計價用的 cache write 量相同。"""
+    w = max(u.get("cache_write", 0), u.get("cache_write_5m", 0) + u.get("cache_write_1h", 0))
+    return int(u.get("input", 0) + u.get("cache_read", 0) + w)
+
+
+def _tier(model, usage, pricing) -> str:
+    """prompt 長度 > 門檻（嚴格大於）→ "long"：該 request 的全部 token（含 output）用長 prompt 價；否則 ""。"""
     if not pricing:
-        return None, None
-    usd, unpriced = 0.0, 0
-    for m in sorted(by_model):
-        t = by_model[m]
+        return ""
+    lc = _long_rates(pricing["models"].get(model), pricing)
+    return LONG_TIER if lc and prompt_tokens(usage) > lc["threshold_prompt_tokens"] else ""
+
+
+def _bucket(k):
+    return (k, "") if isinstance(k, str) else (k[0], k[1])
+
+
+def est_cost_detail(by_model: dict, pricing):
+    """by_model 的 key 是模型 id（標準價）或 (模型 id, "long")（長 prompt 價，見 Acc.tokens_by_tier）。
+    回傳 (est_usd, unpriced_tokens, {未計價模型: token 數})；沒有價目表時三者都是 None。"""
+    if not pricing:
+        return None, None, None
+    usd, unpriced, per = 0.0, 0, collections.Counter()
+    for k in sorted(by_model, key=_bucket):
+        m, tier = _bucket(k)
+        t = by_model[k]
         p = pricing["models"].get(m)
         if not isinstance(p, dict):
-            unpriced += sum(t.values()) - t.get("cache_write_5m", 0) - t.get("cache_write_1h", 0)
+            n = sum(t.values()) - t.get("cache_write_5m", 0) - t.get("cache_write_1h", 0)
+            unpriced += n
+            per[m] += n
             continue
+        if tier == LONG_TIER:
+            p = _long_rates(p, pricing) or p
         w5, w1 = t.get("cache_write_5m", 0), t.get("cache_write_1h", 0)
         rest = max(0, t.get("cache_write", 0) - w5 - w1)
         usd += (t.get("input", 0) * p["input"] + t.get("output", 0) * p["output"]
                 + t.get("cache_read", 0) * p["cache_read"]
                 + (w5 + rest) * p["cache_write_5m"] + w1 * p["cache_write_1h"]) / 1e6
-    return round(usd, 4), int(unpriced)
+    return round(usd, 4), int(unpriced), {m: int(n) for m, n in per.items() if n > 0}
+
+
+def est_cost(by_model: dict, pricing):
+    usd, unpriced, _ = est_cost_detail(by_model, pricing)
+    return usd, unpriced
+
+
+def unpriced_models(rows, pricing):
+    """v6.13.0：報告層的未計價模型清單 [{model, tokens}]，token 多的在前（同數依名稱）；沒有未計價時 []；沒有價目表時 None。"""
+    if not pricing:
+        return None
+    per = collections.Counter()
+    for r in rows:
+        per.update(r.get("_unpriced_models") or {})
+    return [{"model": m, "tokens": int(n)} for m, n in sorted(per.items(), key=lambda x: (-x[1], x[0])) if n > 0]
 
 
 def _merge_models(dicts):
@@ -827,8 +899,8 @@ def session_row(s: dict, att: dict, pricing, with_sid: bool) -> dict:
     for a in s["subs"]:
         sub_tok.update(a.tokens())
         sub_tools += len(a.tool_seq)
-    by_model = _merge_models([m.tokens_by_model()] + [a.tokens_by_model() for a in s["subs"]])
-    usd, unpriced = est_cost(by_model, pricing)
+    by_model = _merge_models([m.tokens_by_tier(pricing)] + [a.tokens_by_tier(pricing) for a in s["subs"]])
+    usd, unpriced, per_unpriced = est_cost_detail(by_model, pricing)
     row = {"workorder": att["workorder"], "role": att["role"], "attribution": {"source": att["source"],
                                                                                 "conflict": att["conflict"]},
            "versions": sorted(m.versions), "start": iso(m.ts_min), "end": iso(m.ts_max),
@@ -838,7 +910,7 @@ def session_row(s: dict, att: dict, pricing, with_sid: bool) -> dict:
            "_sid": s["sid"], "_reqs": sorted(((q["ts"], q["usage"]) for q in
                                               list(m.req.values()) + [q for a in s["subs"] for q in a.req.values()]
                                               if q["ts"] is not None), key=lambda x: x[0]),
-           "_ts": (m.ts_min, m.ts_max)}
+           "_ts": (m.ts_min, m.ts_max), "_unpriced_models": per_unpriced}
     if with_sid:
         row["session_id"] = s["sid"]
     return row
@@ -941,7 +1013,7 @@ def tower_by_decision(rows, decisions) -> dict | None:
 
 def _usage_block(rows, role, pricing) -> dict:
     tok, sub, n = collections.Counter(), collections.Counter(), 0
-    usd, priced = 0.0, True
+    usd, unpriced, priced = 0.0, 0, True
     for r in rows:
         if r["role"] != role:
             continue
@@ -952,8 +1024,11 @@ def _usage_block(rows, role, pricing) -> dict:
             priced = False
         else:
             usd += r["est_usd"]
+            unpriced += r["unpriced_tokens"]
+    ok = priced and bool(pricing)
     return {"sessions": n, "tokens": _tok(tok), "subagent_tokens": _tok(sub),
-            "est_usd": round(usd, 4) if priced and pricing else None}
+            "est_usd": round(usd, 4) if ok else None,
+            "unpriced_tokens": int(unpriced) if ok else None}  # v6.13.0
 
 
 def tower_daily(rows) -> dict:
@@ -1055,7 +1130,8 @@ def build_report(args, mutate=None) -> dict:
                    "workorders_dir": bool(args.workorders_dir), "tower_state_ids": len(tower_sids),
                    "frontmatter_session_ids": len(wo_info["sid_map"]), "bat_log": bat is not None,
                    "decision_log": decisions is not None, "subagents": not args.no_subagents,
-                   "pricing_as_of": pricing.get("as_of") if pricing else None},
+                   "pricing_as_of": pricing.get("as_of") if pricing else None,
+                   "unpriced_models": unpriced_models(rows, pricing)},
         "filter": {"workorders": sorted(wanted) if wanted else None,
                    "since": iso(since), "until": iso(until)},
         "totals": {"sessions": n_all, "worker_sessions": n_worker,
@@ -1301,6 +1377,10 @@ def render_text(rep: dict) -> str:
                 f"{'-' if tu['est_usd'] is None else format(tu['est_usd'], '.2f')}",
             f"other_usage: sessions={rep['other_usage']['sessions']} output={_n(rep['other_usage']['tokens']['output'])}",
             f"stuck_signals (🔵 max_failures_in_10_calls>={STUCK_THRESHOLD}): {', '.join(rep['stuck_signals']) or '-'}"]
+    um = rep["source"].get("unpriced_models") or []
+    if um:  # v6.13.0：有未計價 token 時明說，避免只看 est_usd 以為花費是 0
+        out.append(f"{sum(x['tokens'] for x in um):,} tokens 未計價（模型："
+                   + "、".join(f"{x['model']} {x['tokens']:,}" for x in um) + "），est_usd 不含這部分")
     tbd = rep.get("tower_by_decision")
     if tbd:
         top = sorted(tbd["related"].items(), key=lambda x: (-x[1]["output"], x[0]))[:10]

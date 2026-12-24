@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.1），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.13.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.12.1**（2026-12-22）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 82 版（v2.1.1 ～ v6.5.2）請看[演進史](./evolution)。
+目前版本 **v6.13.0**（2026-12-24）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 83 版（v2.1.1 ～ v6.6.0）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0。
 
@@ -16,6 +16,76 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.1），
 :::
 
 ::: v-pre
+
+## 6.13.0 <small>2026-12-24</small> {#v6-13-0}
+
+
+> **MINOR：`*insights sessions` 的計價報告更清楚、Haiku 5.5 依 prompt 長度分段計價，API 額度 Worker 的模型係數補上 Fable 與 Haiku。**
+> 之前價目表沒有的模型只會算進 `unpriced_tokens`，整段都是這種模型時估算花費顯示 `0.0`，看起來像沒有花費；本版在報告裡列出是哪些模型、各多少 token，塔台與其他 session 的合計也帶 `unpriced_tokens`。
+> Haiku 5.5 的官方價格依 prompt 長度分兩段（超過 100,000 token 的 request 全部用較高的價），之前一律用低價估算；本版逐 request 判定。
+> API 額度 Worker 的模型係數之前只分 Sonnet 0.5、其他 1，塔台指定 Fable 時預算會少一半、指定 Haiku 時多約 40 倍；本版改成 Fable 2、Haiku 0.025、Sonnet 0.5、其他 1，下限 USD 1 照舊適用所有模型。
+> **規則變更只有 API 額度 Worker 的模型係數**（以及依規則重算的預算表）；預設模型仍跟工作區設定，沒有指定模型時一律以 Opus 計，所以沒有個別指定模型的塔台行為不變。
+> **從 6.12.1 只換 skill 檔**：不需要遷移、不需要改設定。
+> **需要的 BAT**：與 6.12.1 相同，不必升級。契約版本不變：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.12.1 相同。
+> **plugin**：6.13.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.13.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.13.0`（Latest）；6.12.1 成為上一個穩定版，Release `ct-v6.12.1` 仍可下載。
+> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
+
+### 升級說明
+
+**從 `6.12.1` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.13.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。內容有改的是 `ct-insights`（`scripts/ct-session-stats.py`、`scripts/pricing.json`、`references/analysis-rules.md`）
+  與 `control-tower`（`references/auto-session.md` § API 額度 Worker；另有版號：`SKILL.md`、`references/version-governance.md`、`references/memory-protocol.md` 的範例值、`adapters/bmad.yaml` 的註解），其餘 6 個只改版號註解。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.13.0。
+- BAT 不必升級。
+- 換版後，`*insights sessions` 對已經存在的 session 也照新規則計價：有 Haiku 5.5 長 prompt request 的 session 估算花費會變高；其他 session 的數字不變。
+- 自己用 `--pricing` 指定的舊價目檔（`ct-session-stats-pricing/0.1`）照樣可以讀，只是不分段。
+
+### Added
+
+- **未計價模型清單**（`*insights sessions`）：報告加 `source.unpriced_models`，列出價目表沒有的模型 id 與各自的 token 數（多的在前；沒有未計價時是空清單，價目表讀不到時是 `null`）。
+  `tower_usage`、`other_usage` 也加 `unpriced_tokens`（每張工單與每個 session 本來就有）。文字輸出在有未計價時多一行「N tokens 未計價（模型：…），est_usd 不含這部分」。
+  只新增欄位，既有欄位的名稱與意思都不變；報告與快照的格式版本不變。
+- **Haiku 5.5 長 prompt 分段計價**：價目表的模型可以帶選用的長 prompt 價（`long_context`），目前只有 Claude Haiku 5.5：prompt 超過 100,000 token 的 request 用 0.50、2.50、0.05、0.625、1
+  （USD／百萬 token，依序 input、output、快取讀取、快取寫入 5 分鐘、快取寫入 1 小時），否則照舊 0.10、0.50、0.01、0.125、0.20。
+  prompt 長度 = input＋快取讀取＋快取寫入（不含 output），逐 request 判定，剛好 100,000 不算超過；超過時那個 request 的全部 token 都用長 prompt 價。價格取自官方 pricing 頁。
+
+### Changed
+
+- **API 額度 Worker 的模型係數**（`auto-session.md` § API 額度 Worker）：塔台個別指定模型時，依序看模型 id：含 `fable` → 2、含 `haiku` → 0.025、含 `sonnet` → 0.5、其他（含 Opus、沒有指定）→ 1。
+  依據是各模型對 Opus 的價格比。本單預算低於 USD 1 時一律用 USD 1（所有模型同一個下限；Haiku 的四個類型都會落在下限）。沒有指定模型時照舊以 Opus 計。
+- **預算表依規則重算**：照「每次發 MINOR 前重算」的規定，用 BAT 使用資料 2026-11-24～2026-12-22（288 張工單）重算 Opus 等價 USD：合併工單 3.27、docs 3.92 不變，
+  bugfix 11.39 → 11.27、implementation 14.97 → 15.21。表格補 Sonnet、Fable、Haiku 欄（Fable：6.54、7.84、22.54、30.42；Haiku 都是 USD 1），並寫明重算方法。
+- **價目表格式**：`ct-insights/scripts/pricing.json` 的 `schema` 改成 `ct-session-stats-pricing/0.2`（多了選用的 `long_context`），`as_of` 改成 2026-12-24；
+  Haiku 5.5 那行說明改成「已分段（逐 request 判定）」。其他模型的價格不變。舊的 `0.1` 價目檔仍可讀。
+- `ct-insights/references/analysis-rules.md`：補新欄位的讀法（〈未計價 token〉）與分段規則（〈長 prompt 分段〉）。
+- 測試：新增未計價清單（含整段都未計價）、`tower_usage`／`other_usage` 的 `unpriced_tokens`、Haiku 剛好 100,000 與 100,001、以快取撐過門檻、舊價目檔仍可讀且不分段的測試；`as_of` 斷言跟著改（測試不在 zip 裡）。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.13.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.13.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
+- 安裝指南：新增 § 2.87 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Unchanged
+
+- API 額度 Worker 的其他規則：判斷表、能力偵測、派工參數、BAT 拒絕的處理、預設模型（跟工作區設定，CT 讀不到時以 Opus 計）、覆寫下限 USD 1 都不變
+- 模型比對仍是完全比對；不在價目表的模型照舊計入 `unpriced_tokens`（現在另外列出是哪些模型）
+- `*insights sessions` 的命令、參數、exit code、隱私自檢、歸屬規則不變；報告 `ct-session-stats-report/0.1`、快照 `ct-session-stats-snapshot/0.2`、腳本版本 `0.2.0` 不變
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值、`--set-role` 不變；設定鍵與預設值、命令、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
+- 方法論轉接不變（adapter 只改版號註解）；Worker 端 skill 只改版號
+- 歷史段落（本檔 `[6.12.1]` 以前的段落、版號表舊列、安裝指南 § 2.86 以前的章節）與「v6.12.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+- **5.6 的模型字串**（6.12.1 的 Known unverified 1）：本機 session 紀錄寫的是不帶日期的 `claude-opus-5-6`，6.12.1 起的價目表照完全比對就認得，統計 `unpriced_tokens` 是 0。
+  Sonnet 5.6 的字串本機還沒出現，照同一個規則推論是 `claude-sonnet-5-6`。
+- **Haiku 5.5 長 prompt 分段**：本機真實紀錄裡有 48 個 Haiku 5.5 request 的 prompt 超過 100,000（3 個專案目錄）。同一批資料用 6.12.1 與 6.13.0 各跑一次，
+  估算花費的差額（USD 1.7167）與逐 request 另外手算「長 prompt 價減標準價」的結果（USD 1.7163）相同（差在每個 session 的四捨五入），未計價 token 兩版相同。
+
+### Known unverified
+
+1. Fable、Haiku 的 API 額度 Worker 係數：只依官方價格比與紙上核對，沒有實機派過 Fable 或 Haiku 的 API Worker；實際花費與預算的比例（尤其 Haiku 長 prompt 時）沒有量過。
+
+6.12.0 的五項（包裝程式延後關分頁、額度真的用完、`auth-token` 以真 BAT 端對端、包裝程式代送的其他原因、`ask` 模式與期末放寬）本版沒有改，仍照 `[6.12.0]` 段落；6.11.0 的已知未驗也照舊。
 
 ## 6.12.1 <small>2026-12-22</small> {#v6-12-1}
 
@@ -856,109 +926,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.12.1），
 
 6.6.0 列的第 3、4 項（Codex、Antigravity CLI 在對話中換新的指令；status line 有沒有寫 `ctx-bridge/1` 檔）本版沒有改，仍照 `[6.6.0]`。
 
-## 6.6.0 <small>2026-12-07</small> {#v6-6-0}
-
-
-> **正式版：塔台收尾清單 `*clear`，以及選用的 context 門檻提醒。** 塔台 session 用久了要換新對話（Claude Code `/clear`），換新後新塔台只看得到檔案：
-> 剛做的決定、你口頭交代的偏好、背景子代理還沒回來的結果都會不見；交接文字又是從正本衍生的，照抄上一份就會過時。現在說 `*clear`（或「準備 clear」），
-> 塔台照一份固定清單逐項查、補齊、commit，每一項附可以查的證據；擋住項全部通過才說「可以 clear」。說「收工」「收尾」跑同一份清單，最後是「可以收工」。
-> **context 門檻提醒（選用）**：你的 status line 把 context 用量寫成一個小檔案（格式 `ctx-bridge/1`）時，Claude Code 塔台在收單後或 `*sync` 結束時，
-> 用量超過門檻（預設 25%）就建議一次換新。**只建議、不換新**：換新仍由你說 `*clear` 開始。
-> **BAT 自動換新**：Better Agent Terminal（BAT）`0.8.2-pre.5` 起，Claude Code 塔台在 BAT 設定開啟自動換新時，清單全過後請 BAT 倒數換新對話（倒數期間在塔台分頁打任何字或按倒數橫幅的「取消」都會取消）；
-> BAT 較舊或沒開時照舊印手動兩行 `/clear`、`/control-tower`。
-> 本版由 `6.6.0-pre.1`、`6.6.0-pre.2` 兩個預覽版定稿，並依 BAT 發佈的版本改寫換新對話的說明（CT 的判斷規則不變）。兩個預覽版都沒有在塔台實機跑過；BAT 端的換新已由 BAT 以自動化測試驗證，見〈實機驗證〉與〈Known unverified〉。
-> **需要的 BAT**：收尾清單與門檻提醒不需要 BAT；自動換新與 BAT 的門檻設定要 BAT ≥ `0.8.2-pre.5`。其他功能的 BAT 需求不變：契約 v2 的最低 BAT 仍是 `0.8.0-pre.3`，選單交接仍是 `0.8.1-pre.4`。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變。
-> **plugin**：正式版 6.6.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.6.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.6.0`（Latest）；6.5.2 成為上一個穩定版，Release `ct-v6.5.2` 仍可下載。
-> 方法論契約仍 `ct-methodology-adapter/v1`；內建 `bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6 都只改版號。
-
-### 升級說明
-
-**從 `6.5.2` 升級**：只換 skill 檔案，不需要遷移，不需要改設定（`clear_threshold_pct` 不寫就是預設 25）。
-
-- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（新檔 `references/session-wrapup.md`、新腳本 `scripts/context-usage.py`，
-  以及 `SKILL.md`、`auto-session.md`、`memory-protocol.md`、`context-hygiene.md`、`tower-config.md`、`work-order-system.md`）與 `ct-help`；其餘 6 個只改版號，Worker 端行為不變。
-- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.6.0。
-- **要用門檻提醒**：你的 status line 要把用量寫成 `ctx-bridge/1` 檔（作業系統暫存目錄下的 `claude-ctx-<session_id>.json`）。
-  最小範例（Node.js，十行以內）在安裝指南 § 2.77〈context 門檻提醒〉與 control-tower-guide 的收尾清單專章；已經有自己的 status line 的，照範例在讀完輸入之後加幾行寫檔即可。
-  CT 不提供、不安裝 status line。不想要提醒：`*config clear_threshold_pct 0 --save global`（或 `--save project`）。只有 Claude Code 塔台會提醒。
-- **要用自動換新**：BAT 升到 `0.8.2-pre.5` 以上，並在 BAT 設定開啟塔台自動換新（預設關）；只有 Claude Code 塔台。BAT 較舊或沒開時，`*clear` 全過後照舊印手動兩行。
-  BAT 有門檻設定時以 BAT 為準（`clear_threshold_pct: 0` 仍是關閉）。
-- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
-
-**從 `6.6.0-pre.1` 或 `6.6.0-pre.2` 升級**：換 skill 檔案即可。規則行為與 6.6.0-pre.2 相同；從 pre.1 升級時多了門檻提醒（見下方〈Added〉）。
-
-### Added
-
-- **`*clear` 收尾清單**（新檔 `references/session-wrapup.md`，**唯一權威**）：
-  - 觸發：`*clear`、「準備 clear」「換新對話」→ **clear 出口**；「收工」「收尾」→ **收工出口**（最後是「可以收工」，不印 `/clear` 兩行、不呼叫 BAT；
-    同一句有「push」才在 commit 之後 `git push`，不 force、失敗照實回報）
-  - 擋住項：C0 使用者前置條件（「等某張工單回報後再 clear」這類條件還沒滿足時只回一行、不往下跑）、C1 背景子代理與 Workflow 都已回報、C2 決策與待決
-    都已落檔、C3 交接回查正本（不照抄上一份交接）、C4 討論到一半的方向與口頭偏好落檔、C5 `_tower-state.md` 更新並自檢、C6 塔台檔 commit
-  - 只提示項：W1 進行中的工單（Worker 照常回報，新塔台照常收單，所以不擋）、W2 未答的 Worker 提問與待決、W3 本機領先 origin 的 commit 數、W4 context 用量
-  - 每一項一行「✅／❌＋證據」；擋住項沒過時不得出現「可以 clear」「可以收工」，列出卡住的項目與下一步，塔台能補的先補再重跑
-  - 專案擴充：`_local-rules.md` 可加「收尾檢查」規則（額外的檢查項、專案自訂待決清單的路徑），只能加項目、不能取消 C0～C6
-  - runtime 差異：清單三個 runtime 相同；Codex、Antigravity CLI 塔台印「開新對話後輸入」啟動指令
-- **context 門檻提醒**（`session-wrapup.md`〈context 門檻提醒〉，**唯一權威**；只有 Claude Code 塔台）：
-  - 何時查：收單確認之後、`*sync` 結束時、你問 context 用量或「該不該換新」時；不在每則回覆查
-  - 條件：讀得到用量而且已用 ≥ 門檻，而且手上告一段落（沒有還在跑的背景子代理或 Workflow、沒有開著的選單、不是處理到一半的收單或派工）
-  - 頻率：同一個 session 第一次超過門檻提醒一次，之後每再多 20 個百分點最多再一次（門檻 25 → 25、45、65、85）
-  - 訊息一行：「context 已用 N%（生效視窗 W；來源 status line），超過門檻 M%（BAT 設定／CT 設定）：適合換新對話，說 *clear 我就收尾」；
-    不說「可以 clear」、不跑清單、不呼叫 BAT 換新
-- **用量來源 `ctx-bridge/1`**（`session-wrapup.md`〈context 用量來源（`ctx-bridge/1`）〉，**唯一權威**）：檔案位置、必填欄位（`session_id`、`timestamp`、
-  `used_percentage` 或 `remaining_percentage`）、選填欄位（只用來顯示）、用量怎麼算、超過 30 分鐘算過時、讀不到一律不提示不報錯。任何 status line 都可以寫這個格式
-- **設定鍵 `clear_threshold_pct`**（`tower-config.md` § 可用選項）：`0` 或 5～95，預設 25；`0` 關閉提醒，而且優先於 BAT 的值；`*config` 顯示生效值與來源
-- **唯讀腳本 `scripts/context-usage.py`**：讀自己的 `ctx-bridge/1` 檔，印一行 JSON（`available`、`used_percentage`、`effective_window`、`context_window_size`、`age_s`、`over`、`reason`），
-  exit 一律 0；不寫檔、不讀別的 session 的檔；只用標準函式庫。`scripts/tests/run_tests.py` 加 25 個案例（`--only context` 可單獨跑）
-- **BAT 自動換新**（`auto-session.md`〈塔台換新對話（`--new-conversation`）〉，**唯一權威**；BAT `0.8.2-pre.5` 起）：Claude Code 塔台、本 session 的 `--set-role` 成功且
-  BAT 契約 `v2`、`bat_whoami` 回報 `towerAutoNewConversation` 而且開關打開時，清單全過後以 `bat-terminal.mjs --new-conversation --now` 交給 BAT 排程（這則回覆的最後一個動作）；
-  已排程 → 「已排程換新：倒數後自動 `/clear` 並重啟塔台；倒數期間在塔台分頁打任何字，或按倒數橫幅的『取消』，都會取消換新」，已在排程中 → 不重送，其他結果 → 手動兩行，不重試。
-  換新期間的 Worker 通知由 BAT 保留，到新塔台開工宣告後才送出。BAT 在送出 `/clear` 前若發現塔台在等你回答、選單開著、輸入框有草稿等情況，會取消這次換新、不清對話，
-  你之後再說一次 `*clear` 即可
-- **BAT 的門檻值**（同一節第 6 點）：BAT 回報門檻設定時以 BAT 為準，**不看自動換新的開關**；5～95 的整數才有效，否則用 CT 的值
-- `ct-help`：`*` 命令加 `*clear` 與門檻提醒；〈與 BAT 協作〉加自動換新、取消方式與 BAT 版號
-
-### Changed
-
-- **Session 結束前**（`memory-protocol.md` § 塔台行為、§ 自動更新時機、§ 機器可讀摘要 › 維護時機）：改成引用收尾清單；意思不變，收尾那次寫入照常同步摘要
-- **塔台不得未跑清單就說「可以 clear」**：自己覺得適合換新時只說「適合換新對話，說 *clear 我就收尾」（`context-hygiene.md`〈塔台 session 換新〉）
-- `SKILL.md`：§ Built-In Commands 加 `*clear` 列、§ Reference Routing 加 `session-wrapup.md`、§ BAT And Auto-Session 加一行摘要；`tower-config.md` 命令總覽與 `*help` 速查加 `*clear`
-- `work-order-system.md`：收單流程與 `*sync` 各加一句門檻提醒的引用
-- `auto-session.md`：BAT 白名單與安全規則加 `--new-conversation`；§ 依賴的 BAT 基礎設施 加一列（自動換新與 BAT 門檻要 BAT ≥ `0.8.2-pre.5`）
-- 相對兩個預覽版：換新對話一節改成以 BAT 發佈版為準（原本寫 BAT 的提案）；結束碼表補上「分頁不在執行」與「不符資格」的各種原因；
-  送 `/clear` 前條件不符由「延後」改成「取消」；等不到新塔台宣告時 BAT 保留通知、讓你按「立即送出」；取消提示改成倒數期間打字或按「取消」都會取消（BAT 以自動化測試確認）。CT 的判斷規則不變
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.6.0 列）、`methodology-adapters.md` 版本歷史、
-  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.6.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）；
-  「6.6.0-pre.N+」等引入標記改寫成 6.6.0
-- 安裝指南：§ 2.77 改寫成正式版；§ 1 加一列；§ 1、§ 4.1、§ 4.3 版號；§ 12 快速參考卡有 `*clear`；§ 13 有 `clear_threshold_pct`；§ 14 有 `*clear`
-
-### Unchanged
-
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；`menu_open` 的形狀與語意不變；狀態檔其他欄位、回答格式、待決重列行都不變
-- `--set-role` 的呼叫、輸出解析與降級提示不變；派工命令不變；契約 v2 的最低 BAT（`0.8.0-pre.3`）與選單交接的 BAT（`0.8.1-pre.4`）不變
-- Worker 端 skill（`ct-exec`、`ct-done`、`ct-status` 等）行為不變，只改版號
-- 相對 6.6.0-pre.2：設定鍵（含 `clear_threshold_pct`，預設 25、`0` = 關閉）、命令（含 `*clear`）、`ctx-bridge/1` 格式、`context-usage.py` 的行為與輸出都不變；
-  CT 判斷自動換新的規則（只分已排程、已在排程、其他；看 `towerAutoNewConversation` 鍵與 `enabled`；門檻不看 `enabled`）不變
-- 方法論契約版本 `ct-methodology-adapter/v1`；`check-frontmatter.py`、`validate-adapter.py` 不變
-
-### 實機驗證（已驗證）
-
-- BAT `0.8.2-pre.5` 以自動化測試驗證（模擬 API、內嵌 Claude Code，連跑兩次全過）：倒數期間在塔台分頁打字或按倒數橫幅的「取消」會取消換新（`/clear` 送出之後打字不會取消，只會讓 BAT 晚一點送 `/control-tower`）；換新流程完成後新塔台照常開工；換新期間 Worker 通知保留到新塔台宣告才送，等不到宣告時可以按「立即送出」；從 Worker 分頁呼叫換新會被拒；BAT 門檻值改了之後讀得到新值。
-
-### Known unverified
-
-1. 收尾清單 `*clear` 與 context 門檻提醒只有規則推演與單元測試（`context-usage.py` 25 個案例），沒有在塔台實機跑過。
-2. 自動換新與 BAT 門檻：BAT 端已以自動化測試驗證；CT 端（塔台在清單全過後呼叫、依結束碼回覆、讀 BAT 門檻）沒有在塔台實機跑過。
-3. Codex、Antigravity CLI 在對話中換新的指令：CT 查得到的官方說明與 CLI `--help` 都沒有列出，所以只寫「開新對話後輸入」啟動指令。
-4. 你的 status line 有沒有寫 `ctx-bridge/1` 檔：CT 無從確認；沒寫就沒有提醒（W4 寫「沒有用量來源」）。
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 92 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 93 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 82 版與九個世代
+- [演進史](./evolution)：更早的 83 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

@@ -1,12 +1,12 @@
 {
- "schema": "ct-session-stats-pricing/0.1",
+ "schema": "ct-session-stats-pricing/0.2",
  "unit": "USD per 1M tokens",
  "source": "platform.claude.com/docs/en/about-claude/pricing (Model pricing, Prompt caching, Long context pricing); cross-checked with the claude-api skill bundled with Claude Code 2.1.354: identical",
- "as_of": "2026-12-22",
+ "as_of": "2026-12-24",
  "notes": [
   "cache_write_5m = 1.25x input, cache_write_1h = 2x input (prompt-caching Economics)",
   "cache_read (cache hit) = 0.05x input for Opus 5.5 / 5.6 and Sonnet 5.5 / 5.6, 0.025x input for Fable 5.1 / 5.2, 0.1x input for other models",
-  "claude-haiku-5-5 prices are for prompts up to 100K tokens (0.50 / 2.50 beyond); the prototype does not split by prompt size",
+  "claude-haiku-5-5 is split by prompt size, judged per request (already split): prompt = input + cache_read + cache writes; over 100,000 tokens the whole request uses long_context prices",
   "except Claude Haiku 5.5, current models include the full 1M token context window at standard pricing (no long-context tier)",
   "Anthropic first-party API rates; subscription plans are not billed per token"
  ],
@@ -17,6 +17,7 @@
   "claude-sonnet-5-5": {"input": 2.0, "output": 10.0, "cache_read": 0.10, "cache_write_5m": 2.50, "cache_write_1h": 4.0},
   "claude-fable-5-2": {"input": 8.0, "output": 40.0, "cache_read": 0.20, "cache_write_5m": 10.0, "cache_write_1h": 16.0},
   "claude-fable-5-1": {"input": 10.0, "output": 50.0, "cache_read": 0.25, "cache_write_5m": 12.5, "cache_write_1h": 20.0},
-  "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.20}
+  "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write_5m": 0.125, "cache_write_1h": 0.20,
+   "long_context": {"threshold_prompt_tokens": 100000, "input": 0.50, "output": 2.50, "cache_read": 0.05, "cache_write_5m": 0.625, "cache_write_1h": 1.0}}
  }
 }

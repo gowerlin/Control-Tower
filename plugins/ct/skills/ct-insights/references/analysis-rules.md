@@ -325,7 +325,7 @@ exit code：`0` 成功；`2` 參數錯誤；`3` 隱私自檢不通過（什麼�
 | `_tower-state.md` | 「塔台 session」後接反引號包住的 uuid | 塔台角色 ⓪ |
 | 決策日誌 | 索引表 `\| D### \| 日期 \| … \|` 的最後一欄、`## D###` 標題、其後第一個 `> YYYY-MM-DD HH:MM (UTC±N)` | `tower_by_decision` |
 | BAT log（選填） | `event`、`terminalId`、`workorder`、`session` | ③ 交叉驗證 |
-| `pricing.json` | `models.<模型>.{input, output, cache_read, cache_write_5m, cache_write_1h}`（USD／百萬 token）、`as_of` | `est_usd` |
+| `pricing.json` | `models.<模型>.{input, output, cache_read, cache_write_5m, cache_write_1h}`（USD／百萬 token）、`as_of`；v6.13.0+ 另有選用的 `models.<模型>.long_context{threshold_prompt_tokens, 同五個價}`（schema `ct-session-stats-pricing/0.2`；`0.1` 仍可讀、一律不分段） | `est_usd`（長 prompt 分段見下方〈長 prompt 分段〉） |
 
 ### 歸屬（E2）
 
@@ -362,8 +362,8 @@ Worker session 的工單歸屬優先序：
 | 找不到 session 紀錄（新機器、被清掉、非 Claude Code） | exit `4`；報告該節寫「資料不可用」；收單快照跳過並在收單訊息註一句 |
 | 沒給 `--workorders-dir` | 沒有 ⓪、工單 `type`、塔台 session id；其餘照算 |
 | BAT log 沒給或讀不到 | 沒有 ③；結果不變（`source.bat_log: false`） |
-| `pricing.json` 讀不到或格式不符 | `est_usd: null` |
-| 模型不在價目表 | 該模型的 token 記在 `unpriced_tokens`，不計價 |
+| `pricing.json` 讀不到或格式不符 | `est_usd: null`（v6.13.0+：`unpriced_tokens`、`source.unpriced_models` 也是 `null`） |
+| 模型不在價目表 | 該模型的 token 記在 `unpriced_tokens`，不計價；v6.13.0+ 模型 id 與 token 數列在 `source.unpriced_models` |
 | 沒給決策日誌 | 不輸出 `tower_by_decision` |
 
 ### 輸出解讀
@@ -372,15 +372,28 @@ Worker session 的工單歸屬優先序：
 |---|---|---|
 | 識別 | `workorder`、`type`、`sessions`、`renews`（= sessions − 1）、`versions`、`start`、`end`、`attribution{source, sources, conflict}` | `start`／`end` 是 UTC |
 | token | `tokens{input, output, cache_read, cache_write, cache_write_5m, cache_write_1h}`、`subagent_tokens{…}` | 去重後；子代理另列，不和主 session 相加 |
-| 成本 | `est_usd`、`unpriced_tokens`、`source.pricing_as_of` | 🔵 **估算（等價 API 成本）**：主 session＋子代理依 `message.model` 與 `pricing.json` 換算。比 `cost-state` 低約 10%（E9），只看趨勢與工單之間比較，不當帳單；訂閱方案不按 token 計費 |
+| 成本 | `est_usd`、`unpriced_tokens`、`source.pricing_as_of`、`source.unpriced_models`（v6.13.0+） | 🔵 **估算（等價 API 成本）**：主 session＋子代理依 `message.model` 與 `pricing.json` 換算。比 `cost-state` 低約 10%（E9），只看趨勢與工單之間比較，不當帳單；訂閱方案不按 token 計費。讀法見下方〈未計價 token〉 |
 | 工具 | `counts{api_requests, tool_calls, failures, same_file_read_ge3, subagent_files}`、`top_tools`（前 5）、`by_tool`、`failures_by_tool`、`by_mcp_server`、`skills_invoked`、`agents_invoked`（v6.0.0-beta.12+） | v6.0.0-beta.12+：`skills_invoked` = Skill 工具＋使用者 slash command（每一則訊息、保留命名空間全名，例 `/codex:rescue` → `codex:rescue`；名稱不在該 session 的 skill 清單就不計，所以 `/clear`、`/compact` 等內建 CLI 命令與沒有清單紀錄的舊 session 都不計）；`agents_invoked` = `Agent`／`Task` 的 `subagent_type` 次數（`tool_use.id` 去重，沒給記 `<default>`）。兩者都只算主 session，子代理的工具呼叫不併入（子代理只另列 token 與 `subagent_tool_calls`） |
 | 卡住 | `stuck{max_failures_in_10_calls, max_consecutive_failures, near_repeat_fail_pairs_j50, repeat_fail_groups_norm}`、`stuck_signal`、整體 `stuck_signals` | 主訊號 `max_failures_in_10_calls >= 3`（任意連續 10 次工具結果裡的失敗數），只是 🔵 **觀察**，不判定工單、不自動標記；門檻未經結果校準（E3）。重複失敗是弱訊號（Worker 很少原樣重跑失敗指令，E4） |
 | 整體 | `totals`、`coverage{attributed_worker_sessions, share_of_sessions, worker_sources, conflicts}` | `share_of_sessions` = 歸到工單的 Worker session ÷ 全部 session（T0391：0.863） |
-| 塔台另列 | `tower_usage{sessions, tokens, subagent_tokens, est_usd, allocated: false}`、`tower_daily{日期: …}` | **預設，不攤分**（見下） |
+| 塔台另列 | `tower_usage{sessions, tokens, subagent_tokens, est_usd, unpriced_tokens（v6.13.0+）, allocated: false}`、`tower_daily{日期: …}` | **預設，不攤分**（見下） |
 | 塔台對照（估） | `tower_by_decision{estimate: true, validated: false, direction: previous-to-this, decisions, related{<工單或 PLAN>: tokens}, general, after_last, share_output_related}` | 只是對照欄（見下） |
-| 其他 | `other_usage` | 不是 Worker 也不是塔台的 session |
+| 其他 | `other_usage{sessions, tokens, subagent_tokens, est_usd, unpriced_tokens（v6.13.0+）}` | 不是 Worker 也不是塔台的 session |
 
 **不輸出**：turn 數、每 turn 工具數（Worker 九成只有 1 個 turn，沒有分辨力，E3）、塔台攤分到工單的數字。
+
+**未計價 token（v6.13.0+）**：模型不在價目表時，它的 token 不計進 `est_usd`，所以一段期間全是未計價模型時 `est_usd` 是 `0.0`，不代表沒花費。
+`unpriced_tokens` 是 input＋output＋cache_read＋cache_write（總數），每個 session 列、工單列、`tower_usage`、`other_usage` 都有；
+`source.unpriced_models` 是整份報告（所有角色）的未計價清單 `[{model, tokens}]`，token 多的在前（同數依名稱），只列 token 大於 0 的模型
+（例：Claude Code 自產訊息的 `<other>`／`<unknown>` usage 都是 0，不列）。沒有未計價時是空陣列 `[]`（欄位一律存在，同 `stuck_signals` 的慣例）；
+價目表讀不到時三者都是 `null`（同 `est_usd`）。文字輸出在有未計價時多一行「N tokens 未計價（模型：…），est_usd 不含這部分」。
+看報告時 `unpriced_tokens > 0` 就要先讀這份清單：通常是新模型還沒補進 `pricing.json`（見〈已知限制〉）。只新增欄位，報告 schema 仍是 `ct-session-stats-report/0.1`、快照格式不變。
+
+**長 prompt 分段（v6.13.0+）**：價目表的模型帶 `long_context` 時（目前只有 `claude-haiku-5-5`：門檻 100,000），**逐 request** 判定：
+prompt 長度 = input＋cache_read＋cache write（取 5m＋1h 與 `cache_creation_input_tokens` 較大者，和計價用的寫入量相同；不含 output），
+**大於**門檻（剛好等於不算）時，該 request 的全部 token（含 output）用 `long_context` 的五個價，否則用標準價。request 沿用〈歸屬（E2）〉的去重
+（同一 (`message.id`, `requestId`) 只算一次），子代理的 request 各自判定。`long_context` 欄位不齊或門檻不是正整數時當作沒有（不分段）。
+只有 `ct-session-stats-pricing/0.2` 的價目檔才看 `long_context`；`--pricing` 給 `0.1` 檔照常讀、一律不分段。其他模型 1M context 全段標準價，不帶 `long_context`。
 
 **塔台用量為什麼不攤分（E5）**：塔台約三分之二的用量發生在沒有任何 Worker 執行的時候（規劃、收單、派工之間）；能攤的三分之一裡又有三成是多張工單同時進行，
 攤分結果主要反映並行度，不是工單成本。所以 `tower_usage` 另列、`allocated: false`，工單的數字只含它自己的 Worker session。

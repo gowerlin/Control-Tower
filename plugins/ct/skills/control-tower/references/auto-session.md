@@ -1760,21 +1760,30 @@ key 由 BAT 加密保存、只放進那個分頁的 env；CT 不存、不讀任�
    （BAT 的剩餘估計已經扣掉安全邊際，CT 不再另外打折）。
 5. 期末放寬：`periodEndsAt` 距離現在 ≤ 3 天（還沒過期）**而且** `remainingUsdEstimate` ≥ 2 × 本單預算 → 第 3 條放寬到 `sizing: M` 的 implementation／bugfix。
 
-**預算表**（Opus 等價 USD 的 P90；資料：BAT 使用資料 2026-11-23～2026-12-21，280 張工單）
+**預算表**（Opus 等價 USD 的 P90；資料：BAT 使用資料 2026-11-24～2026-12-22，288 張工單；v6.13.0 重算）
 
-| 類型 | 預算（USD） | 備註 |
-|---|---|---|
-| 合併工單（chore） | 3.27 | |
-| docs | 3.92 | 樣本少，用中位數 |
-| bugfix（`fix`、`bugfix`） | 11.39 | |
-| implementation（`impl`、`implementation`） | 14.97 | 期末放寬的 `sizing: M` 用同一個值 |
+| 類型 | 預算（USD，Opus） | Sonnet（×0.5） | Fable（×2） | Haiku（×0.025 → 下限） | 備註 |
+|---|---|---|---|---|---|
+| 合併工單（chore） | 3.27 | 1.64 | 6.54 | 1（算出 0.08） | |
+| docs | 3.92 | 1.96 | 7.84 | 1（算出 0.10） | 樣本少，用中位數 |
+| bugfix（`fix`、`bugfix`） | 11.27 | 5.64 | 22.54 | 1（算出 0.28） | |
+| implementation（`impl`、`implementation`） | 15.21 | 7.61 | 30.42 | 1（算出 0.38） | 期末放寬的 `sizing: M` 用同一個值 |
 
 - 這些數字寫死在本節、附資料期間；**每次發 MINOR 前用 `*insights sessions` 重算一次**。不開設定鍵（數字跟著實測資料走，不是使用者偏好）。
+  Sonnet、Fable、Haiku 欄是「預算」欄 × 下方模型係數（四捨五入到小數 2 位，Haiku 再套下限），只是方便查表，以算式為準。
+- **重算方法**（v6.13.0 記載）：在 BAT repo 跑 `ct-session-stats.py --workorders-dir _ct-workorders --days 30`（主 checkout＋自動納入的 `.bat-worktrees` 專案目錄；
+  唯讀，不寫快照），價目表換成每個模型都用 Opus 價的檔案（`--pricing`），每張工單取主 session＋子代理的 `est_usd`（= Opus 等價 USD），
+  依工單 `type` 分組取 P90（線性內插）：合併工單用全部 `chore`、bugfix 只算 `type: bugfix`、implementation 用 `impl`＋`implementation`；docs（`docs`＋`documentation`）樣本少，取中位數。
+  報告的 `source.unpriced_models` 要是空的（有模型沒換成 Opus 價時先補）。v6.13.0 用這個方法重跑 6.12.0 的資料期間，chore、bugfix、implementation 三個值與原表相同。
 - 塔台可以個別覆寫某張工單的 `api_max_budget_usd`；覆寫值不低於 USD 1（低於這個值，一輪就可能超出數倍）。欄位值域仍是 0.01～100（BAT 接受的範圍）；覆寫時第 4 條用覆寫後的值比較。
 - **`--max-budget-usd` 是軟上限**：claude 每一輪結束才檢查花費，實際花費可能比上限多一輪（實測：上限 USD 0.05 時一輪花了 0.28）。
   每期總額的最後防線是 BAT 設定的本期預算與 Anthropic Console 工作區的月上限，不是這個值。
-- **模型係數**：Opus 1、Sonnet 0.5。模型一律跟工作區設定（BAT 工作區的 claude 參數）；CT 讀不到工作區設定，所以以 Opus 計（係數 1）。
-  只有塔台個別指定 `api_model` 時才寫這個鍵、才帶 `--model`；指定的 id 含 `sonnet` 時係數 0.5，其他一律 1。不預設 Sonnet。
+- **模型係數**（v6.13.0 起分四級）：以塔台指定的模型 id 依序判斷，第一個符合的就是係數：① 含 `fable` → 2；② 含 `haiku` → 0.025；③ 含 `sonnet` → 0.5；
+  ④ 其他（含 `opus`、沒有指定）→ 1。依據是各模型對 Opus 的價格比（Fable 5.2 是 Opus 5.6 的 2 倍、Haiku 5.5 在 prompt ≤ 100,000 時是 0.025 倍、Sonnet 5.6 是 0.5 倍）。
+  模型一律跟工作區設定（BAT 工作區的 claude 參數）；CT 讀不到工作區設定，所以以 Opus 計（係數 1）。
+  只有塔台個別指定 `api_model` 時才寫這個鍵、才帶 `--model`，也只有這時才用 ①～③。不預設 Sonnet、Fable 或 Haiku。
+- **下限 USD 1 適用所有模型**：`預算 × 係數` 低於 1 時，本單預算就是 1（Haiku 的四個類型都是這樣）。理由同上一點的覆寫下限：低於 1 時一輪就可能超出數倍；
+  Haiku 的長 prompt（> 100,000）價是標準價的 5 倍，ct-exec Worker 的 context 常超過這個長度，0.025 倍只是下界。
 
 **4. 派工參數**
 
