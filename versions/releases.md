@@ -1,21 +1,146 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.13.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.14.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.13.0**（2026-12-24）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 83 版（v2.1.1 ～ v6.6.0）請看[演進史](./evolution)。
+目前版本 **v6.14.0**（2026-12-25）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 84 版（v2.1.1 ～ v6.7.0）請看[演進史](./evolution)。
 
-本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0。
+本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0；v6.14.0-pre.1（1 版）彙整在 v6.14.0。
 
 ::: tip 摘要不具權威
 本頁照錄 CT 的 CHANGELOG，只拿掉工單、決策、驗收回函等內部編號與出處註記。規則的權威定義在 CT 各 skill 與 references，兩者有出入時以 CT 本體為準。
 :::
 
 ::: v-pre
+
+## 6.14.0 <small>2026-12-25</small> {#v6-14-0}
+
+
+> **MINOR：BMAD-METHOD v7.3.0 對應——`bmad7` 的執行層改派 Amelia（`bmad-agent-dev`）；v6 的 spec 流程一張執行工單可以涵蓋多個 story。**
+> BMAD-METHOD 7.3.0 把建置、除錯、重構、測試與審查統一交給開發 agent Amelia，無人值守寫成 `bmad-agent-dev auto`；原本的 `bmad-build`、`bmad-build-auto` 改成「已棄用、仍可叫名稱執行」，
+> 建置紀錄改寫成 result 檔（`*-result.md`），`blocked_reason` 改成自由文字，Amelia 預設會自己 commit。本版的 `bmad7` adapter 照 7.3.0 改路由、監看檔、狀態對應與退役名單，
+> 並讓 Worker 叫 Amelia 時帶 `workflow.commit=none`，commit 仍由 CT 的規則負責。
+> 由 6.14.0-pre.1 定稿：在 BMAD-METHOD 7.3.0 與 6.12.4 的暫存專案以真 Claude Code Worker 跑過（見〈實機驗證〉），依結果補了幾處說明與一個 YAML 值的修正。
+> **只影響用方法論轉接的專案**：設了 `methodology: bmad7` 的專案要 BMAD-METHOD 7.3.0；用 v6 `bmad` 的專案路由與狀態對應不變，多了「一張工單多個 story」的寫法；沒用方法論的專案沒有差別。
+> **從 6.13.0 只換 skill 檔**：不需要遷移、不需要改設定。**需要的 BAT**：與 6.13.0 相同，不必升級。
+> **契約版本不變**：方法論轉接仍是 `ct-methodology-adapter/v1`、沒有新欄位；`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.13.0 相同；狀態檔格式、設定鍵、命令、工單欄位都不變。
+> **plugin**：6.14.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.14.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.14.0`（Latest）；6.13.0 成為上一個穩定版，Release `ct-v6.13.0` 仍可下載。
+> `bmad7.yaml` 0.2.1、`bmad.yaml` 0.2.4；`ct-adapter-pstack` 只改版號（`adapter_version` 仍 0.2.6）。
+
+### 升級說明
+
+**從 `6.13.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.14.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。內容有改的只有 `control-tower`：`references/adapters/bmad7.yaml`、`references/adapters/bmad.yaml`、
+  `references/methodology-adapters.md`、`references/work-order-template.md`、`references/work-order-system.md`、`references/auto-session.md`、`SKILL.md`
+  （另有版號：`references/version-governance.md`、`references/memory-protocol.md` 的範例值）；其餘 7 個只改版號註解。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.14.0。
+- **用 BMAD v7 的專案（`methodology: bmad7`）要 BMAD-METHOD 7.3.0 以上**：Amelia 的 `auto` 7.3.0 才有。還在 7.0～7.2 的專案，先把專案升到 7.3（`bmad setup`），或留在 CT 6.13.0。
+  CT 讀的是 `bmad7-guide` 的版號，不是專案實際裝的版本，所以專案停在舊版時 CT 不會自動提醒；請同時把 `bmad7-guide` 換成 7.3.0。
+- **v7 專案要設 `active_initiative`**：在 `_bmad/custom/config.user.toml` 的 `[core]` 寫 `active_initiative = "<相對輸出資料夾的容器路徑>"`（BMAD 的個人設定檔，不進版控）。
+  沒設時 Amelia 看到的是「no active ticket tree」，result 檔與 `deferred-work.md` 會落在輸出資料夾的根。由你或設定工單設，Worker 不改這個設定。
+- **用 v6 的專案**：不必做什麼。已經開好、一張工單一個 story 的執行工單照常可用。
+- **BAT**：不必升級。
+- **從 `6.14.0-pre.1` 升級**（有裝預覽版的人）：同樣只換 skill 檔；和預覽版不同的只有 `control-tower` 的 `adapters/bmad7.yaml`、`adapters/bmad.yaml`、`methodology-adapters.md`、
+  `work-order-system.md`、`work-order-template.md`（下方〈Changed〉標「定稿」的幾項）與各檔版號。
+
+### Added
+
+- **v6 spec 流程的 story 對應規則**（`adapters/bmad.yaml` `workorder` 〈spec 流程的 story 對應〉，唯一權威；`work-order-template.md` 範例 B、`work-order-system.md` 各一句引用）：
+  - 一張執行工單可以涵蓋 `<spec-folder>/stories.yaml` 的 1 個以上 story；Worker 對每個 story 各叫一次 `bmad-build <spec-folder> <story-id>`，每個 story 各留一份 `<spec-folder>/stories/<id>-*.md`。
+  - 涵蓋哪些 story 記在工單既有的 `methodology.layers.execution.detail`，不新增工單欄位；狀態回寫每個 story 各自做。
+  - 自由描述的叫法（產出 `spec-*.md`）只用在不屬於 `stories.yaml` 的工作。
+  - CT 不在方法論的產出檔（`SPEC.md`、`stories.yaml`、story spec、`spec-*.md`）加自己的欄位，追蹤資訊只放在 CT 工單；既有專案裡多出的這類鍵當舊資料，不再寫、也不刪。
+  - **多個 story 結果不同時的工單狀態**（定稿）：每個 story 先照狀態對應各自判，再彙總——全部 `done` → `DONE`；任一落在 `FAILED` → `FAILED`；其他（有 story 沒做完，含卡住等外部條件或要人決定）→ `PARTIAL`，回報區逐 story 列狀態與阻擋原因。
+  - **多個 story 時先 commit 工單**（定稿）：Worker 開工把工單改成 `IN_PROGRESS` 後、第一次叫 `bmad-build` 之前先 commit 工單檔；`bmad-build` 開工要乾淨的 working tree、完成時自己 commit，不先 commit 的話第一個 story 就會停下，或把工單檔夾進上游的 commit。
+- **BAT 版號讀法**（`auto-session.md` § 依賴的 BAT 基礎設施）：讀 BAT 安裝目錄 `resources/package.json` 的 `version`，或執行 `bat-terminal.mjs --version`；不要用 `BetterAgentTerminal.exe --version`（不印版號）。只給人看，CT 不據此改變派工。
+
+### Changed
+
+- **`bmad7` 執行層改 Amelia**（`adapters/bmad7.yaml` 0.1.2 → 0.2.1）：`feature`、`bugfix`、`refactor` 的執行層是 `bmad-agent-dev`，無人值守 `bmad-agent-dev auto`；
+  `bmad-build`、`bmad-build-auto` 降為已棄用的備用（只在工單明寫時照跑，派工摘要提示已棄用與替代）。`small-change` 的退路改 `bmad-agent-dev`；`test` 的替代改 Amelia 的 `TEST`。
+  有票證與重現步驟的 bug，Amelia 走的是 `BUILD`（不是 `DEBUG`）。
+- **監看 result 檔**：無人值守時的 `### Autonomous Contract` 改看 `<type>-<slug>-result.md`（不屬於票證的工作是 `<slug>-result.md`），同時認舊的 `*-plan.md`（從 v6 遷移的專案仍寫 `story-<slug>-plan.md`）；
+  結束狀態看 result 檔的 `status`（`ready-for-dev`／`built`／`blocked`）與收尾的五鍵 JSON 摘要。
+  明寫舊 `bmad-build-auto` 的工單（定稿）：7.3.0 下它的 plan 也取 `tickets.py find` 給的路徑，所以票證工作同樣寫 `*-result.md`（已有舊 `*-plan.md` 時沿用）；回報區的五鍵 JSON 與 `## Verification & AC Proof` 兩項寫「不適用」（舊 build 沒有）。
+- **狀態對應**：Amelia 的 `blocked_reason` 是自由文字 → 工單 `BLOCKED`（CT 認不出的原因也是 `BLOCKED`）；修正後檢查仍紅、根因沒解 → `FAILED`。舊 `bmad-build-auto` 的 17 種固定原因照舊對應。
+  回報項目拿掉 `route`，加上 result 檔路徑、實際跑的審查等級（`review`）與 `review_model`、JSON 摘要的 `unverified_risks`、標 `NOT VERIFIED` 的項目；`commit=none` 時列未提交的檔。
+  `FAILED` 那一列在驗收時沒有觸發（定稿時在 adapter 註明，見 Known unverified 1）。
+- **commit 與審查**：Worker 叫 Amelia 時帶 `workflow.commit=none`（Amelia 預設會自己本機 commit），由 CT 的 commit 規則只提交工單範圍內的檔；
+  無人值守的 `bmad-code-review` 沒有明說要修時帶 `workflow.fixes=handoff`（只報告、不改程式）。`bmad-code-review` 的深度改寫成 `low`／`medium`／`high`（預設 `medium`）。
+  審的是 commit 或 range 而不是票證時（定稿），上游不寫 `## Code Review` 區塊，回報區照抄發現；defer 的項目寫在 `{initiative_folder}/deferred-work.md`。
+  叫 `medium`／`high` 審查前（定稿），Worker 不要自己先讀上游的審查協定檔（`review-two-pass.md`、`review-high-protocol.md`），上游要求那兩份只交給全新的審查子代理。
+- **Amelia 的停止條件**寫進 adapter：目前分支是 `main`／`master` 且呼叫端沒有明確同意、要改的檔有預期外的未提交變更、票證已 `done`、`hitl` 票證；互動時問人（yolo 下改問塔台），`auto` 時回 `blocked`。
+  與要改的檔無關的未提交檔不會讓 Amelia 停（舊 build 要求整個 working tree 乾淨）。
+- **`active_initiative`**（定稿）：`bmad7.yaml` `worker.requires.setup` 寫明 v7 執行層工單的專案要設；`work-order-system.md` § 方法論的派發規則 加一句，塔台派 v7 執行層工單前確認，沒設就請使用者先設。
+- **重派**：塔台重派前清掉 `blocked`（`tickets.py mark <ref> draft`、只提交那個檔）的流程不變；定稿時在 adapter 註明 Amelia 在改檔前 `blocked` 的情況已實測——重派後沿用 draft 的 result 檔、`baseline_revision` 重新取，審查範圍只含本單的 commit。
+- **子代理**：Amelia 直接建置不需要子代理；`review=medium`／`high` 與 `ORCHESTRATE` 才開。只有舊 `bmad-build-auto` 沒有同步子代理會 `blocked`。`ORCHESTRATE` 會自建整合分支與 worktree，工單沒寫就不用。
+- **退役與棄用名單**：照 BMAD-METHOD 7.3.0 五份 `retired.toml` 重新核對：新增 `bmad-ingest`（→ `bmad-distill`）、`bmad-qa-generate-e2e-tests`（→ Amelia 的 `TEST`）；
+  `bmad-quick-dev`、`bmad-dev-auto` 由「改名」改列「已移除」（替代 `bmad-agent-dev`／`bmad-agent-dev auto`）；`bmad-build`、`bmad-build-auto` 列「已棄用」；`bmad-distillator` 的替代改 `bmad-distill` 或 `bmad-shard-pro`；其他替代說明裡的 `bmad-build` 改成 Amelia。
+  上游的棄用提示由 skill 自己輸出一行（`bmad-build` 在開頭、`bmad-build-auto` 在收尾摘要）。
+- **版本範圍**：`bmad7` 的 `version_range` 改 `>=7.3.0 <8.0.0`、`tested_version` 7.3.0（tag `v7.3.0`；定稿時依實機驗收成立）；`detection.min_version` 7.3.0。
+- **其他 `bmad7` 細節**：產物補 `brainstorm-<topic>/ideas.md`、`distill-sources/`、`notes/`；`tickets.py` 的行號更新到 7.3.0（`mark` 指令語法不變，`--baseline` 只是可選）；
+  `bmad-project-context` 改成維護整份精簡的 `AGENTS.md`；plugin probe 的「還沒上架」註解改正。
+- **`methodology-adapters.md`**：§ 抽換 R-1～R-6 不變；`required_when` 的例子加 Amelia；§ 降級加〈已知限制〉一句（有 guide 的 adapter 比對的是 guide 版號）；
+  § 散布與搜尋順序 補一句後果（定稿）：`methodology_adapters_path` 照 `<path>/<id>/adapter.yaml` 找不到時不報錯、繼續往下找，最後落到目前安裝的 CT 內建 adapter，派工摘要的來源欄會是「內建」——驗收新版或改過的 adapter 時要看來源欄。版本歷史加兩列。
+- **`work-order-system.md`**：派工摘要範例改成 Amelia 與 adapter 0.2.1；派工摘要的來源值加「專案本地（methodology_adapters_path）」（定稿）。**`work-order-template.md`** 範例 D 改成 Amelia、範例 B 加多 story 的狀態彙總一句；v6 的其他範例不改。
+- **`control-tower/SKILL.md`** 的 `--close-worker`（隔離收單、重派前回收）與 `--answer` 摘要寫出 `--notify-id "$BAT_TERMINAL_ID"` 等必帶參數，不再用「…」省略（摘要仍標 non-authoritative）。
+- `adapters/bmad.yaml` 0.2.2 → 0.2.4（story 對應規則、交接說明、多 story 的狀態彙總與先 commit 工單、`status_mapping` 一行引用註解；路由、狀態對應與 `tested_version` 6.12.4 不變）
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.14.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
+  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.14.0（`adapter_version` 仍 0.2.6）；條文裡「v6.14.0-pre.1 起」等引入標記改寫成 v6.14.0
+- 安裝指南：新增 § 2.88 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Fixed
+
+- `bmad7.yaml` 的 `status_mapping.required_report` 有一項「result 檔 `## Verification & AC Proof` 中標 `NOT VERIFIED` 的項目」沒有加引號，YAML 把 `##` 之後當成註解，讀出來的值只剩「result 檔」；定稿時加上引號（6.14.0-pre.1 有這個問題，6.13.0 以前沒有這一項）。
+
+### Unchanged
+
+- `methodology: auto` 仍永遠不會解析成 `bmad7`；v7 專案保護（R-4、R-5）與 v6／v7 標記不變（v7 標記在 7.3.0 仍有效）
+- v6 `bmad` 的路由、狀態對應、`auto` 解析、`version_range` 與 `tested_version`（6.12.4）不變
+- 方法論轉接契約仍 `ct-methodology-adapter/v1`、沒有新欄位；`validate-adapter.py` 不變
+- 塔台收單回寫 BMAD 票證 `done` 的流程（先 `find` 確認 `built`、`mark … done`、只提交那個檔）與重派前清掉 `blocked` 的流程不變
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值、`--set-role` 不變；設定鍵與預設值、命令、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
+- 歷史段落（本檔 `[6.14.0-pre.1]` 以前的段落、版號表舊列、安裝指南 § 2.87 以前的章節）與「v6.13.0+」等引入標記不改
+
+### 實機驗證（已驗證）
+
+在 BMAD-METHOD 7.3.0 與 6.12.4 的暫存專案（各自在專案內安裝、跑過 `bmad setup`、開 feature 分支），由塔台以 BAT 派真的 Claude Code Worker；CT 的 adapter 經 `methodology_adapters_path` 載入，派工摘要的來源欄都是「專案本地」。
+
+- **Amelia `auto` 跑到 `built`**：`bmad-agent-dev auto ticket <ref> commit=none` 實作一個 story 與測試，result 檔 `status: built`、五鍵 JSON 摘要齊全；Worker 照狀態對應判 `DONE`，回報項目沒有缺。
+- **`commit=none` 被遵守**：Worker 叫 Amelia 時帶 `--set workflow.commit=none`，Amelia 沒有 commit；`baseline_revision..HEAD` 只有 Worker 照 CT 規則做的 commit（只含工單範圍內的檔）。
+- **審查 `medium`／`low`**：預設 `medium` 開 1 個全新的審查子代理（唯讀；Claude Code 有時把它轉成背景執行，結果正常交回）；`review=low` 在同一個 session 做兩段式審查、不開子代理。
+- **result 檔監看**：Worker 回報的監看檔與 `tickets.py find` 給的 `plan` 相同（`*-result.md`）；result 檔 frontmatter 的 `ticket` 是票證的 entry id（例 `1`），不是 `1.1`，`find 1.1` 照樣找得到。
+- **塔台回寫 `done`**：收單時 `tickets.py find` 是 `built` → `mark <ref> done` 成功（輸出的 `plan` 是 result 檔）→ 只提交那個檔，working tree 乾淨；四個票證都照這樣回寫。
+- **改檔前 `blocked` → `BLOCKED`**：要改的檔有預期外的未提交修改時，Amelia 在改檔前停下、回 `blocked`，`blocked_reason` 是自由文字；Worker 照兜底規則判 `BLOCKED`、照抄原文，沒有還原或提交那個修改。
+  spec 在它的 Boundaries 內做不到時，Amelia 也是在改檔前停下（有票證與重現步驟的 bug 走 `BUILD`），同樣落在 `BLOCKED`。
+- **清除後重派**：塔台排除原因，`find` 是 `blocked` → `mark <ref> draft` → 只提交那個檔 → 重派；Amelia 沿用 draft 的 result 檔、重新取 `baseline_revision`，做到 `built`，審查範圍只含本單的 commit。
+- **審查 `fixes=handoff`**：無人值守的 `bmad-code-review`（`workflow.interactive=false`、`workflow.fixes=handoff`）審一段 commit range：走 No-code review、程式與測試沒改；審的不是票證，所以沒有寫 `## Code Review` 區塊（沒有 defer，也沒有寫 `deferred-work.md`）。
+- **舊 `bmad-build-auto` 照跑**：工單明寫 `bmad-build-auto ticket <ref>`，照跑到收尾、收尾摘要有一行棄用提示，`built` 判 `DONE`；上游的 intent gap 在 yolo 下改成問塔台，經 BAT 提問通道答覆後繼續。
+- **v6 一張工單兩個 story**：Worker 開工先 commit 工單，再依序叫 `bmad-build <spec-folder> 1`、`… 2`；產生兩份 `stories/<id>-*.md`、各自 `done`、上游各自 commit；回報區逐 story 列項目，工單照彙總規則判 `DONE`。
+- **goal-text**：不屬於 `stories.yaml` 的小修正用自由描述叫 `bmad-build`，產出 `spec-*.md`。
+- **不加 CT 欄位**：`SPEC.md`、`stories.yaml` 與兩份 story spec 在收單時和派工前相同（story spec 只有上游範本的鍵，`baseline_revision` 記在 CT 工單）。
+
+### Known unverified
+
+1. `bmad7` 狀態對應「修正後檢查仍紅、根因沒解 → `FAILED`」這一列未實機觸發：要 Amelia 先嘗試修正才會走到；驗收時 spec 在 Boundaries 內做不到，Amelia 改檔前就 `blocked`，落在兜底 `BLOCKED`（已實測）。
+2. Amelia 改檔之後才 `blocked` 時的重派：result 檔已有 `baseline_revision`，`mark … draft` 會保留它，重派後審查範圍是否多含其他工單的 commit 沒有實測（改檔前 `blocked` 的重派已實測）。
+3. BMAD-METHOD 7.0～7.2 的專案：CT 讀的是 `bmad7-guide` 的版號，專案停在舊版時不會提醒，Amelia 的 `auto` 叫不到時會怎樣沒有實測。
+4. Antigravity CLI 跑 `bmad7` 的執行與審查層、Codex Worker 跑 v7 skill：沒有實測（驗收只用 Claude Code Worker）。
+5. Amelia 的 `ORCHESTRATE` 與審查深度 `high`：沒有在 CT 工單內跑過（`ORCHESTRATE` 工單沒寫就不用）。
+6. 票證放在外部 tracker（Sofia 推到 GitHub Issues、Jira 等）的 v7 專案：沒有在 7.3.0 跑過（塔台回寫會以 exit `2` 結束、要在 tracker 上改，是 7.2.1 時以腳本驗的）。
+7. 從 v6 遷移、仍寫舊 `story-<slug>-plan.md` 的專案：`tickets.py find`／`mark` 認得舊檔名（以腳本實測），Amelia 在舊 plan 上續跑沒有以真 Worker 跑過。
+8. 舊的互動 `bmad-build` 在 7.3.0：沒有重測（驗收只跑了 `bmad-build-auto`）。
+9. v6 一張工單多個 story、結果不同時的工單狀態彙總（有 story 沒做完 → `PARTIAL`、任一 `FAILED` → `FAILED`）：只照規則紙上核對；驗收時兩個 story 都 `done`，只跑到「全部 `done` → `DONE`」。
+
+6.14.0-pre.1 的九項：Amelia `auto` 跑完、`commit=none`、`fixes=handoff`、審查 `low`／`medium`、result 檔監看、塔台回寫與重派前清除、v6 多 story 已實測，移到〈實機驗證〉；
+7.0～7.2 專案、Antigravity CLI／Codex 照列（3、4）；舊 `bmad-build*` 拆成已實測的 `bmad-build-auto` 與未重測的互動 `bmad-build`（8）；從 v6 遷移的舊 plan 名改列 7。
+6.13.0 的已知未驗（Fable、Haiku 的 API 額度 Worker 係數）、6.12.0 的五項與 6.11.0 的已知未驗本版都沒有改，仍照各自的段落。
 
 ## 6.13.0 <small>2026-12-24</small> {#v6-13-0}
 
@@ -808,130 +933,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.13.0），
 
 `[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
-## 6.7.0 <small>2026-12-08</small> {#v6-7-0}
-
-
-> **正式版：內建 BMAD-METHOD v7 的方法論轉接（adapter `bmad7`），與 v6 的 `bmad` 並列，預設仍是 v6。** BMAD v7 是全面重建：很多 skill 名稱沒變、意思卻變了（`bmad-build`、`bmad-build-auto`、
-> `bmad-code-review`…），狀態也不同（v7 的 build 停在 `built`，`done` 要由人或編排者寫），所以 v6 與 v7 不能共用同一份 adapter。
-> **預設仍是 v6**：`methodology` 沒設（`auto`）時只會選 `bmad`，**永遠不會自動選 `bmad7`**；要用 v7，專案設定寫 `methodology: bmad7`（或對單張工單說「這張用 bmad7 做」）。
-> `auto` 選到 `bmad`、而工單的 repo 是 v7（或 v6→v7 遷移中）時，派工摘要警告一次，這張工單不帶方法論，並提示怎麼設定。
-> **`built` 與 `done`**：Worker 跑 v7 的 build 停在 `built`、不寫 `done`；塔台收單判 `DONE` 之後，先確認票證是 `built`，再回寫成 `done` 並只提交那個檔。
-> 另有兩項小改動：塔台收尾清單在**不是 git repo 的專案**改成列出寫過的塔台檔與驗證證據（仍是擋住項）；決策編號超過三位數的寫法寫明。
-> 本版由 `6.7.0-pre.1`～`6.7.0-pre.4` 四個預覽版定稿；`bmad7` 已在 repo 外的暫存專案經過兩段實機驗收（不呼叫模型的安裝與回寫指令；真 Worker 跑 v7 的 skill、塔台收單回寫），見〈實機驗證〉與〈Known unverified〉。
-> **需要的 BAT**：與 6.6.0 相同（契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）；Antigravity CLI Worker 的 `agentSessionId` 判讀依 BAT `0.8.1-pre.7` 起的回傳。
-> **契約版本不變**：方法論契約仍是 `ct-methodology-adapter/v1`（只有相加的選填欄位，舊 adapter 不必改）；`bat_contract` 仍是 `2`、`summary_version` 不升、`inbox_features` 不變。
-> **plugin**：正式版 6.7.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.7.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。搭配的 `bmad7-guide` v7.2.1 另外發布。
-> **下載**：GitHub Release `ct-v6.7.0`（Latest）；6.6.0 成為上一個穩定版，Release `ct-v6.6.0` 仍可下載。
-> 內建 `bmad7.yaml` 0.1.2；`bmad.yaml` 0.2.2、`ct-adapter-pstack` 0.2.6 都只改版號。
-
-### 升級說明
-
-**從 `6.6.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定。沒有用 BMAD v7 的專案，行為和 6.6.0 相同。
-
-- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（新檔 `references/adapters/bmad7.yaml`；`methodology-adapters.md`、`work-order-system.md`、
-  `work-order-template.md`、`tower-config.md`、`onboarding.md`、`enhancement-integration.md`、`auto-session.md`、`session-wrapup.md`、`decision-log-system.md`、`SKILL.md`、
-  `adapters/bmad.yaml` 的註解、`scripts/validate-adapter.py`）、`ct-help`、`ct-exec`（一句）、`ct-insights`（讀決策編號的正則）；其餘 4 個只改版號。
-- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.7.0。
-- **要用 BMAD v7**：
-  1. 安裝 BMAD v7 並由你先跑過 `bmad setup`；Worker 不會在工單裡替你跑 setup 或安裝任何東西。
-  2. 另外安裝 `bmad7-guide` skill（v7.2.1；BMAD v7 的中文教學與 CT 路由依據，和 v6 的 `bmad-guide` 可以同時安裝）。`bmad7` 找不到 `bmad7-guide` 時，該層退成自由文字。
-  3. 專案設定 `*config methodology bmad7 --save project`（或只在某一層用：`*config methodology_execution bmad7`），用 `*config methodology` 確認解析結果。
-  4. 其他注意事項（working tree 要乾淨、`bmad-build-auto` 要〈方法論子代理授權〉、停在 `BLOCKED` 之後怎麼重派）見安裝指南 § 2.78。
-- 一個塔台管多個 repo、其中有 v6 也有 v7：v7 的那些單用工單覆寫（「這張用 bmad7 做」）；警告依每張單自己的 repo 判斷。
-- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
-
-**從 `6.7.0-pre.1`～`6.7.0-pre.4` 升級**：換 skill 檔案即可。相對 pre.4 只多了收尾清單的非 git 例外、專案收工流程是外層、決策編號的寫法（見〈Changed〉前三項）；
-用 `methodology_adapters_path` 載入了自己的 `bmad7` 副本的，照寫明的放法（`<路徑>/bmad7/adapter.yaml`、`maintainer.kind: project-local`）並把本版 `bmad7.yaml` 合進副本（`adapter_version` 0.1.2，與 pre.3、pre.4 相同）。
-
-### Added
-
-- **內建 adapter `bmad7`**（`references/adapters/bmad7.yaml`，`adapter_version` 0.1.2、`prototype`；對應 BMAD-METHOD `>=7.0.0 <8.0.0`，以 7.2.1 核對）：
-  - 偵測 `bmad7-guide`（Claude Code、Codex、Antigravity CLI 的手動安裝，與 plugin 安裝；`current_version` 版本標記）
-  - 路由：規劃 Sofia `bmad-agent-po`（研究走 `bmad-deep-recon`）、執行 `bmad-build`（無人值守 `bmad-build-auto`）、審查 `bmad-code-review`、驗證 TEA（或 `bmad-qa-generate-e2e-tests`）；
-    派工時 ticket 參數寫成 `ticket <ref>`（例 `bmad-build-auto ticket 2.3`），每個入口的說明指向 `bmad7-guide` 的 `references/ct-routing.md`
-  - 狀態對應：`built`＋工單驗證通過 → `DONE`；`blocked` 依原因分成 `BLOCKED`（要人決定、環境問題、派錯單）與 `FAILED`（驗證或修復迴圈失敗）
-  - CT 規則優先的地方：tree 不乾淨或分支不符、plan 核准選單在 yolo 下改問塔台；上游 build 自己做的 commit 照 CT 的 commit 規則；Worker 不寫 `done`、
-    不跑 `bmad setup`（也不跑會改專案設定的 `detect_env.py write`）、不安裝、不推外部 tracker
-  - 退役與改名：從上游五份 `retired.toml` 轉寫 98 個名稱（改名 6、移除 92）
-  - Antigravity CLI：planning 層已實測；execution 或 review 層派給 Antigravity CLI Worker 時，派工摘要會提示這兩層未驗證
-- **v6 與 v7 並存規則**（`methodology-adapters.md` § 抽換 › BMAD v6 與 v7 並存，唯一權威）：`auto` 永遠不選 `bmad7`；`auto` 遇到有 v7 標記的 repo（只有 v7，或 v6→v7 遷移中兩種標記都在）→
-  派工摘要警告一次、這張工單不帶方法論、提示設定 `methodology: bmad7`；明寫 `bmad` 而 repo 是 v7、或明寫 `bmad7` 而 repo 是 v6 → 照設定、警告一次；已派出的工單不重新解析。
-  v7 標記含 `_bmad/method/scripts/tickets.py`，所以以 `-g`（使用者層）或 plugin 安裝的 v7 專案跑過 `bmad setup` 之後也認得出來
-- **塔台收單回寫 v7 票證的 `done`**（`work-order-system.md` § 回報處理流程 第 2.5 步，唯一權威）：工單的 adapter 寫了 `writeback.by: tower-closeout`、回報區有票證 ref、塔台判 `DONE` →
-  先跑唯讀的確認（`bmad7`：plan 是 `built` 才回寫）→ 在工單 repo 的根目錄跑回寫指令 → 只提交回寫改動的那一個檔（不 push）。確認不符、回寫失敗（例：外部 tracker 時 exit `2`）或提交失敗都不重試，
-  收單確認寫「未回寫」或「已回寫、未提交」與原因並告訴你，收單結果不受影響；`PARTIAL`／`BLOCKED`／`FAILED` 不回寫
-- **重派前的方法論準備**（`work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備，唯一權威）：重派同一個方法論工作項前，塔台先照 adapter 的 `handoff.redispatch` 處理
-  （`bmad7`：plan 是 `blocked` → 改回 `draft`、從規劃重來，並只提交那個 plan）；任何一步失敗 → 不重派並告訴你原因。停下的原因要先由你或另一張工單排除，塔台不代刪、不代提交
-- **契約相加的選填欄位**（`methodology-adapters.md` 欄位表，仍 `v1`，舊 adapter 不必改）：`detection.project_markers`（`present_any`／`absent_all`）；`handoff.writeback.by` 的值 `tower-closeout`
-  與選填 `command`、`precheck`、`commit_after`、`commit_path_json`；`handoff.redispatch`；`retired_names` 的 `kind` 建議值加 `renamed`、`removed`；probe 的 `search` 寫相對路徑時以 repo 根目錄為基準（寫明）；
-  用 `methodology_adapters_path` 載入內建 adapter 副本的放法（`<路徑>/<id>/adapter.yaml`、`maintainer.kind: project-local`）
-- `validate-adapter.py`：檢查上述新欄位的結構與佔位字（只用 `{ref}`、`{project-root}`）；測試加內建 `bmad7` 與好、壞樣本
-- 派工摘要範例（`work-order-system.md`）、工單範例 D（`work-order-template.md`）、`*config methodology bmad7` 範例（`tower-config.md`）、`*onboard` 主題 5 的說明、`ct-help` 一段；
-  `ct-exec` 一句：`writeback.by: tower-closeout` 時 Worker 不回寫，只寫「由塔台收單回寫」與 ref
-
-### Changed
-
-- **收尾清單在不是 git repo 的專案**（`session-wrapup.md`）：專案資料夾不是 git repo（`git rev-parse --is-inside-work-tree` 失敗）時，「塔台檔案已 commit」這一項改判
-  「列出本次寫過的塔台檔（路徑＋大小或修改時間）＋驗證證據（例：`check-frontmatter.py` 的結果）」。仍是擋住項，列不出來就不通過，不是放寬；是 git repo 時照舊 commit。
-  不是 git repo 時「本機領先 origin」寫「不是 git repo」，收工出口不 push
-- **專案自訂的收工流程是外層**（`session-wrapup.md` § 專案擴充）：本地規則裡含「收工」字樣的流程照做，CT 收尾清單放在它的最後一步執行；本地規則仍不得取消或放寬 C0～C6
-- **決策編號超過三位數**（`decision-log-system.md` § D### 編號規則）：寫法改成「`D` 加三位以上數字（從 001 起，超過 999 照常往上，不補到固定位數）」；
-  `ct-insights` 的 `ct-session-stats.py` 讀決策編號的正則從三到四位放寬成三位以上，`ct-workflow-prefilter.py` 同步；測試加五位數的案例
-- **Antigravity CLI Worker 的 `agentSessionId` 判讀**（`auto-session.md` § Antigravity CLI Worker 第 2 點）：鍵在不在以 BAT MCP 回傳的原始 JSON 為準；
-  agy Worker 剛開工時值是 `null` 屬正常（鍵存在、值為 `null` ≠ 鍵不存在）。支援判斷的規則不變
-- **派工確認逾時的常見原因**（`auto-session.md` § Worker 啟動確認 exit `8`）：補 claude Worker 的「是否信任此資料夾」詢問（預設選項是離開）；處理不變：不重派、不代按，
-  請你在 Worker 分頁選信任。Antigravity CLI Worker 不會遇到
-- **設定檔的兩種寫法**（`tower-config.md` § 持久化檔案格式）：project／global 設定檔可以是頂層扁平鍵，也可以包在 `control-tower:` 底下；同一個檔不要混用；
-  `*config --save` 寫回時保留原寫法，新建的檔寫 `control-tower:` 格式
-- `auto-session.md` § 塔台換新對話 第 5 點改名〈驗證狀態〉、第 6 點同步：CT 端（`*clear` 全過後交給 BAT 換新、讀 BAT 的門檻值）已在塔台實機跑過（見〈實機驗證〉）；判斷規則不變
-- `methodology-adapters.md`：`methodology` 選項說明、§ 解析步驟、§ 分層疊加 第 4 點、§ runtime 支援、§ 散布與搜尋順序、§ 未來介接、§ 引入方式 的建議表各加 `bmad7`；
-  `SKILL.md` § Methodology Adapters、`enhancement-integration.md` § Level 2 加摘要與引用
-- 相對預覽版：「6.7.0-pre.N+」等引入標記改寫成 6.7.0，預覽標示改成正式版；`methodology-adapters.md` § Beta 實作狀態 的三列預覽併成一列。
-  除了上面前三項（非 git 例外、收工流程、決策編號），規則行為與 6.7.0-pre.4 相同
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.7.0 列）、`methodology-adapters.md` 版本歷史、
-  `memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml`／`bmad7.yaml` 的版號註解；`ct-adapter-pstack` 版號 6.7.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6、`bmad7` 0.1.2）
-- 安裝指南：§ 2.78 改寫成正式版；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
-
-### Unchanged
-
-- `methodology: auto` 對 v6 專案的解析：`bmad-guide` 有裝就是 `bmad`，否則 `none`（與 6.6.0 相同）；沒有用 BMAD v7 的專案行為與 6.6.0 相同，什麼都不用改
-- `adapters/bmad.yaml` 的路由、狀態對應、退役名稱、`version_range`（`<7.0.0`）都不變（只改註解，`adapter_version` 仍 0.2.2）；只有 `### BMad 工作流程` 舊段的舊工單照舊讀成 `bmad`
-- 方法論契約版本 `ct-methodology-adapter/v1`；`tracker` 沒有加新欄位（`bmad7` 用 `tracker: {}`，`ct-status sync` 對它不比對）
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值不變；`menu_open` 的形狀與語意、`--set-role` 的呼叫與輸出解析、BAT 最低版號都不變
-- 設定鍵與值域、命令都不變（`bmad7` 是 `methodology` 一般的 adapter id）
-- 6.6.0 的收尾清單 `*clear`（除上述非 git 例外）、context 門檻提醒、BAT 自動換新都不變；Worker 端除了 `ct-exec` 那一句之外只改版號
-
-### 實機驗證（已驗證）
-
-- `bmad7` 第一段（在 repo 外的暫存專案，全程不呼叫模型）：以三種方式安裝 BMAD v7 7.2.1 並量了 v7 的安裝標記、以腳本跑完 `bmad setup`、實際跑了塔台的回寫指令（repo 內的票證成功、外部 tracker 失敗）
-- `bmad7` 第二段（真 Worker）：Claude Code Worker 跑 `bmad-build-auto`（oneshot）、`bmad-build`（oneshot、full；Checkpoint 1 在 yolo 下改問塔台，答覆後繼續）、`bmad-deep-recon`，都在工單裡跑完；
-  Antigravity CLI Worker 跑 `bmad-deep-recon`（自動載入工作區 `.agents/skills/`，沒有降級）；塔台在真正的收單流程裡跑回寫前確認、回寫與只提交 plan；
-  上游 build 遇到 working tree 不乾淨時，在改程式之前回 `blocked`
-- 6.6.0 列為未驗證的兩項已在塔台實機跑過：`*clear` 之後由 BAT 自動換新對話（排程 → `/clear` → `/control-tower` → 新塔台宣告後完成），以及 context 門檻提醒（用量超過 BAT 的門檻值時出現）
-
-### Known limitations
-
-- Claude Code 有時會把沒有要求背景執行的子代理改成非同步執行（驗收中 4 次裡 2 次），結果都有正常交回。Worker 等結果交回再往下做，不算違反上游「同步子代理」的要求；`bmad7.yaml` 只加註，不改欄位值
-
-### Known unverified
-
-1. Codex Worker 跑 v7 的 skill：未實測。
-2. Antigravity CLI 的 execution 與 review 層（`bmad-build`、`bmad-build-auto`、`bmad-code-review`）：未實測；派這兩層給 Antigravity CLI Worker 時派工摘要會提示。
-3. 重派前處理的整段流程（清掉 blocked → 重派 → build 從規劃重來）：指令與判斷已在暫存的票證專案以 `tickets.py` 逐步實跑，重派後的 build 未實測。
-4. `-g`（使用者層）或 plugin 安裝的 v7 專案：`bmad setup` 之前認不出是 v7（已知漏報），跑過 setup 之後靠 `_bmad/method/scripts/tickets.py` 認出；這兩種安裝方式的標記只在暫存專案以腳本量過，沒有在這樣安裝的專案裡實際派工。
-5. v6 沒有 `_bmad/method/scripts/tickets.py` 只對照過 6.12.4；更早的 v6 版本未查。
-6. 在 coding tool 裡由 `bmad` 帶的 `bmad setup`（設定題、導覽、star 提示）：未實測（以腳本與預設答案跑）。
-7. 上游 v7 改版很快，`bmad7` 是 7.2.1 的快照，可能落後；落後時路由以 `bmad7-guide` 為準，派工摘要會提示更新 adapter。
-8. 收尾清單 C6 的非 git 例外：只有規則文字，沒有在不是 git repo 的專案實機跑過。
-
-6.6.0 列的第 3、4 項（Codex、Antigravity CLI 在對話中換新的指令；status line 有沒有寫 `ctx-bridge/1` 檔）本版沒有改，仍照 `[6.6.0]`。
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 93 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 94 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 83 版與九個世代
+- [演進史](./evolution)：更早的 84 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

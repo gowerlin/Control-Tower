@@ -208,7 +208,8 @@ your-project/
 - `off`：僅顯示文字複製提示（傳統行為）
 
 **派工摘要的方法論行**（格式依 `methodology-adapters.md` § 解析步驟 第 7 步）：每層一行，
-`方法論：<層> → <adapter>/<workflow>（<upstream 版本> / adapter <adapter_version>，來源：<內建／外部 skill／專案本地>）`；
+`方法論：<層> → <adapter>/<workflow>（<upstream 版本> / adapter <adapter_version>，來源：<內建／外部 skill／專案本地／專案本地（methodology_adapters_path）>）`；
+經 `methodology_adapters_path` 載入的 adapter（`maintainer.kind: project-local`）寫「專案本地（methodology_adapters_path）」；那裡找不到時會一路落到內建，來源欄就是「內建」（`methodology-adapters.md` § 散布與搜尋順序）。
 只用到一層就只有一行。降級、能力落差、常駐注入（`methodology_guard`、`always_on_tokens`）在同一區塊多一行提示。
 工單沒有任何層由 adapter 負責時，不顯示方法論行；但第 2.4 步自動加了邊界段時，仍顯示那一行提示
 （例：`⚠️ pstack SessionStart 注入開著（~4328 tokens）：已加方法論邊界（不使用 pstack:*）`）。多層範例：
@@ -231,8 +232,10 @@ BMAD v7（`bmad7`，v6.7.0+）的方法論行與 v6／v7 並存的警告（規�
 
 ```
    # 明寫 methodology: bmad7，本單 execution 層派給 Antigravity CLI Worker（只有 planning 層時不寫這個警告）
-   方法論：execution → bmad7/bmad-build-auto（bmad7-guide v7.2.1 / adapter 0.1.2，來源：內建）
-   ⚠️ bmad7 的 execution／review 層在 Antigravity CLI 上未驗證；bmad-build-auto 需要同步子代理（〈方法論子代理授權〉）
+   方法論：execution → bmad7/bmad-agent-dev auto（bmad7-guide v7.3.0 / adapter 0.2.1，來源：內建）
+   ⚠️ bmad7 的 execution／review 層在 Antigravity CLI 上未驗證；Amelia 帶 commit=none，commit 由 Worker 照 CT 規則做
+   # 舊工單明寫已棄用的 bmad-build-auto（retired_names kind: deprecated）：照派，加一行提示
+   ⚠️ bmad-build-auto 在 BMAD-METHOD 7.3.0 已棄用（仍可執行），之後的工單改用 bmad-agent-dev auto；bmad-build-auto 需要同步子代理（〈方法論子代理授權〉）
    # methodology: auto、本單 repo 是純 v7（R-4 ①）：本單不帶方法論
    ⚠️ 這個 repo 是 BMAD v7（.claude/skills/bmod-method/bmod.toml），CT 預設仍用 v6 的 bmad；本單不帶方法論，要用 v7 請設 methodology: bmad7
    # methodology: auto、v6 與 v7 標記都在（R-4 ②，同樣不帶方法論）
@@ -247,7 +250,9 @@ BMAD v7（`bmad7`，v6.7.0+）的方法論行與 v6／v7 並存的警告（規�
 各方法論 workflow 的派發限制（退役／改名、必要段落、CT 覆寫規則）不寫在本檔，以該 adapter 描述檔為準。
 bmad 見 [adapters/bmad.yaml](adapters/bmad.yaml)：`retired_names`（舊名 → 新名）、`workorder.required_when`
 （例：`bmad-build-auto` 要加 `### Autonomous Contract`）、`worker.ct_overrides`（例：`bmad-loop` 不當一般工單 workflow 派發）。
-BMAD v7 見 [adapters/bmad7.yaml](adapters/bmad7.yaml)（同樣的欄位；v7 的 build 停在 `built`，`done` 由塔台收單回寫，見 § 回報處理流程 第 2.5 步）。
+v6 spec 流程的一張執行工單可以涵蓋多個 story（每個 story 各叫一次 `bmad-build <spec-folder> <story-id>`）：規則只寫在 `adapters/bmad.yaml` `workorder` 〈spec 流程的 story 對應〉（v6.14.0+）。
+BMAD v7 見 [adapters/bmad7.yaml](adapters/bmad7.yaml)（同樣的欄位；v7 的 build 停在 `built`，`done` 由塔台收單回寫，見 § 回報處理流程 第 2.5 步；v6.14.0 起執行層是 Amelia `bmad-agent-dev`，`kind: deprecated` 的舊名工單明寫時照派、派工摘要提示已棄用）。
+派 v7 執行層工單前，塔台確認專案設了 `active_initiative`（`_bmad/custom/config.user.toml`；沒設時 Amelia 看到的是「no active ticket tree」，result 檔與 `deferred-work.md` 落在輸出資料夾根）；沒設就請使用者先設，Worker 不改設定（`adapters/bmad7.yaml` `worker.requires.setup`）。
 workflow 名稱查不到時的處理見 [methodology-adapters.md](methodology-adapters.md) § 降級。
 
 ## 派發前 overlap check（v4.4.0+）

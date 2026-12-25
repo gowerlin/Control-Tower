@@ -1644,6 +1644,10 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 | `terminal:created-externally` | 外部建立的終端 → UI 同步（縮圖 + xterm） |
 | `terminal:notify` | 通知事件 → Toast + Badge 冒泡 |
 
+**要知道 BAT 版本**（v6.14.0 記載；只給人看、寫回報或判讀上表的版號需求用，CT 不據此改變派工或降級，§ 舊版 BAT 降級規則）：讀 `<BAT 安裝目錄>/resources/package.json` 的 `version`
+（Windows 預設 `C:\Program Files\BetterAgentTerminal\resources\package.json`），或執行 `"${BAT_HELPER_NODE:-node}" "$BAT_HELPER_DIR/bat-terminal.mjs" --version`（印 `bat-terminal.mjs v<版號>`，讀的是同一個 `package.json`；不需要 `BAT_REMOTE_*`、不連線、exit `0`）。
+不要用 `BetterAgentTerminal.exe --version`（不印版號）。
+
 ### 向下相容
 
 - 非 BAT 環境：所有 BAT env vars 不存在 → 跳過 BAT 路由 → 走現有降級鏈

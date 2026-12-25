@@ -230,7 +230,7 @@ methodology:
 | 段落 | 何時 | 內容 |
 |---|---|---|
 | `### 方法論工作流程` | 有任何層由 adapter 負責 | 人讀鏡像：每層的 adapter／workflow，加 adapter `workorder.annotations` 宣告的標注 |
-| adapter `workorder.required_when` 指定的段落 | 該 workflow 被選用 | 例：bmad `bmad-build-auto` → `### Autonomous Contract` |
+| adapter `workorder.required_when` 指定的段落 | 該 workflow 被選用 | 例：bmad `bmad-build-auto`、bmad7 `bmad-agent-dev auto`（Amelia 無人值守）→ `### Autonomous Contract` |
 | `### 方法論邊界` | `methodology_guard: warn` 時塔台自動加（§ 與 hook／session 路由的相處規則 第 2 點；**沒有任何層由 adapter 負責的工單也加**）、adapter `required_when` 要求、本單開放方法論子代理寫入、或本單要用 § 引入方式 ③ 的本地副本（也可只在執行步驟指名，不加本段） | 本單使用／不使用哪些方法論 skill、子代理是否可寫、不開分支／不 push、交付層是否開放、用了要記、compact／resume 後重讀。範本只寫在 `work-order-template.md` 標準模板的 `### 方法論邊界`（兩種變體），本檔不複述 |
 | 回報區 `### 方法論執行紀錄` | 有任何層由 adapter 負責、本 session 呼叫了任何方法論 skill、或 Worker 看到注入標記 | 下方「`### 方法論執行紀錄` 的內容」 |
 | 回報區 `### 方法論狀態回寫` | 有 `writeback` 或主方法論有 `tracker`（**沒有任何層由 adapter 負責的工單也保留**，與 v5.12.6 一律有的 `### sprint-status.yaml 已更新` 一致；P-1，T0314） | 回寫了什麼、在哪；用不到時填「不適用」。`writeback.by: tower-closeout`（v6.7.0+）時 Worker 不回寫，只寫「由塔台收單回寫」與要回寫的 ref；填法與塔台的回寫紀錄見 `work-order-system.md` § 回報處理流程 |
@@ -319,6 +319,8 @@ Worker 怎麼帶入方法論（讀 `methodology`、依 `worker.invoke` 呼叫、
 | 負責 adapter 該層 `capabilities: none` | 塔台警告並退回主方法論；主方法論也 `none` → 該層由 CT 本身（自由文字）處理 |
 
 任何降級都不阻塞塔台，也不得替方法論編造行為：沒有 adapter 依據的 workflow 名稱，一律當自由文字處理。
+
+**已知限制**（v6.14.0 記載，機制不變）：`upstream.version_source` 是 guide skill 的 adapter（例 `bmad7` 讀 `bmad7-guide` 的 `current_version`）比對的是 **guide 的版號**，不是本單 repo 實際裝的方法論版本；guide 已是新版而專案還停在舊版時，上表「版本低於 `min_version` 或超出 `version_range`」不會觸發，需要塔台或使用者自己確認專案版本。
 
 ## 與 hook／session 路由的相處規則
 
@@ -535,6 +537,8 @@ v6 與 v7 不能共用一個 adapter：兩版有很多同名不同義的 skill�
   （目錄名不是 `_adapters` 時，腳本的 `auto` 認不得來源）。
 - 要用這個路徑載入**內建 adapter 的副本**（例：改過的 `bmad7`）：放成 `<path>/<id>/adapter.yaml`，不能直接指 CT 的 `references/adapters/`
   （內建資料夾是平放的 `<id>.yaml`，照上面的結構找不到）；副本的 `maintainer.kind` 照外部規則改成 `project-local`，留 `ct-builtin` 會被 `validate-adapter.py` M4 擋下。
+- 照 `<path>/<id>/adapter.yaml` 找不到時**不報錯**：照搜尋順序繼續往下，最後落到**目前安裝的 CT** 的內建 adapter，派工摘要的來源欄會是「內建」（v6.14.0 記載）。
+  所以驗收新版或改過的 adapter 時要看來源欄：應該是「專案本地（`methodology_adapters_path`）」，看到「內建」就是沒讀到副本。
 
 | adapter | 同步規則 |
 |---|---|
@@ -649,3 +653,5 @@ v6 與 v7 不能共用一個 adapter：兩版有很多同名不同義的 skill�
 - v6.7.0-pre.2（T0639）：預覽；依 `bmad7` 不用 LLM 的隔離驗收（T0637）修正，**契約仍 `ct-methodology-adapter/v1`、只有相加**：欄位表 `handoff.writeback` 加選填 `precheck`（`command`、`json_path`、`expect`：回寫前確認狀態，不符就不回寫）、`commit_after`、`commit_path_json`（回寫後塔台只提交改動的那個檔），用法只在 `work-order-system.md` § 回報處理流程 第 2.5 步；`kind` 建議值加 `removed`；§ 抽換 R-4 ② 遷移中（兩種標記都在）改成本單 `none`（警告句寫明同名 skill 已被換成 v7 版）；已知漏報改寫成「setup 之前」；§ runtime 支援 補 `.agent/skills` 與 `.agents/skills` 的落點差異；§ 散布與搜尋順序 補內建 adapter 副本的放法。`validate-adapter.py` M13 檢查新鍵。內建 `adapters/bmad7.yaml` `adapter_version` 0.1.0 → 0.1.1（`project_markers.present_any` 加 `_bmad/method/scripts/tickets.py`、`writeback.precheck`／`commit_after`／`commit_path_json`、`.agent/skills` 註解）；`adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.7.0-pre.3（T0641）：預覽；依 `bmad7` 真 Worker 的驗收修正，**契約仍 `ct-methodology-adapter/v1`、只有相加**：欄位表 `handoff` 加選填 `redispatch`（`check`：`command`、`json_path`、`when`；`command`；選填 `commit_after`、`commit_path_json`：重派同一個 ref 前塔台先處理方法論狀態），用法只在 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備；§ runtime 支援 `bmad7` 在 agy 上改成 planning 層已實測一次、execution／review 層未驗證（派工摘要的警告只在這兩層出現）。`validate-adapter.py` M13 檢查新鍵。內建 `adapters/bmad7.yaml` `adapter_version` 0.1.1 → 0.1.2（`handoff.redispatch`＝`tickets.py find` 是 `blocked` 時 `mark {ref} draft` 並只提交該 plan；`ticket_ref` 與 `consumes` 寫明確形式 `ticket <ref>`；`detect_env.py write` 列進 Worker 不跑的 setup 層級；`tickets.py` `pull`／`add`／`move` 與 `list_templates.py --merge` 的寫入註記；子代理被轉成背景的註記）；`adapters/bmad.yaml` 只改版號註解（`adapter_version` 仍 0.2.2）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.7.0（T0644）：正式版 MINOR（自 6.7.0-pre.4 定稿，取代 6.6.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`**（相對 6.6.0 只有相加，見 v6.7.0-pre.1～pre.3 列；pre.4 沒有改方法論）。定稿只改版號、引入標記（「v6.7.0-pre.N+」等改寫成 v6.7.0）與預覽標示，§ Beta 實作狀態 的三列預覽併成一列。內建 `adapters/bmad7.yaml` `adapter_version` 仍 0.1.2、`adapters/bmad.yaml` 仍 0.2.2（兩檔都只改版號註解）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.14.0-pre.1（T0702）：預覽；**契約仍 `ct-methodology-adapter/v1`、沒有新欄位**；§ 抽換 R-1～R-6 規則不變（v7 標記在 BMAD-METHOD v7.3.0 仍有效，`auto` 仍永遠不解析成 `bmad7`）。內建 `adapters/bmad7.yaml` 0.1.2 → 0.2.0（上游 v7.3.0：執行層改 Amelia `bmad-agent-dev`／`bmad-agent-dev auto`，`bmad-build`／`bmad-build-auto` 改列 `retired_names` `kind: deprecated`、result 檔、自由文字 `blocked_reason`、`workflow.commit=none`、`version_range` `>=7.3.0 <8.0.0`）；`adapters/bmad.yaml` 0.2.2 → 0.2.3（v6 spec 流程的 story 對應規則，`tested_version` 6.12.4 不變）。本檔只改 § 內文段落 `required_when` 的例子（加 bmad7）、§ 降級 加〈已知限制〉一句（`version_source` 比對的是 guide 版號）與本列；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.14.0（T0704）：正式版 MINOR（自 6.14.0-pre.1 定稿，取代 6.13.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`、沒有新欄位**；R-1～R-6 與欄位表不變。§ 散布與搜尋順序 補一句後果：`methodology_adapters_path` 照 `<path>/<id>/adapter.yaml` 找不到時不報錯、繼續往下，最後落到目前安裝的 CT 內建 adapter（派工摘要來源欄是「內建」）。引入標記（「v6.14.0-pre.1 記載」等）改寫成 v6.14.0。內建 `adapters/bmad7.yaml` 0.2.0 → 0.2.1（Amelia 實機驗收後的修正與註記，路由與狀態對應不變）、`adapters/bmad.yaml` 0.2.3 → 0.2.4（多 story 的狀態彙總與先 commit 工單檔）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。

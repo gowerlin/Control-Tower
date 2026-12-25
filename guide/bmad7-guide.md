@@ -81,7 +81,7 @@ CT 6.7.0 起內建第二份 BMAD 方法論轉接 `bmad7`，與 v6 的 `bmad` 並
 
 - **預設仍是 v6**：`methodology` 沒設（`auto`）時只會選 `bmad`，**永遠不會因為你裝了 `bmad7-guide` 就切到 v7**。要用 v7，專案設定 `*config methodology bmad7 --save project`，或對單張工單說「這張用 bmad7 做」。
 - **沒裝 `bmad7-guide` 時**：`bmad7` 的那一層退成自由文字，塔台照常運作。
-- **CT 6.13.0 的 `bmad7` adapter 仍以 7.2.1 測試**：派工仍用 `bmad-build`／`bmad-build-auto`，這兩個在 7.3.0 已棄用、但叫名字仍可執行，所以 v7 工單照常能派。驗證層的替代 skill `bmad-qa-generate-e2e-tests` 在 7.3.0 已退役，叫不到時那一步退成自由文字。改由 Amelia（`bmad-agent-dev`）執行的 CT 支援預計在之後的 CT 版本（見[7.3.0 的重點](#v730)）。
+- **CT 6.14.0 起，`bmad7` 的執行層是 Amelia**：`bmad7` adapter 0.2.1 對應 BMAD-METHOD 7.3.0，無人值守派 `bmad-agent-dev auto ticket <ref> commit=none`（Amelia 不 commit，由 Worker 照 CT 的規則提交）、監看 result 檔（`*-result.md`）、Amelia 用自由文字寫的 `blocked` 對應工單 `BLOCKED`，已在 7.3.0 的暫存專案以真的 Claude Code Worker 驗收。舊的 `bmad-build`／`bmad-build-auto` 只在工單明寫時照跑，派工摘要提示已棄用；驗證層的替代改成 Amelia 的 `TEST`。專案要 BMAD-METHOD 7.3.0 以上：還在 7.0～7.2 的先升級（`bmad setup`），或留在 CT 6.13.0（CT 讀的是 bmad7-guide 的版號，不會替你檢查專案版本）；v7 專案另要設 `active_initiative`（見[安裝 › 從 6.13.0 升級到 6.14.0](/install#upgrade-6140)）。CT 6.7.0～6.13.0 的 `bmad7` 以 7.2.1 測試，派的是 `bmad-build`／`bmad-build-auto`（見[7.3.0 的重點](#v730)）。
 - **v7 專案保護、`built` 與 `done`、重派前清掉 blocked**：見[功能總覽 › BMAD v7（`bmad7`）](/features#bmad7)。
 
 塔台讀它（你不用做任何事），和你自己直接問它，讀的是同一份 skill。
@@ -168,7 +168,7 @@ codex plugin add bmad7-guide@control-tower</code></pre></div>
 - **版號跟 BMad-Method v7 走，不跟 CT。** CT 發版時它不會跟著出新版；上游出新的 7.x 後才用 `*update` 更新。
 - 版號寫在 `SKILL.md` 正文的 `current_version` 標記；啟動版本檢查比對的就是這個標記。
 - bmad7-guide 每發一版，本頁的版本資料同一輪更新。plugin `bmad7-guide@control-tower` 的版號由同一份版本資料產生，公開站重推時跟著更新。
-- 上游 v7 改版很快，CT 6.13.0 內建的 `bmad7` 仍是 7.2.1 的快照（bmad7-guide 已是 v7.3.0，見[和 CT 的關係](#ct)）；兩者落後時，路由以 `bmad7-guide` 為準。
+- 上游 v7 改版很快，CT 6.14.0 起內建的 `bmad7` 是 7.3.0 的快照（6.7.0～6.13.0 是 7.2.1，見[和 CT 的關係](#ct)）；兩者落後時，路由以 `bmad7-guide` 為準。
 
 ## 延伸閱讀 {#further}
 

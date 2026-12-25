@@ -1,4 +1,4 @@
-# CT methodology adapter — BMAD-METHOD（CT 內建預設；v6.13.0）
+# CT methodology adapter — BMAD-METHOD（CT 內建預設；v6.14.0）
 # 契約（欄位意義、必填、組合規則、降級）：../methodology-adapters.md（唯一權威定義）
 # 本檔只放名稱、對照與連結，不含 BMad-Method 或 bmad-guide 的 skill 原文。
 # 由 spec 原型 BMad-Control-Tower/spec/方法論介接/adapters/bmad/adapter.yaml（0.1.0-prototype，T0298）轉入（T0300）。
@@ -7,7 +7,7 @@
 schema: ct-methodology-adapter/v1
 id: bmad
 display_name: BMAD-METHOD
-adapter_version: 0.2.2               # 0.2.1：probe 依 runtime 分開（guide-skill 拆成 guide-skill-claude／guide-skill-codex，各 probe 加 runtime）、刪掉 guide-claude-plugin 第 2 個 search（CT v6.0.0-beta.8）；0.2.2：runtimes 加 antigravity、worker.invoke.antigravity、probe guide-skill-antigravity（CT v6.5.0）
+adapter_version: 0.2.4               # 0.2.4：〈spec 流程的 story 對應〉加第 6 點（多個 story 的狀態彙總）、第 7 點（多個 story 時先 commit 工單檔），status_mapping 加一行引用註解（CT v6.14.0，路由、狀態對應、tested_version 不變）；0.2.3：spec 流程的 story 對應規則（workorder 〈spec 流程的 story 對應〉、handoff 跟著寫明；CT v6.14.0-pre.1 預覽，路由、狀態對應、tested_version 不變）；0.2.1：probe 依 runtime 分開（guide-skill 拆成 guide-skill-claude／guide-skill-codex，各 probe 加 runtime）、刪掉 guide-claude-plugin 第 2 個 search（CT v6.0.0-beta.8）；0.2.2：runtimes 加 antigravity、worker.invoke.antigravity、probe guide-skill-antigravity（CT v6.5.0）
 adapter_status: prototype           # prototype / stable / deprecated；隨 CT v6 發行；CT 正式版 6.0.0 仍維持 prototype（要不要改 stable 另行評估）
 maintainer:
   kind: ct-builtin                  # ct-builtin / external-skill / project-local
@@ -186,9 +186,24 @@ workorder:
     - workflow: bmad-build-auto
       section: "### Autonomous Contract"
       fields: [monitor_artifact, terminal_status_source, required_closeout]
-      monitor_artifact: "{implementation_artifacts}/spec-*.md、<spec-folder>/stories/<id>-*.md，或 {implementation_artifacts}/bmad-build-auto-result-*.md"
+      monitor_artifact: "{implementation_artifacts}/spec-*.md、<spec-folder>/stories/<id>-*.md（一張工單涵蓋多個 story 時每個 id 各一份），或 {implementation_artifacts}/bmad-build-auto-result-*.md"
       terminal_status_source: spec frontmatter `status`（done / blocked）
       required_closeout: 見 status_mapping.required_report
+  # ── spec 流程的 story 對應（CT v6.14.0 起；本段是唯一權威，其他檔只寫一句摘要並引用這裡）──
+  # 1. 一張執行工單可以涵蓋 <spec-folder>/stories.yaml 的 1 個以上項目。Worker 對每個 story 各執行一次 bmad-build <spec-folder> <story-id>
+  #    （無人值守 bmad-build-auto 也是一個 id 一次：上游每次只處理一個 stories.yaml 項目，tag v6.12.4 src/bmm-skills/ship/bmad-build-auto/step-01-clarify-and-route.md:39），
+  #    每個 story 各留一份 <spec-folder>/stories/<id>-<slug>.md（上游 folder+ID 叫法產生的 story spec）。
+  # 2. 本單涵蓋哪些 story id 記在工單既有欄位：frontmatter methodology.layers.execution.detail（例 "stories 1, 2（<spec-folder>）"），內文 ### 方法論工作流程 鏡像；
+  #    不新增 frontmatter 鍵。回報區每個 story 各列 required_report。
+  # 3. 自由描述叫法（goal-text：bmad-build <一句話 / issue / 檔案>，產出 {implementation_artifacts}/spec-*.md）只用在不屬於 stories.yaml 的工作。
+  # 4. CT 不在方法論產出檔（SPEC.md、stories.yaml、story spec、spec-*.md）加自己的欄位，追蹤資訊只放 CT 工單。
+  #    既有專案的這些檔裡多出的非上游鍵當舊資料：不再寫、不刪。上游的 status 等欄位照上游流程寫（handoff.writeback）。
+  # 5. 回寫（handoff.writeback）每個 story 各自做。
+  # 6. 工單狀態的彙總（一張工單多個 story、結果不同時；CT v6.14.0 起）：全部 story done（且工單閘門通過）→ DONE；任一 story 落在 FAILED（status_mapping）→ FAILED；
+  #    其他情況（有 story 沒做完，含 blocked 待外部條件或要人決定）→ PARTIAL，回報區逐 story 列狀態與阻擋原因。每個 story 先照 status_mapping 各自判，再照本點彙總。
+  # 7. 涵蓋多個 story 時，Worker 開工改完工單 IN_PROGRESS 後、第一次叫 bmad-build 之前，先 commit 工單檔（CT v6.14.0 起）：bmad-build 開工要乾淨的 working tree
+  #    （tag v6.12.4 src/bmm-skills/ship/bmad-build/step-01-clarify-and-route.md:80），完成時自己本機 commit（step-05-present.md:21、step-oneshot.md:83），
+  #    不先 commit 的話第一個 story 就會停下，或把工單檔夾進上游的 commit。一張工單一個 story 時照 ct-exec 原本的開工 commit 規則。
   legacy:
     section_heading: "### BMad 工作流程"   # 舊工單照讀，視為 methodology.adapter = bmad
     observation_key: bmad_workflow        # ECC observation 舊鍵；v6.0.0-beta.10 起 ECC Level 1 退場、不再寫 observation，只留作識別舊紀錄
@@ -220,6 +235,7 @@ worker:
 # ── 驗證閘門與狀態對應 ──────────────────────────────────
 status_mapping:
   source: spec frontmatter `status`（`{implementation_artifacts}/spec-*.md` 或 `<spec-folder>/stories/<id>-*.md`）
+  # 一張工單涵蓋多個 story 時：每個 story 照下列規則各自判，再照 workorder 〈spec 流程的 story 對應〉第 6 點彙總成工單狀態（CT v6.14.0 起）。
   rules:
     - when: "status: done，且工單驗證閘門通過"
       ct_status: DONE
@@ -260,7 +276,7 @@ handoff:
   produces:                              # 本方法論在某層的產出，可交給下一層（同一或其他 adapter）
     - layer: planning
       kind: story-spec
-      artifact: "<spec-folder>/stories/<id>-<slug>.md 或 {implementation_artifacts}/spec-*.md"
+      artifact: "依 stories.yaml 派的工作在 <spec-folder>/stories/<id>-<slug>.md；{implementation_artifacts}/spec-*.md 只給 goal-text（不屬於 stories.yaml 的工作）；見 workorder 〈spec 流程的 story 對應〉"
       status_field: frontmatter status   # draft / ready-for-dev / in-progress / in-review / done / blocked
     - layer: planning
       kind: epic-spec
@@ -268,12 +284,12 @@ handoff:
   consumes:
     - layer: execution
       kind: story-spec
-      how: "bmad-build <spec-folder> <story-id>（folder+ID dispatch）"
+      how: "bmad-build <spec-folder> <story-id>（folder+ID dispatch；一張工單涵蓋多個 story 時每個 story 各叫一次，見 workorder 〈spec 流程的 story 對應〉）"
     - layer: execution
       kind: goal-text
-      how: "bmad-build <一句話 / issue / 檔案>"
+      how: "bmad-build <一句話 / issue / 檔案>（只用在不屬於 stories.yaml 的工作）"
   writeback:                             # 別家 adapter 執行了本方法論產出的 story 時，誰回寫狀態
-    target: story spec frontmatter status、sprint-status.yaml（有用時）
+    target: story spec frontmatter status、sprint-status.yaml（有用時）；一張工單涵蓋多個 story 時每個 story 各自回寫
     by: worker-step                      # 工單步驟要求 Worker 回寫；塔台 *sync 複查（沿用 work-order-system.md 雙層保障）
 
 # ── 進度追蹤檔（*sync／ct-status sync 用）────────────────

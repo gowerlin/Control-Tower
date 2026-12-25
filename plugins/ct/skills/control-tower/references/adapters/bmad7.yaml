@@ -3,13 +3,16 @@
 # 本檔只放名稱、對照與連結，不含 BMAD-METHOD 或 bmad7-guide 的 skill 原文。
 # 預設仍是 v6：methodology: auto 永遠不會解析成 bmad7（../methodology-adapters.md § 抽換 R-2）；要用 v7 必須明寫 methodology: bmad7。
 # v6 專案用 bmad.yaml（id: bmad，version_range 封頂 <7.0.0）；只有 ### BMad 工作流程 舊段的舊工單也歸 bmad，不歸本檔。
-# 上游名稱、狀態值、路徑以 tag v7.2.1（commit 5b9138e6）與 bmad7-guide v7.2.1 為準；未實測的項目在註解標「未驗證」。
+# 上游名稱、狀態值、路徑以 tag v7.3.0（commit 8ab4695d）與 bmad7-guide v7.3.0 為準；未實測的項目在註解標「未驗證」。
+# v6.14.0 起執行層改派 Amelia（bmad-agent-dev；無人值守 bmad-agent-dev auto），在 BMAD-METHOD 7.3.0 暫存專案以真 Claude Code Worker 實機驗收過（v6.14.0 記載）：
+# auto 跑到 built、commit=none 被遵守、審查 medium／low、result 檔監看、塔台回寫 done、改檔前 blocked → BLOCKED、清除後重派、審查 fixes=handoff 不改碼、舊 bmad-build-auto 照跑。
+# 未驗的範圍見 CHANGELOG [6.14.0] Known unverified（status_mapping 的 FAILED 列、改檔後才 blocked 的重派、7.0～7.2 專案、Antigravity CLI／Codex、ORCHESTRATE、外部 tracker）。
 
 schema: ct-methodology-adapter/v1
 id: bmad7
 display_name: BMAD-METHOD v7
-adapter_version: 0.1.2                 # v6.7.0-pre.3：handoff.redispatch（重派前清除 blocked）、ticket 參數寫 `ticket <ref>`、agy planning 層已實測、_bmad 腳本寫入註記（0.1.1 = v6.7.0-pre.2；0.1.0 = v6.7.0-pre.1）
-adapter_status: prototype           # 上游 v7 節奏快（v7.0.0 起 8 天 5 版），名稱與流程仍在變；實機驗收前維持 prototype
+adapter_version: 0.2.1                 # v6.14.0：Amelia 實機驗收後的修正（active_initiative、審查 commit／range 不寫 ## Code Review、舊 build-auto 的監看檔與回報項、FAILED 列未實機觸發、重派沿用 draft 檔、medium／high 審查父 session 不讀審查協定；路由與狀態對應不變）；0.2.0 = v6.14.0-pre.1：上游 v7.3.0；執行層改 bmad-agent-dev／auto、result 檔、自由文字 blocked_reason、commit=none、bmad-build*／退役名單（0.1.2 = v6.7.0-pre.3：handoff.redispatch、`ticket <ref>`、agy planning 層實測、_bmad 腳本寫入註記；0.1.1 = v6.7.0-pre.2；0.1.0 = v6.7.0-pre.1）
+adapter_status: prototype           # 上游 v7 節奏快（v7.0.0 起 8 天 5 版，7.3.0 又換執行層），名稱與流程仍在變；Amelia 執行層已實機驗收（範圍見檔頭），上游仍在變，維持 prototype
 maintainer:
   kind: ct-builtin
   owner: Control Tower
@@ -21,10 +24,10 @@ upstream:
   name: BMAD-METHOD
   url: https://github.com/bmad-code-org/BMAD-METHOD
   license: MIT                      # 另有商標聲明（TRADEMARK.md），見 Portal THIRD-PARTY-NOTICES.md
-  version_range: ">=7.0.0 <8.0.0"
-  tested_version: 7.2.1
-  version_source: bmad7-guide       # 版本從 bmad7-guide 的 marker 讀，不直接讀 v7 安裝（bmod-*/bmod.toml）
-  pinned_ref: v7.2.1                # tag；commit 5b9138e610fb5f9d16e302b4be3f5f031f440864
+  version_range: ">=7.3.0 <8.0.0"   # v6.14.0 起：Amelia 的 auto（workflow.interactive=false）7.3.0 才有；7.0～7.2 專案先升到 7.3，或留在 CT 6.13.0
+  tested_version: 7.3.0
+  version_source: bmad7-guide       # 版本從 bmad7-guide 的 marker 讀，不直接讀 v7 安裝（bmod-*/bmod.toml）；所以範圍只比對 guide 版號，不比對專案實際裝的 v7（../methodology-adapters.md § 降級 已知限制）
+  pinned_ref: v7.3.0                # tag；commit 8ab4695d53138a554fb473030fd11cfb47c6dafc
   guide:
     skill: bmad7-guide
     url: https://github.com/gowerlin/Control-Tower
@@ -78,7 +81,7 @@ detection:
       required_files:
         - references/workflow-map.md
         - references/ct-routing.md
-    # plugin 安裝：bmad7-guide 的 plugin 還沒上架（隨 bmad7-guide 發布再加進 marketplace）；先照 bmad.yaml 的寫法列，上架前不會命中。
+    # plugin 安裝：CT 6.7.0 起 marketplace 有 plugins/bmad7-guide（plugin 名 bmad7-guide）；寫法同 bmad.yaml。
     - id: guide-claude-plugin
       kind: plugin
       runtime: claude-code
@@ -105,7 +108,7 @@ detection:
       required_files:
         - references/workflow-map.md
         - references/ct-routing.md
-  min_version: 7.0.0
+  min_version: 7.3.0                # 與 version_range 下限一致（v6.14.0 起）；比對的是 bmad7-guide 的版號
   on_below_min: warn
   on_missing: manual
   # 這個 repo 是不是 BMAD v7（選填，CT v6.7.0+；../methodology-adapters.md 欄位表 detection、§ 抽換 R-4）。
@@ -118,7 +121,7 @@ detection:
       - .claude/skills/bmod-method/bmod.toml
       - .agents/skills/bmod-method/bmod.toml
       - .agent/skills/bmod-method/bmod.toml     # 上游文件寫 .agent/skills/；skills CLI 1.9.1／1.10.1 實際裝到 .agents/skills/（保留：上游 bmad 的設定掃描也列這個目錄）
-      - _bmad/method/scripts/tickets.py         # v6.7.0+：裝了 method 模組且跑過 bmad setup 才有（-g／plugin 安裝在 setup 後由此補上）；v6 只對照過 6.12.4（沒有這個檔）
+      - _bmad/method/scripts/tickets.py         # v6.7.0+：裝了 method 模組且跑過 bmad setup 才有（-g／plugin 安裝在 setup 後由此補上）；v6 只對照過 6.12.4（沒有這個檔）；7.3.0 仍裝在這裡（tag v7.3.0 skills/core-tools/bmad/scripts/setup.py:3091-3108）
     absent_all:
       - _bmad/_config/manifest.yaml
   note: 版本化發行包（BMad-Guide-Skill/bmad7-guide-v<版號>/）可供參考，runtime 事實來源是實際可用的 bmad7-guide skill
@@ -126,10 +129,10 @@ detection:
 # ── 能力宣告 ────────────────────────────────────────────
 capabilities:
   planning: full                    # Sofia bmad-agent-po（program／initiative／epic／story 票證樹）；John／Mary／Sally／Winston 經 bmad-facilitate 範本
-  execution: full                   # bmad-build（互動）／bmad-build-auto（無人值守單次）
-  review: full                      # bmad-code-review（quick／thorough）、bmad-review lens
-  verification: partial             # TEA 是外部模組；Method 內有 bmad-qa-generate-e2e-tests（只在聊天回報）
-  delivery: none                    # build 只做本機 commit，不開 PR、不 push
+  execution: full                   # Amelia bmad-agent-dev（互動）／bmad-agent-dev auto（無人值守單次）；bmad-build／bmad-build-auto 7.3.0 起棄用（仍可叫名稱執行）
+  review: full                      # bmad-code-review（low／medium／high，預設 medium；舊 quick／thorough = medium／high）、bmad-review lens
+  verification: partial             # TEA 是外部模組；Method 內是 Amelia 的 TEST（bmad-agent-dev；bmad-qa-generate-e2e-tests 7.3.0 退役）
+  delivery: none                    # Amelia 只做本機 commit（workflow.commit=local）或不 commit（none），不開 PR、不 push
 
 # ── 需求類型 → 流程路由 ─────────────────────────────────
 # reference 是 bmad7-guide 的 references/ct-routing.md 的 H2 標題（相對於偵測成功的 probe 解析出的 skill 根目錄下的 references/）。
@@ -143,28 +146,34 @@ routing:
       note: Sofia 把想法、brief、PRD 變成 program／initiative／epic 票證並切成 story；PRD、brief、UX、架構文件走 bmad-facilitate 的範本
       ct_policy: 規劃層的 agent 是對話式、會大量問使用者：塔台先對齊再派，或本層不用 yolo（衝突與防護 C5）；Sofia 推票證到外部 tracker 屬外部寫入，工單沒授權不做
     execution:
-      workflow: bmad-build
-      unattended: bmad-build-auto
+      workflow: bmad-agent-dev
+      unattended: "bmad-agent-dev auto"
+      alternatives: [bmad-build, bmad-build-auto]   # 7.3.0 起棄用（retired_names kind: deprecated）：只在工單明寫時照跑，不再是首選
       agent: bmad-agent-dev
       reference: ct-routing.md § Execution Layer
+      note: Amelia 的 BUILD（互動）或 auto（workflow.interactive=false，單一 story 或請求跑完就停）；ORCHESTRATE 自建整合分支與 worktree，工單沒寫就不用（ct-routing.md § CT Cautions 5）
     review:
       workflow: bmad-code-review
       reference: ct-routing.md § Review Layer
   bugfix:
     execution:
-      workflow: bmad-build
-      unattended: bmad-build-auto
+      workflow: bmad-agent-dev
+      unattended: "bmad-agent-dev auto"
+      alternatives: [bmad-build, bmad-build-auto]   # 已棄用，同 feature
       agent: bmad-agent-dev
       reference: ct-routing.md § Execution Layer
+      note: Amelia 的 DEBUG 先重現症狀再修、補回歸測試；auto 下重現不了或缺重現步驟 → blocked（status_mapping）
     review:
       workflow: bmad-code-review
       reference: ct-routing.md § Review Layer
   refactor:
     execution:
-      workflow: bmad-build
-      unattended: bmad-build-auto
+      workflow: bmad-agent-dev
+      unattended: "bmad-agent-dev auto"
+      alternatives: [bmad-build, bmad-build-auto]   # 已棄用，同 feature
       agent: bmad-agent-dev
       reference: ct-routing.md § Execution Layer
+      note: Amelia 的 REFACTOR（行為不變的結構調整）
     review:
       workflow: bmad-code-review
       reference: ct-routing.md § Review Layer
@@ -173,25 +182,26 @@ routing:
       workflow: bmad-deep-recon
       alternatives: [bmad-project-context]
       reference: ct-routing.md § Planning Layer
-      note: bmad-project-context 維護 repo 的 AGENTS.md 區塊（v7 改用 AGENTS.md，不是 v6 的 project-context.md）
+      note: bmad-project-context 直接維護整份精簡的 AGENTS.md（v7.3.0 起不再用標記區塊；v6 是 project-context.md）
   review:
     review:
       workflow: bmad-code-review
       alternatives: [bmad-review]
       reference: ct-routing.md § Review Layer
-      note: 只讀審查用 bmad-code-review 的 no-code 模式；bmad-review 審文件或只跑 lens、只報告不修
+      note: 只讀審查用 bmad-code-review 的 no-code 模式（workflow.fixes=handoff）；深度 low／medium／high（預設 medium）；bmad-review 審文件或只跑 lens、只報告不修
   test:
     verification:
       workflow: tea
-      alternatives: [bmad-qa-generate-e2e-tests]
+      alternatives: [bmad-agent-dev]
       reference: ct-routing.md § Verification Layer
       requires_module: tea
+      note: 替代是 Amelia 的 TEST 動作（Method 模組內；票證狀態唯讀、auto 回報 "result" null）；bmad-qa-generate-e2e-tests 7.3.0 退役
   small-change:
     execution:
       workflow: none
-      fallback: bmad-build
+      fallback: bmad-agent-dev
       reference: ct-routing.md § Execution Layer
-      note: 上游 bmad-build 自己寫明瑣碎、低風險的機械性修改不必用它
+      note: 上游寫明明顯、低風險的修改不必用 BMad skill；需要時退到 Amelia（舊 adapter 是 bmad-build）
 
 # ── 工單欄位與段落 ──────────────────────────────────────
 workorder:
@@ -199,17 +209,25 @@ workorder:
   annotations:
     - agent                         # 例：Amelia — bmad-agent-dev
     - activity                      # v7 的活動：Clarify / Plan / Build and verify / Learn and adjust（不是 v6 的 phase）
-    - reference                     # 例：bmad7-guide v7.2.1 ct-routing.md § Execution Layer
+    - reference                     # 例：bmad7-guide v7.3.0 ct-routing.md § Execution Layer
     - ticket_ref                    # BMAD 票證 ref（例 BMAD story 2.3）；塔台收單回寫 done 要用（handoff.writeback）
-    # v6.7.0+：派工時 skill 參數寫明確形式 `ticket <ref>`（例 `bmad-build-auto ticket 2.3`）。上游 bmad-build-auto step-01 規定
-    # 沒有表明是 ticket 的 ref 或標題不算 ticket，會被當成一般描述，plan 與狀態不進票證樹（tag v7.2.1 skills/method/bmad-build-auto/step-01-clarify-and-route.md:18、
-    # skills/method/bmad-agent-dev/references/unattended.md:17、docs/reference/autonomous-loop-contract.md:31）；bmad-build 接受單獨的 ref，寫 `ticket <ref>` 也一樣認得。
-    - retired_replacement
+    # v6.7.0+：派工時 skill 參數寫明確形式 `ticket <ref>`（例 `bmad-agent-dev auto ticket 2.3`）。Amelia 認得單獨的 ref（例 2.3）或 tickets/、backlog/ 下的檔
+    # （tag v7.3.0 skills/method/bmad-agent-dev/references/build.md:65）；上游 auto 範例仍寫 `auto ticket 2.3`（docs/build/autonomous-development-loops.md）。
+    # 已棄用的 bmad-build-auto 仍只把明寫 ticket 的 ref 當票證（skills/method/bmad-build-auto/step-01-clarify-and-route.md:18），所以 `ticket <ref>` 三者都通用、CT 範例照寫。
+    - retired_replacement           # 也用於 kind: deprecated（工單明寫 bmad-build／bmad-build-auto 時派工摘要提示已棄用與替代）
   required_when:
-    - workflow: bmad-build-auto
+    - workflow: "bmad-agent-dev auto"
       section: "### Autonomous Contract"
       fields: [monitor_artifact, terminal_status_source, required_closeout]
-      monitor_artifact: "票證樹內的 plan：<type>-<slug>-plan.md（tickets.py find 回傳的 plan 路徑）；非票證：{output_folder}/{active_initiative}/plan-<slug>.md（沒有 active initiative 時 {output_folder}/plan-<slug>.md）；拿不到 plan 時的退路 {output_folder}/{active_initiative}/bmad-build-auto-result-<slug>.md"
+      monitor_artifact: "result 檔：票證樹內 <type>-<slug>-result.md（tickets.py find 回傳的 plan 路徑，7.3.0 起預設 -result.md）；非票證 {initiative_folder}/<slug>-result.md；同時認舊 *-plan.md（v6 遷移專案寫 story-<slug>-plan.md，tag v7.3.0 skills/method/bmod-method/migration-1.toml:36；續跑時沿用既有 plan）。沒有票證、spec、intent 檔的臨時請求不寫 result 檔（machine summary \"result\": null）"
+      terminal_status_source: result（或舊 plan）frontmatter `status`（ready-for-dev / built / blocked）與 `blocked_reason`；加上收尾的 machine summary JSON（五鍵 result／status／changed_files／blocked_reason／unverified_risks，docs/reference/autonomous-loop-contract.md:29-37）
+      required_closeout: 見 status_mapping.required_report
+    - workflow: bmad-build-auto            # 已棄用（7.3.0），只在工單明寫時；欄位照 7.2.1 時的 plan 契約，監看檔跟著 7.3.0 的 tickets.py（v6.14.0 實測）
+      section: "### Autonomous Contract"
+      fields: [monitor_artifact, terminal_status_source, required_closeout]
+      # 7.3.0 下舊 build-auto 的 plan_file 取 tickets.py find 的 plan（tag v7.3.0 skills/method/bmad-build-auto/step-01-clarify-and-route.md:42），所以票證工作也寫 *-result.md；
+      # 已有舊 *-plan.md 時沿用它。上游的棄用提示是收尾摘要多一行（workflow.md:9），不是 SKILL.md（SKILL.md:3 只有 description）。
+      monitor_artifact: "票證樹內：tickets.py find 回傳的 plan 路徑（7.3.0 起是 <type>-<slug>-result.md，已有舊 <type>-<slug>-plan.md 時用它）；非票證：{output_folder}/{active_initiative}/plan-<slug>.md（沒有 active initiative 時 {output_folder}/plan-<slug>.md）；拿不到 plan 時的退路 {output_folder}/{active_initiative}/bmad-build-auto-result-<slug>.md"
       terminal_status_source: plan frontmatter `status`（ready-for-dev / built / done / blocked）與 `blocked_reason`；plan 內 `## Auto Run Result`
       required_closeout: 見 status_mapping.required_report
   legacy: {}                        # ### BMad 工作流程 舊段仍歸 bmad（v6），不歸本檔
@@ -224,46 +242,66 @@ worker:
     antigravity: "`/{workflow}`（agy 展開成該 skill；讀 SKILL.md 照做也算一次呼叫，ct-exec § Methodology）；planning 層（bmad-deep-recon）已實測一次：agy 自動載入工作區 .agents/skills/，以讀 SKILL.md 照做跑完、沒有降級；execution 與 review 層未驗證"
   requires:
     tools: [uv]                              # v7 skill 執行前先 uv run _bmad/scripts/render_skill.py；缺 uv 會停
-    setup: 專案已跑過 bmad setup（有 _bmad/scripts/render_skill.py）；Worker 不在工單裡跑 bmad setup
+    setup: 專案已跑過 bmad setup（有 _bmad/scripts/render_skill.py）；Worker 不在工單裡跑 bmad setup。執行層工單的專案另要設 active_initiative（_bmad/custom/config.user.toml 的 [core] active_initiative = "<相對 output_folder 的容器路徑>"）
+    # active_initiative（v6.14.0 記載）：沒設時 render_skill.py 給 Amelia 的 Environment 是「no active ticket tree」，result 檔與 {initiative_folder}/deferred-work.md 落在 output_folder 根，
+    # 即使 tickets.py 自動選到唯一的容器也一樣（tag v7.3.0 skills/method/bmad-agent-dev/workflow.md:54-58、skills/core-tools/bmad/scripts/render_skill.py:547-552）。
+    # 設法照上游 skills/core-tools/bmad/references/initiative.md:9（個人檔、gitignore）；由使用者或設定工單設，Worker 不改設定（同 bmad setup）。塔台派 v7 執行層工單前確認（../work-order-system.md § 方法論的派發規則）
     subagents:
-      only_for: [bmad-build-auto]            # build-auto 必須能開同步（blocking）子代理，否則 blocked: no subagents；bmad-build 沒有子代理時自己實作
+      only_for: [bmad-build-auto]            # 只剩已棄用的 build-auto 必須能開同步（blocking）子代理，否則 blocked: no subagents。Amelia 直接 BUILD 不需要子代理；
+      # review=medium／high 與 ORCHESTRATE 才開子代理，host 不能開巢狀子代理時改帶 review=low（同 session 兩段式審查）或 none（tag v7.3.0 docs/reference/autonomous-loop-contract.md:16）
       # 子代理被轉成背景（v6.7.0 記載）：實測 Claude Code 有時把沒有要求背景的子代理改成非同步執行（4 次裡 2 次），結果都有正常交回。
       # Worker 等結果交回再往下做，這不算違反上游「同步子代理」的要求（session.subagents.background 仍是 false）。
   asks_user:
-    - workflow: bmad-build
-      when: 開工時 working tree 不乾淨或分支與 epic 不符 → HALT 問人
-      ct_handling: yolo → 改問塔台（ct-exec § Questions For Tower）；塔台派 v7 執行層工單前先確認 tree 乾淨，或在工單寫明本單允許的既有未提交變更
-    - workflow: bmad-build
-      when: plan 完成後的 Checkpoint 1 選單（Approve and continue／Approve and stop／Review plan）
-      ct_handling: yolo → 改問塔台；或改派 bmad-build-auto
-    - workflow: bmad-build
-      when: 需要子代理的審查 lens 沒有子代理可用 → 把 lens 提示寫成檔並 HALT，請人在另一個 session 跑
-      ct_handling: yolo → 改問塔台；或改派 bmad-build-auto（沒有子代理直接 blocked）
+    # Amelia 的停止條件（tag v7.3.0 skills/method/bmad-agent-dev/references/build.md:22、:27、:36-38；build-orchestrated.md:22-24、:46-48）：互動時問人，auto 時回 blocked（status_mapping）
+    - workflow: bmad-agent-dev
+      when: 開工改檔前：預期外的未提交變更碰到要改的目標檔，或目前分支是 main／master 且呼叫端沒有明確同意 → 互動時問一次怎麼做（或要不要開 feature 分支）；與目標檔無關的未提交檔不會讓它停
+      ct_handling: yolo → 改問塔台（ct-exec § Questions For Tower）；塔台派 v7 執行層工單前確認不在 main／master（或在工單明寫同意）、目標檔沒有別的未提交改動；或改派 bmad-agent-dev auto（照樣不改檔、回 blocked）
+    - workflow: bmad-agent-dev
+      when: 票證或 result 檔已是 status done → 互動時先確認再重開；auto 時不動、回 blocked（ticket is already done）
+      ct_handling: yolo → 改問塔台；塔台不要把已 done 的票證派給執行層（要重開就在工單明寫）
+    - workflow: bmad-agent-dev
+      when: hitl 票證（tickets.toml 標要人核准）→ 互動時先問；auto／編排時標 blocked（hitl ticket requires human approval）
+      ct_handling: yolo → 改問塔台；hitl 票證由塔台先跟使用者確認再派
+    - workflow: bmad-agent-dev
+      when: 沒有票證、spec、intent 檔的新工作 → 互動時先起草 spec-<slug>.md 並給選單（Keep refining／Fresh-session handoff／Build now）；bug 重現不了、spec 與程式矛盾時也會停下問
+      ct_handling: yolo → 改問塔台；或塔台在工單寫好 spec／intent 後改派 bmad-agent-dev auto
+    - workflow: bmad-build                   # 已棄用（7.3.0），只在工單明寫時
+      when: 開工時 working tree 不乾淨或分支與 epic 不符 → HALT 問人；plan 完成後的 Checkpoint 1 選單；需要子代理的審查 lens 沒有子代理可用 → 寫成檔並 HALT
+      ct_handling: yolo → 改問塔台；或改派 bmad-agent-dev auto
     - workflow: bmad-agent-po
       when: 規劃對話、票證核准、切 story（Sofia 與 bmad-facilitate 的專家 agent 都是對話式）
       ct_handling: 塔台先對齊再派，或本層不用 yolo（C5）；yolo 下要問的題改問塔台
   ct_overrides:
-    - behavior: "bmad-build／bmad-build-auto 要求 working tree 乾淨、分支符合 epic，不符就 HALT（auto 版回 blocked）"
-      ct_rule: "yolo 下改問塔台；不為了讓 build 通過而清掉或 commit 本單以外的檔"
-    - behavior: "bmad-build／bmad-build-auto 完成時自己做本機 commit（不 push）"
+    - behavior: "Amelia（bmad-agent-dev）在 main／master（沒有明確同意）或目標檔有預期外未提交變更時停（auto 回 blocked）；已棄用的 bmad-build／bmad-build-auto 要求整個 working tree 乾淨、分支符合 epic"
+      ct_rule: "yolo 下改問塔台；不為了讓 build 通過而清掉或 commit 本單以外的檔；不替上游表示同意在 main／master 上改（工單明寫才算）"
+    - behavior: "Amelia 預設 workflow.commit=local：驗證後只 stage 任務檔並本機 commit（不 push）；commit=none 時不 commit，auto 下嚴格遵守（tag v7.3.0 skills/method/bmad-agent-dev/customize.toml:107-110）"
+      ct_rule: "Worker 叫 Amelia 時帶 workflow.commit=none（例 `bmad-agent-dev auto ticket 2.3 commit=none`，或 render 的 --set workflow.commit=none），改由 ct-exec commit 規則接手：commit 只含 affects_files、訊息含工單號；回報區記 baseline_revision 與未提交檔清單（v6.14.0 實測：render 帶 --set workflow.commit=none，Amelia 沒有 commit）"
+    - behavior: "已棄用的 bmad-build／bmad-build-auto 完成時自己做本機 commit（不 push），沒有 commit=none 可用"
       ct_rule: "照 ct-exec commit 規則：commit 只含 affects_files、訊息含工單號；上游已做的 commit 記進回報區（baseline_revision..HEAD）；tree 有本單以外的未提交檔時不讓 build 自己 commit（C6）"
+    - behavior: "bmad-code-review 無人值守（workflow.interactive=false）又沒明說要修時，上游要求帶 workflow.fixes=handoff 免得自己改程式（tag v7.3.0 skills/method/bmad-code-review/SKILL.md:18）"
+      ct_rule: "審查層工單沒明寫「要修」時，Worker 叫 bmad-code-review 帶 workflow.fixes=handoff（只報告）；要修就把修正範圍寫進 affects_files（v6.14.0 實測：帶 workflow.interactive=false＋workflow.fixes=handoff 時走 No-code review，程式與測試沒改）"
+    - behavior: "Amelia 的 review=medium／high 與 bmad-code-review 的 medium 要求父 session 不先讀審查協定（review-two-pass.md／review-high-protocol.md），協定只交給全新的審查子代理（tag v7.3.0 skills/method/bmad-agent-dev/references/review-medium.md:6、review-high.md:7；skills/method/bmad-code-review/references/review-medium.md:11）"
+      ct_rule: "Worker 叫 medium／high 審查前不要自己先讀這兩個協定檔（v6.14.0 記載：驗收時 Worker 先讀過，結果沒受影響，但違反上游的審查隔離）；要看審查怎麼做，讀上游 SKILL.md 與 review-medium.md／review-high.md 即可"
+    - behavior: "Amelia 的 ORCHESTRATE 自建整合分支、平行 worktree 與 merger 子代理"
+      ct_rule: "與 CT 的分支與隔離規則重疊：工單沒明寫就不用；隔離一律用 BAT --isolation worktree"
     - behavior: "build 最遠寫到 built；done 只能由人或編排者以 tickets.py mark 寫"
       ct_rule: "Worker 不寫 done（不跑 tickets.py mark … done）；塔台收單判 DONE 後回寫（handoff.writeback.by: tower-closeout）"
     - behavior: "bmad 啟動做網路更新檢查；首次 setup 有導覽與 star 提示；bmad setup 改專案設定"
       ct_rule: "Worker 不跑 bmad setup、不跑 bmad 導覽；setup 由使用者或專門的設定工單處理"
-    - behavior: "_bmad/scripts/detect_env.py write 改寫 _bmad/custom/config.toml（--scope team）或 config.user.toml（--scope project），並在 repo 外的系統暫存目錄留下 bmad-config-<hash>.lock（v6.7.0-pre.3 記載；tag v7.2.1 skills/core-tools/bmad/scripts/detect_env.py:14～17、:894～:897）"
+    - behavior: "_bmad/scripts/detect_env.py write 改寫 _bmad/custom/config.toml（--scope team）或 config.user.toml（--scope project），並在 repo 外的系統暫存目錄留下 bmad-config-<hash>.lock（v6.7.0-pre.3 記載；tag v7.3.0 skills/core-tools/bmad/scripts/detect_env.py:14～17、:894～:897，與 7.2.1 同行號）"
       ct_rule: "屬 setup 層級，與 bmad setup 同樣 Worker 不跑；由使用者或專門的設定工單處理"
     - behavior: "skill 發現缺 skill 時建議 npx skills add 或 plugin 安裝"
       ct_rule: "Worker 不安裝任何東西（Layer 1 寫入禁區），寫進 followups"
     - behavior: "bmad-agent-po 可把票證推到外部 tracker"
       ct_rule: "屬外部寫入：工單沒授權不做"
-    - behavior: "bmad-build 把範圍外的問題寫進 deferred-work.md"
+    - behavior: "bmad-code-review 把 defer 的發現寫進 deferred-work.md；Amelia 只在被要求 defer 時才寫（其他範圍外問題寫在回覆與 result 檔；已棄用的 bmad-build 照舊會寫）"
       ct_rule: "照寫（屬 artifacts.writes），另在回報區 followups 列出，由塔台決定是否開單"
 
 # ── 驗證閘門與狀態對應 ──────────────────────────────────
 # 方法論 done ≠ 工單 DONE（../methodology-adapters.md § 狀態對應總則）：built 只表示 build 完成、等人驗收；工單閘門沒過一律不能 DONE。
 status_mapping:
-  source: plan frontmatter `status` 與 `blocked_reason`（plan 路徑見 workorder.required_when；狀態值 draft / ready-for-dev / in-progress / in-review / built / done / blocked / dropped）
+  source: result 檔（或舊 plan）frontmatter `status` 與 `blocked_reason`，auto 時加 machine summary JSON（路徑見 workorder.required_when；狀態值 draft / ready-for-dev / in-progress / in-review / built / done / blocked / dropped，7.3.0 不變）。Amelia 結束時是 ready-for-dev / built / blocked；in-review 只有已棄用的 build 會寫
+  # 對照草案：bmad7-guide v7.3.0 ct-routing.md § Status Mapping（本檔是權威）。Amelia 的 blocked_reason 是自由文字；下方「舊 build-auto」三條的固定字串只給已棄用的 bmad-build-auto。
   rules:
     - when: "status: built，且工單驗證閘門通過"
       ct_status: DONE
@@ -274,41 +312,54 @@ status_mapping:
       ct_status: DONE
     - when: "status: ready-for-dev，但工單沒有要求只規劃"
       ct_status: PARTIAL
-    - when: "session 結束時仍是 draft / in-progress / in-review"
+    - when: "session 結束時仍是 in-progress（舊 build：也含 draft / in-review）"
       ct_status: PARTIAL
-    - when: "status: blocked，blocked_reason 是 unclear intent / intent gap / ticket not resolved / handoff conflicts with plan / matrix ambiguity / plan failed ready-for-development standard"
+    - when: "Amelia status: blocked，因為修正後檢查仍紅、根因沒解（blocked_reason 自由文字，例 verification checks remain red）"
+      ct_status: FAILED
+      note: 上游此時保留已改的檔、不回滾（tag v7.3.0 docs/reference/autonomous-loop-contract.md:18）。這一列未實機觸發（v6.14.0 記載）：要 Amelia 先嘗試修正才會走到；spec 在 Boundaries 內做不到時，Amelia 改檔前就 blocked（skills/method/bmad-agent-dev/references/build.md:45），落在下一列兜底 BLOCKED（已實測）
+    - when: "Amelia status: blocked，其他任何 blocked_reason（自由文字；例 main／master 沒有同意、目標檔有未提交變更、缺重現步驟或重現不了、spec 與程式矛盾、沒有票證的請求不明確、票證已 done、hitl 票證、必要的審查沒跑完），或 CT 認不出的原因"
+      ct_status: BLOCKED
+      note: 認不得的 blocked_reason 一律 BLOCKED（兜底）；回報區照抄原文
+    - when: "舊 build-auto status: blocked，blocked_reason 是 unclear intent / intent gap / ticket not resolved / handoff conflicts with plan / matrix ambiguity / plan failed ready-for-development standard"
       ct_status: BLOCKED
       note: 要人決定
-    - when: "status: blocked，blocked_reason 是 implementation verification failed / patch verification failed / matrix test audit failed / review repair loop exceeded 5 iterations (non-convergence)"
+    - when: "舊 build-auto status: blocked，blocked_reason 是 implementation verification failed / patch verification failed / matrix test audit failed / review repair loop exceeded 5 iterations (non-convergence)"
       ct_status: FAILED
-    - when: "status: blocked，blocked_reason 是 no subagents / version-control metadata not writable / finalization left repository dirty / missing plan_file before implementation / plan file disappeared before implementation，或 tree 不乾淨、分支不符、缺 uv、專案沒跑過 bmad setup"
+    - when: "舊 build-auto status: blocked，blocked_reason 是 no subagents / version-control metadata not writable / finalization left repository dirty / missing plan_file before implementation / plan file disappeared before implementation；或任何執行：tree 不乾淨、分支不符、缺 uv、專案沒跑過 bmad setup"
       ct_status: BLOCKED
       note: 環境問題
-    - when: "status: blocked，blocked_reason 是 blocked plan supplied / dropped plan supplied"
+    - when: "舊 build-auto status: blocked，blocked_reason 是 blocked plan supplied / dropped plan supplied"
       ct_status: BLOCKED
       note: 派錯單，塔台處理（重派同一個 ref 前沒照 handoff.redispatch 清掉 blocked）
+  # result 檔的 ## Verification & AC Proof 把必要檢查標 NOT VERIFIED 時，不能當作工單閘門通過的證據（ct-routing.md § Status Mapping）。
   required_report:
-    - plan 檔路徑
-    - plan status 與 route（oneshot / full）
-    - blocked_reason（若 blocked）
+    - result 檔路徑（舊 build：plan 檔路徑）
+    - status
+    - review（實際跑的審查等級 none / low / medium / high）與 review_model
+    - blocked_reason（若 blocked；照抄原文）
     - baseline_revision
-    - commit 範圍 baseline_revision..HEAD（上游 build 自己做的 commit 也列）
-    - deferred（build-auto）
-    - followup_review_recommended（build-auto）
-    - risk
+    - commit 範圍 baseline_revision..HEAD（上游自己做的 commit 也列）；commit=none 時列未提交檔
+    - machine summary 的 unverified_risks（auto）
+    - "result 檔 ## Verification & AC Proof 中標 NOT VERIFIED 的項目"   # v6.14.0：加引號（之前沒有引號，YAML 把 ## 之後當成註解，值只剩「result 檔」）
     - changed files 與驗證證據
     - ticket ref（有時；塔台收單回寫 done 要用）
+    - "舊 build-auto 另列：route（oneshot / full）、risk、deferred、followup_review_recommended；五鍵 machine summary 與 ## Verification & AC Proof 兩項寫「不適用」（舊 build 沒有，v6.14.0 實測）"
+    - "審查層（bmad-code-review）：審的是 commit／range 而不是票證時（plan_file 空、review_mode no-plan），上游不寫 ## Code Review 區塊，發現只在 Worker 輸出；回報區照抄發現，result 檔路徑寫「不適用（審 commit／range）」；defer 項在 {initiative_folder}/deferred-work.md（tag v7.3.0 skills/method/bmad-code-review/references/present-act.md:38、:44、mode-change.md:37）"
 
 # ── 產物（Tower 開單時要放進 affects_files）──────────────
 artifacts:
   writes:
-    - "{output_folder}/**"               # 預設 {project-root}/_bmad-output/；票證樹、plan、deferred-work.md、bmad-build-auto-result-*.md 都在 active initiative 資料夾內
+    - "{output_folder}/**"               # 預設 {project-root}/_bmad-output/；票證樹、result 檔 *-result.md（舊 *-plan.md）、epic-<slug>-result.md、deferred-work.md、
+                                         # 腦力激盪 brainstorm-<topic>/ideas.md、distill 的 distill-sources/ 與 notes/（7.3.0 起；取代 bmad-ingest 的 raw/），舊 bmad-build-auto-result-*.md
     - "_bmad/render/**"                  # render_skill.py 的輸出；bmad setup 在這裡放 .gitignore
-  user_config: bmad-project-context 改寫專案的 AGENTS.md 區塊（不是使用者層設定；用到時放進 affects_files）
+  user_config: bmad-project-context 改寫專案的 AGENTS.md（7.3.0 起整份維護、不用標記區塊；不是使用者層設定；用到時放進 affects_files）
   note: 不要寫死 _bmad-output，依 _bmad 設定的 core.output_folder
-  # _bmad/ 腳本的寫入（v6.7.0 記載；行號為 tag v7.2.1）：
-  # - _bmad/method/scripts/tickets.py：mark、note 只接受 repo store（外部 tracker 時 exit 2，skills/method/bmod-method/scripts/tickets.py:3109～:3111、:3339～:3341）；
-  #   pull、add、move 沒有 store 檢查（:2998、:3448、:3488），外部 tracker 下仍會改 repo 內的票證樹。Worker 用到這三個指令時，工單 affects_files 要列 {output_folder}/。
+  # bmad-code-review 的寫入（v6.14.0 記載）：審票證或 result 檔時在該檔 ## Code Review 下加一個 ### {date} 區塊；審 commit／range（沒有票證）時不寫任何 result 檔，
+  # defer 項一律寫 {initiative_folder}/deferred-work.md（沒有 defer 就不寫；tag v7.3.0 skills/method/bmad-code-review/references/present-act.md:38、:44）。
+  # _bmad/ 腳本的寫入（v6.7.0 記載；行號為 tag v7.3.0）：
+  # - _bmad/method/scripts/tickets.py：mark、note 只接受 repo store（外部 tracker 時 exit 2，skills/method/bmod-method/scripts/tickets.py:3262～:3265、:3500～:3503）；
+  #   pull、add、move 沒有 store 檢查（:3017、:3610、:3644），外部 tracker 下仍會改 repo 內的票證樹。Worker 用到這三個指令時，工單 affects_files 要列 {output_folder}/。
+  #   7.3.0 起 tickets.py 指令在同一台機器、同一個 OS 帳號下對同一個 store 排隊執行（POSIX flock、Windows 具名 mutex，最多等 30 s），寫入改成 atomic；指令集合與語法不變。
   # - _bmad/scripts/list_templates.py --merge <路徑>：把範本寫到指定路徑（skills/core-tools/bmad/scripts/list_templates.py:707～:720）；目標要在 affects_files 內（或 Worker scratchpad）。
   # - _bmad/scripts/detect_env.py write：setup 層級，Worker 不跑（worker.ct_overrides）。
 
@@ -318,35 +369,41 @@ handoff:
     - layer: planning
       kind: story-spec
       artifact: "story 葉檔或 tickets.toml 條目（Refined Story）；下游以 ticket ref 指名（例 2.3）"
-      status_field: plan frontmatter status
+      status_field: result 檔（舊 plan）frontmatter status
     - layer: planning
       kind: epic-spec
       artifact: "epic 票證（epic-*.md）＋ tickets/tickets.toml"
   consumes:
     - layer: execution
       kind: story-spec
-      how: "bmad-build ticket <ref>（例 bmad-build ticket 2.3；bmad-build-auto 一定要寫 ticket，見 workorder.annotations ticket_ref）"
+      how: "bmad-agent-dev ticket <ref>（無人值守 bmad-agent-dev auto ticket <ref>，例 bmad-agent-dev auto ticket 2.3 commit=none；Amelia 也認單獨的 ref，見 workorder.annotations ticket_ref）"
     - layer: execution
       kind: goal-text
-      how: "bmad-build <一句話 / plan 檔 / intent 檔>"
+      how: "bmad-agent-dev <一句話 / spec-*.md / intent 檔 / 既有 result 檔>（沒有 spec 的新工作，互動時 Amelia 先起草 spec-<slug>.md）"
   writeback:
-    target: plan frontmatter status（票證樹的 repo store；外部 tracker 時由 Sofia 在 tracker 上改）
+    target: result 檔（舊 plan）frontmatter status（票證樹的 repo store；外部 tracker 時由 Sofia 在 tracker 上改）
     by: tower-closeout                   # 塔台收單判 DONE 後回寫（../work-order-system.md § 回報處理流程）；Worker 不寫 done
     command: 'uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" mark {ref} done'   # 上游 skill 都這樣帶 --project-root；外部 tracker store 會 exit 2
-    # v6.7.0+：mark 不檢查前一個狀態（in-progress 也會直接變 done），所以回寫前先以唯讀的 find 確認 plan 是 built。
+    # v6.7.0+：mark 不檢查前一個狀態（in-progress 也會直接變 done），所以回寫前先以唯讀的 find 確認是 built。
+    # 7.3.0：mark 寫的是 result 檔（tickets.py plan_path 預設 <leaf stem>-result.md，已有舊 *-plan.md 時用它；tag v7.3.0 skills/method/bmod-method/scripts/tickets.py:2859-2864、cmd_mark :3260-3307）；
+    # mark 的指令語法不變。mark … in-progress 可選帶 --baseline <sha>（Amelia 自己會帶）；回寫 done 不需要，本檔的回寫指令不帶。
     precheck:
       command: 'uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find {ref}'
       json_path: status
       expect: [built]
-    # 回寫後 plan 是未提交的修改，下一張 v7 build 會因 working tree 不乾淨而停；塔台只提交這個 plan（mark 的 stdout JSON 的 plan 欄位）。
+    # 回寫後 result 檔（或舊 plan）是未提交的修改：已棄用的 build 會因 working tree 不乾淨而停，Amelia 在這類變更碰到目標檔時也會停；塔台只提交這個檔（mark 的 stdout JSON 的 plan 欄位）。
     commit_after: true
     commit_path_json: plan
   # v6.7.0+：重派同一個 ref 前塔台要做的事（步驟只定義在 ../work-order-system.md § 重派前回收舊 Worker 分頁 › 重派前的方法論準備）。
-  # build HALT 回 blocked 時，上游以 tickets.py mark <ref> blocked 建或改 plan（status: blocked）；之後再跑同一張票，step-01 以 blocked plan supplied 停下，
-  # 而且這個 HALT 什麼都不寫（tag v7.2.1 skills/method/bmad-build-auto/step-01-clarify-and-route.md:24、workflow.md:11）。
-  # 上游支援的重開方法：先排除原因，再 tickets.py mark <ref> <要接續的狀態>，同時清掉 blocked_at／blocked_reason；draft 重新規劃、ready-for-dev／in-progress 實作、in-review 審查
-  # （skills/method/bmad-agent-dev/references/unattended.md:32、skills/method/bmad-build-auto/help/unattended-builds.md:25、docs/reference/autonomous-loop-contract.md:185；
-  # mark 不檢查前一個狀態，tickets.py:3106～:3135）。本檔一律用 draft（從規劃重來，最保守）；intent gap 要套用保存的 patch 改 in-review 時，由塔台照上游 autonomous-loop-contract.md:175～:183 另外處理。
+  # 已棄用的 build HALT 回 blocked 時，上游以 tickets.py mark <ref> blocked 建或改 plan（status: blocked）；之後再跑同一張票，step-01 以 blocked plan supplied 停下，
+  # 而且這個 HALT 什麼都不寫（7.2.1 時記載：skills/method/bmad-build-auto/step-01-clarify-and-route.md:24、workflow.md:11）。
+  # 上游支援的重開方法：先排除原因，再 tickets.py mark <ref> <要接續的狀態>；mark 不帶 --blocked 時同時清掉 blocked_at／blocked_reason（tag v7.3.0 tickets.py:3268-3270）；
+  # 舊 build：draft 重新規劃、ready-for-dev／in-progress 實作、in-review 審查（docs/reference/autonomous-loop-contract.md § Legacy bmad-build-auto Contract）。
+  # Amelia 只有審查被擋時，從 result 檔與原 baseline_revision 續跑（autonomous-loop-contract.md:19）。
+  # Amelia 改檔前 blocked → mark draft → 重派（v6.14.0 實測）：Amelia 沿用 draft 的 result 檔（mark … in-progress --baseline 回 created: false），baseline_revision 在重派開工時新取，
+  # 審查範圍（baseline_revision..HEAD）只含本單的 commit。改檔前 blocked 時 result 檔沒有舊 baseline_revision，所以不會沿用舊值。
+  # 改檔後才 blocked（result 檔已有 baseline_revision，mark … draft 會保留它、--baseline 只在沒有值時才寫）的重派未驗證（Known unverified）。
+  # 本檔一律用 draft（從規劃重來，最保守）；intent gap 要套用保存的 patch 改 in-review 時，由塔台照上游 autonomous-loop-contract.md § intent gap Patch Recovery 另外處理。
   redispatch:
     check:
       command: 'uv run "{project-root}/_bmad/method/scripts/tickets.py" --project-root "{project-root}" find {ref}'
@@ -358,22 +415,25 @@ handoff:
     commit_path_json: plan
 
 # ── 進度追蹤檔（*sync／ct-status sync 用）────────────────
-tracker: {}                              # v7 沒有單一追蹤檔（狀態在各 plan，彙總靠 tickets.py status／next）；第一期不比對
+tracker: {}                              # v7 沒有單一追蹤檔（狀態在各 result 檔或舊 plan，彙總靠 tickets.py status／next）；第一期不比對
 
-# ── 退役／改名（上游五份 retired.toml 轉寫；CT 文件裡的 BMAD v7 舊名只留在這裡）──────────
+# ── 退役／改名／棄用（上游五份 retired.toml 轉寫，另加 7.3.0 棄用的兩個；CT 文件裡的 BMAD v7 舊名只留在這裡）──────────
 # renamed = 上游 retired.toml 的 renamed（沒有 shim 的直接改名，replacement 是 v7 名稱）；removed = 上游的 removed 清單。
 # removed 的 replacement 只寫 bmad7-guide references/v6-to-v7-migration.md § 2 給的建議；Guide 沒給的寫「無」。
-# since：五份 retired.toml 在 tag v7.0.0 起就列了這些名稱（v7.0.0～v7.2.1 逐 tag 比對）。
+# deprecated = 上游 7.3.0 標棄用但仍可叫名稱執行的 skill（不在任何 retired.toml，上游也沒有 deprecated 欄位；skill 的 description 寫「Do not auto-select」）：
+#   工單明寫時照跑（不換成 replacement），派工摘要提示「已棄用，改用 <replacement>」；上游之後會改成轉呼叫 Amelia 的 shim、再移除。
+# since：名稱首次列入的上游版本。v7.0.0～v7.3.0 逐 tag 比對；7.3.0 新增 bmad-ingest、bmad-qa-generate-e2e-tests，bmad-quick-dev、bmad-dev-auto 由 renamed 改列 removed。
 retired_names:
   # core-tools（skills/core-tools/bmod-core-tools/retired.toml）
   bmad-help: {replacement: "bmad", since: 7.0.0, kind: renamed}
-  bmad-distillator: {replacement: "bmad-ingest 或 bmad-shard-pro（沒有一對一替代）", since: 7.0.0, kind: removed}
+  bmad-distillator: {replacement: "bmad-distill 或 bmad-shard-pro（沒有一對一替代）", since: 7.0.0, kind: removed}
+  bmad-ingest: {replacement: "bmad-distill（外部來源副本改在 distill-sources/，不是 raw/）", since: 7.3.0, kind: removed}
   bmad-index-docs: {replacement: "bmad-shard-pro", since: 7.0.0, kind: removed}
   bmad-init: {replacement: "bmad setup（bmad 內）", since: 7.0.0, kind: removed}
   bmad-shard-doc: {replacement: "bmad-shard-pro", since: 7.0.0, kind: removed}
-  bmad-market-research: {replacement: "bmad-deep-recon（類型包 market）", since: 7.0.0, kind: removed}
-  bmad-domain-research: {replacement: "bmad-deep-recon（類型包 domain）", since: 7.0.0, kind: removed}
-  bmad-technical-research: {replacement: "bmad-deep-recon（類型包 technical）", since: 7.0.0, kind: removed}
+  bmad-market-research: {replacement: "bmad-deep-recon（說 market research 等；7.3.0 起沒有類型包）", since: 7.0.0, kind: removed}
+  bmad-domain-research: {replacement: "bmad-deep-recon（說 domain research 等；7.3.0 起沒有類型包）", since: 7.0.0, kind: removed}
+  bmad-technical-research: {replacement: "bmad-deep-recon（說 technical research 等；7.3.0 起沒有類型包）", since: 7.0.0, kind: removed}
   bmad-review-adversarial-general: {replacement: "bmad-review（lens adversarial）", since: 7.0.0, kind: removed}
   bmad-review-edge-case-hunter: {replacement: "bmad-review（lens edge-case-hunter）", since: 7.0.0, kind: removed}
   bmad-review-verification-gap: {replacement: "bmad-review（lens verification-gap）", since: 7.0.0, kind: removed}
@@ -382,21 +442,25 @@ retired_names:
   bmad-editorial-review-structure: {replacement: "bmad-review（lens structure、prose）", since: 7.0.0, kind: removed}
   # method（skills/method/bmod-method/retired.toml）
   bmad-ticket: {replacement: "bmad-agent-po", since: 7.0.0, kind: renamed}
-  bmad-quick-dev: {replacement: "bmad-build", since: 7.0.0, kind: renamed}
-  bmad-dev-auto: {replacement: "bmad-build-auto", since: 7.0.0, kind: renamed}
+  bmad-quick-dev: {replacement: "bmad-agent-dev", since: 7.0.0, kind: removed, note: "7.0～7.2 是 renamed（→ bmad-build）；7.3.0 起上游改列 removed"}
+  bmad-dev-auto: {replacement: "bmad-agent-dev auto", since: 7.0.0, kind: removed, note: "7.0～7.2 是 renamed（→ bmad-build-auto）；7.3.0 起上游改列 removed"}
   bmad-checkpoint-preview: {replacement: "bmad-walkthrough", since: 7.0.0, kind: renamed}
+  bmad-qa-generate-e2e-tests: {replacement: "bmad-agent-dev（TEST 動作）", since: 7.3.0, kind: removed}
+  # 7.3.0 棄用、仍可執行（不在 retired.toml；description 在 skills/method/bmad-build/SKILL.md:3、skills/method/bmad-build-auto/SKILL.md:3，棄用提示的指示在兩者的 workflow.md:9）
+  bmad-build: {replacement: "bmad-agent-dev", since: 7.3.0, kind: deprecated, note: "叫用時開頭輸出一行棄用提示；Amelia 不讀它的 _bmad/custom/bmad-build.toml"}
+  bmad-build-auto: {replacement: "bmad-agent-dev auto", since: 7.3.0, kind: deprecated, note: "保留給依賴它輸出契約的 bmad-loop 與自訂編排器；收尾摘要加一行棄用提示"}
   bmad-ux: {replacement: "bmad-agent-ux-designer（ux-system、ux-epic、ux-quick 等範本）", since: 7.0.0, kind: removed}
   bmad-create-ux-design: {replacement: "bmad-agent-ux-designer（ux-system、ux-epic、ux-quick 等範本）", since: 7.0.0, kind: removed}
   bmad-architecture: {replacement: "bmad-agent-architect（arch-spine、arch-epic、arch-enterprise 等範本）", since: 7.0.0, kind: removed}
   bmad-create-architecture: {replacement: "bmad-agent-architect（arch-spine、arch-epic、arch-enterprise 等範本）", since: 7.0.0, kind: removed}
-  bmad-agent-sm: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（TESTS、build）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
-  bmad-agent-qa: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（TESTS、build）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
-  bmad-agent-quick-flow-solo-dev: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（TESTS、build）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
+  bmad-agent-sm: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（建置與 TEST）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
+  bmad-agent-qa: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（建置與 TEST）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
+  bmad-agent-quick-flow-solo-dev: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（建置與 TEST）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
   bmad-create-product-brief: {replacement: "bmad-agent-analyst（brief、prfaq 範本）", since: 7.0.0, kind: removed}
   bmad-product-brief-preview: {replacement: "bmad-agent-analyst（brief、prfaq 範本）", since: 7.0.0, kind: removed}
-  bmad-quick-spec: {replacement: "bmad-build（自己分 oneshot／full 路線）", since: 7.0.0, kind: removed}
-  bmad-quick-flow: {replacement: "bmad-build（自己分 oneshot／full 路線）", since: 7.0.0, kind: removed}
-  bmad-quick-dev-new-preview: {replacement: "bmad-build（自己分 oneshot／full 路線）", since: 7.0.0, kind: removed}
+  bmad-quick-spec: {replacement: "bmad-agent-dev（沒有 spec 時自己先起草 spec-<slug>.md）", since: 7.0.0, kind: removed}
+  bmad-quick-flow: {replacement: "bmad-agent-dev（沒有 spec 時自己先起草 spec-<slug>.md）", since: 7.0.0, kind: removed}
+  bmad-quick-dev-new-preview: {replacement: "bmad-agent-dev（沒有 spec 時自己先起草 spec-<slug>.md）", since: 7.0.0, kind: removed}
   bmad-agent-bmm-analyst: {replacement: "無（上游沒有同名或替代的 skill）", since: 7.0.0, kind: removed}
   bmad-agent-bmm-architect: {replacement: "無（上游沒有同名或替代的 skill）", since: 7.0.0, kind: removed}
   bmad-agent-bmm-dev: {replacement: "無（上游沒有同名或替代的 skill）", since: 7.0.0, kind: removed}
@@ -430,7 +494,7 @@ retired_names:
   bmad-bmm-technical-research: {replacement: "無（上游沒有同名或替代的 skill）", since: 7.0.0, kind: removed}
   bmad-bmm-validate-prd: {replacement: "無（上游沒有同名或替代的 skill）", since: 7.0.0, kind: removed}
   bmad-investigate: {replacement: "bmad-deep-recon（repo 研究）", since: 7.0.0, kind: removed}
-  bmad-agent-tech-writer: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（TESTS、build）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
+  bmad-agent-tech-writer: {replacement: "bmad-agent-po（SM 職責）、bmad-agent-dev（建置與 TEST）；沒有 tech-writer agent", since: 7.0.0, kind: removed}
   bmad-check-implementation-readiness: {replacement: "bmad-agent-po（TICKETS、BOARD、VALIDATE）；tickets.py next／status", since: 7.0.0, kind: removed}
   bmad-create-epics-and-stories: {replacement: "bmad-agent-po（TICKETS、BOARD、VALIDATE）；tickets.py next／status", since: 7.0.0, kind: removed}
   bmad-sprint-planning: {replacement: "bmad-agent-po（TICKETS、BOARD、VALIDATE）；tickets.py next／status", since: 7.0.0, kind: removed}
@@ -444,10 +508,10 @@ retired_names:
   bmad-create-prd: {replacement: "bmad-agent-pm＋bmad-facilitate 範本 prd-program／prd／prd-epic", since: 7.0.0, kind: removed}
   bmad-edit-prd: {replacement: "bmad-agent-pm＋bmad-facilitate 範本 prd-program／prd／prd-epic", since: 7.0.0, kind: removed}
   bmad-validate-prd: {replacement: "bmad-agent-pm＋bmad-facilitate 範本 prd-program／prd／prd-epic", since: 7.0.0, kind: removed}
-  bmad-create-story: {replacement: "bmad-agent-po 寫 Refined Story；bmad-build 實作", since: 7.0.0, kind: removed}
-  bmad-dev-story: {replacement: "bmad-agent-po 寫 Refined Story；bmad-build 實作", since: 7.0.0, kind: removed}
-  bmad-document-project: {replacement: "bmad-project-context（AGENTS.md 區塊）", since: 7.0.0, kind: removed}
-  bmad-generate-project-context: {replacement: "bmad-project-context（AGENTS.md 區塊）", since: 7.0.0, kind: removed}
+  bmad-create-story: {replacement: "bmad-agent-po 寫 Refined Story；bmad-agent-dev 實作", since: 7.0.0, kind: removed}
+  bmad-dev-story: {replacement: "bmad-agent-po 寫 Refined Story；bmad-agent-dev 實作", since: 7.0.0, kind: removed}
+  bmad-document-project: {replacement: "bmad-project-context（精簡的 AGENTS.md）", since: 7.0.0, kind: removed}
+  bmad-generate-project-context: {replacement: "bmad-project-context（精簡的 AGENTS.md）", since: 7.0.0, kind: removed}
   # toolsmith（skills/toolsmith/bmod-toolsmith/retired.toml）
   bmad-eval-runner: {replacement: "bmad-eval", since: 7.0.0, kind: renamed}
   bmad-agent-builder: {replacement: "bmad-toolsmith（Toolsmith 模組）", since: 7.0.0, kind: removed}
@@ -468,7 +532,7 @@ retired_names:
   bmad-cis-storytelling: {replacement: "bmad-creative-agent-director（Creative 模組）", since: 7.0.0, kind: removed}
   # founder（skills/founder/bmad-founder-agent-advisor/retired.toml）
   bmod-founder: {replacement: "bmad-founder-agent-advisor（自帶模組紀錄）", since: 7.0.0, kind: removed}
-  note: v7 沒有 forwarding shim，退役名稱在 v7 專案裡叫不到；bmad setup 依 retired.toml 提議刪除仍裝著的舊 skill
+  note: v7 沒有 forwarding shim，退役名稱（renamed／removed）在 v7 專案裡叫不到；bmad setup 依 retired.toml 提議刪除仍裝著的舊 skill。7.3.0 棄用的 bmad-build／bmad-build-auto 還叫得到，上游預告之後改成轉呼叫 Amelia 的 shim 再移除
 
 # ── 降級 ────────────────────────────────────────────────
 degradation:
@@ -483,7 +547,7 @@ degradation:
     agy Worker 叫不到 v7 skill 時該層照本項退成自由文字（ct-exec § Methodology）。
   below_min_version: 顯示升級提示，照常路由；工單標注實際偵測到的版本（超出 version_range 同樣只警告，../methodology-adapters.md § 降級）
   workflow_missing: 名稱不存在 → 查 retired_names；查不到 → 自由文字。v6 名稱（例 bmad-spec）在 v7 已移除，不要退回 bmad.yaml 的路由
-  no_subagents: bmad-build-auto 沒有同步子代理 → 回 blocked（no subagents，CT 判 BLOCKED）；改派 bmad-build（沒有子代理時自己實作）或給 Worker 能開子代理的 runtime
+  no_subagents: 只適用已棄用的 bmad-build-auto：沒有同步子代理 → 回 blocked（no subagents，CT 判 BLOCKED）；改派 bmad-agent-dev auto（直接 BUILD 不需要子代理；不能開巢狀子代理時帶 review=low 或 none）或給 Worker 能開子代理的 runtime
 
 # ── session／hook ───────────────────────────────────────
 session:
@@ -498,28 +562,28 @@ session:
       severity: low
       note: bmad-loop 是外部模組，名稱不同（bmad- 前綴），語意都是循環
   subagents:
-    writes: true                    # bmad-build 的 full 路線在子代理裡實作；bmad-build-auto 必須用同步子代理
-    only_in: [bmad-build, bmad-build-auto, bmad-code-review]   # bmad-code-review 的 thorough 深度開平行審查 lens
-    background: false               # bmad-build-auto 規定子代理必須同步，不得背景
+    writes: true                    # Amelia 的 ORCHESTRATE 交給子代理實作與修正；已棄用的 bmad-build full 路線在子代理裡實作、bmad-build-auto 必須用同步子代理
+    only_in: [bmad-agent-dev, bmad-build, bmad-build-auto, bmad-code-review]   # Amelia 的 review=medium／high 用全新的審查子代理、ORCHESTRATE 開工作子代理；bmad-code-review 的 high 深度（舊 thorough）開平行審查 lens
+    background: false               # 上游不要求背景子代理；已棄用的 bmad-build-auto 規定子代理必須同步，不得背景
     # v6.7.0 記載：實測 Claude Code 有時把沒有要求背景的子代理改成非同步執行（4 次裡 2 次），結果都有正常交回；
     # Worker 等結果交回再往下做，不算違反上游的同步要求。值仍是 false（方法論本身不要求背景）。
-    ct_rule: 寫入型子代理需要工單授權（methodology-adapters.md § 衝突與防護 C4）；v7 執行層幾乎都會開實作子代理，塔台派工時提示
+    ct_rule: 寫入型子代理需要工單授權（methodology-adapters.md § 衝突與防護 C4）；Amelia 直接 BUILD 不開子代理、review=medium／high 開全新的審查子代理（用 review=low 就不開）、ORCHESTRATE 開寫入子代理；已棄用的 bmad-build-auto 一定開實作子代理。塔台派工時提示
   skill_patterns: ["bmad-*", "bmod-*"]
   always_on_tokens: unknown
 
 # ── 詞彙對照（避免撞詞）─────────────────────────────────
 vocabulary:
   ticket: BMAD 票證（tickets/ 下的 tickets.toml 條目與葉檔），不是 CT 工單；回報區寫「BMAD story 2.3」這類前綴
-  plan: BMAD plan 檔（<type>-<slug>-plan.md，frontmatter 有 status），不是 CT 的 PLAN
+  plan: BMAD plan 檔（<type>-<slug>-plan.md，frontmatter 有 status；7.3 起新建置改叫 result 檔 <type>-<slug>-result.md，舊 plan 仍讀），不是 CT 的 PLAN
   story: BMAD story（票證樹最低高度），不是 CT 工單
   epic: BMAD epic（一組 story 的容器），不是 CT PLAN
   initiative: BMAD initiative／program（更高的高度），不是 CT PLAN 或專案
   spec: BMAD 規格內容（v7.2 起 EARS 需求），不是 CT 規格文件
-  built: BMAD 的 build 完成、等人驗收；不是 CT 的 DONE，也不是 BMAD 的 done
+  built: BMAD 的 build 完成、等人驗收（Amelia 最後寫 built）；不是 CT 的 DONE，也不是 BMAD 的 done
   retrospective: BMAD 回顧（吃 epic），與 CT *evolve 學習萃取不同
 
 links:
-  ct_routing: bmad7-guide references/ct-routing.md（routing.reference 的錨點、Status Mapping、Status Writeback、Not Verified Here）
+  ct_routing: bmad7-guide references/ct-routing.md（routing.reference 的錨點、Status Mapping、Status Writeback、CT Cautions、Not Verified Here）
   workflow_map: bmad7-guide references/workflow-map.md
   ticket_tree: bmad7-guide references/ticket-tree.md（狀態表、built 與 done、tickets.py）
   migration: bmad7-guide references/v6-to-v7-migration.md（五份 retired.toml 的對照、同名改義）

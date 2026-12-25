@@ -55,7 +55,7 @@
 - <層>：`<adapter>` / `<workflow>`（<adapter `workorder.annotations` 宣告的標注>）
 - <層>：`<adapter>` / `<workflow>`
 
-<adapter `workorder.required_when` 指定的段落；例：bmad `bmad-build-auto` → `### Autonomous Contract`，欄位見 `adapters/bmad.yaml`>
+<adapter `workorder.required_when` 指定的段落；例：bmad `bmad-build-auto`、bmad7 `bmad-agent-dev auto` → `### Autonomous Contract`，欄位見各 adapter（`adapters/bmad.yaml`、`adapters/bmad7.yaml`）>
 
 ### 方法論邊界
 （何時寫見 `methodology-adapters.md` § 工單欄位 › 內文段落：`methodology_guard: warn` 時塔台自動加（沒有 `methodology` 的工單也加）、
@@ -463,7 +463,7 @@ methodology:
 
 專案設定 `methodology: bmad`、`methodology_execution: pstack`（`methodology_review: inherit` → bmad）；需求「會員可以用 Passkey 登入」，`request_kind: feature`。
 先派一張規劃工單（`layers.planning: {adapter: bmad, workflow: bmad-spec}`，產出 `<spec-folder>/SPEC.md`、`stories.yaml` 與 story spec），
-每個 story 再派一張執行工單，下面是其中一張：
+再派執行工單：一張可以涵蓋 `stories.yaml` 的 1 個以上 story（v6.14.0+；執行層是 bmad 時每個 story 各叫一次 `bmad-build <spec-folder> <story-id>`，涵蓋的 id 記在 `methodology.layers.execution.detail`，規則只寫在 `adapters/bmad.yaml` `workorder` 〈spec 流程的 story 對應〉）。涵蓋多個 story、結果不同時的工單狀態照同一段第 6 點彙總（全部 done → `DONE`、任一 `FAILED` → `FAILED`、其他 → `PARTIAL`）。下面這張只涵蓋 story 2：
 
 ```yaml
 methodology:
@@ -529,7 +529,7 @@ bmad-build（若未安裝 BMad-Method，依下方步驟手動執行）
 #### 範例 D：BMAD v7（`bmad7`，v6.7.0+）
 
 專案設定 `methodology: bmad7`（`auto` 不會選 `bmad7`，要明寫；`methodology-adapters.md` § 抽換 › BMAD v6 與 v7 並存）；Sofia 已切好 BMAD story `2.3`，
-本單無人值守實作它，`request_kind: feature`。欄位值取自 `adapters/bmad7.yaml`。
+本單請 Amelia 無人值守實作它，`request_kind: feature`。欄位值取自 `adapters/bmad7.yaml`（0.2.0 起執行層是 Amelia `bmad-agent-dev`，專案要 BMAD-METHOD 7.3.0 以上）。
 
 ```yaml
 methodology:
@@ -539,31 +539,32 @@ methodology:
   layers:
     execution:
       adapter: bmad7
-      workflow: bmad-build-auto
-      detail: ticket 2.3            # skill 參數照寫；上游 bmad-build-auto 要明確寫 ticket（bmad7.yaml workorder.annotations ticket_ref）
+      workflow: bmad-agent-dev auto
+      detail: ticket 2.3 commit=none   # skill 參數照寫：明寫 ticket（bmad7.yaml workorder.annotations ticket_ref）；commit=none 讓 CT 的 commit 規則接手（worker.ct_overrides）
   versions:
-    bmad7: "upstream 7.2.1 / adapter 0.1.2"
-  subagent_writes: authorized      # 設定 methodology_subagent_writes: per-workorder 且本單附〈方法論子代理授權〉段；bmad-build-auto 要同步子代理
+    bmad7: "upstream 7.3.0 / adapter 0.2.1"
+  subagent_writes: deny            # Amelia 直接 BUILD 不開寫入子代理；review=medium／high 的審查子代理由 Amelia 自己開（session.subagents.only_in）
   delivery: none
 ```
 
 ```markdown
 ### 方法論工作流程
-- execution：`bmad7` / `bmad-build-auto`（BMAD story 2.3，skill 參數 `ticket 2.3`；Reference：bmad7-guide v7.2.1 `ct-routing.md` § Execution Layer）
+- execution：`bmad7` / `bmad-agent-dev auto`（Amelia；BMAD story 2.3，skill 參數 `ticket 2.3 commit=none`；Reference：bmad7-guide v7.3.0 `ct-routing.md` § Execution Layer）
 - ticket_ref：`2.3`（塔台收單判 DONE 後回寫 `done`；Worker 不寫）
 
 ### Autonomous Contract
-- monitor_artifact：`tickets.py find 2.3` 回傳的 plan（`<type>-<slug>-plan.md`）
-- terminal_status_source：plan frontmatter `status`（ready-for-dev / built / done / blocked）與 `blocked_reason`、plan 內 `## Auto Run Result`
+- monitor_artifact：`tickets.py find 2.3` 回傳的 result 檔（`<type>-<slug>-result.md`；v6 遷移專案是既有的 `story-<slug>-plan.md`）
+- terminal_status_source：result 檔 frontmatter `status`（ready-for-dev / built / blocked）與 `blocked_reason`，加上收尾的 machine summary JSON（五鍵）
 - required_closeout：bmad7 `status_mapping.required_report` 各項
 ```
 
-- 開工前 working tree 要乾淨、分支符合 epic，否則上游 build 會停（`bmad7.yaml` `worker.ct_overrides`）；塔台派工前先確認，或在工單寫明本單允許的既有未提交變更。
-- 上游 build 自己做本機 commit：commit 只含 `affects_files`，回報區記 `baseline_revision..HEAD`。`affects_files` 放 `{output_folder}`（預設 `_bmad-output/`）下的 plan 與 `_bmad/render/`。
+- 開工改檔前，Amelia 在 `main`／`master`（呼叫端沒有明確同意）或目標檔有預期外的未提交變更時停下（auto 回 `blocked`；`bmad7.yaml` `worker.asks_user`）；與目標檔無關的未提交檔不影響。塔台派工前確認分支，要在 `main`／`master` 上做就在工單明寫同意。
+- `commit=none`：Amelia 不 commit，Worker 照 ct-exec commit 規則只 commit `affects_files`，回報區記 `baseline_revision` 與 commit（v6.14.0 實測 Amelia 照 `commit=none` 不 commit）。`affects_files` 放 `{output_folder}`（預設 `_bmad-output/`）下的 result 檔與 `_bmad/render/`。
 - 回報區 `### 方法論狀態回寫` 由 Worker 寫「由塔台收單回寫（BMAD story 2.3）」；塔台判 `DONE` 後依 `work-order-system.md` § 回報處理流程 第 2.5 步跑回寫，並在該段末補「塔台回寫：…」。
-  塔台回寫前先確認 plan 是 `built`（不是就不回寫），回寫後只提交那個 plan，所以下一張 v7 build 不會因這個檔停下。
-- 本單 `BLOCKED` 後要重派同一個 story：上游已把 plan 標成 `blocked`，直接重派會以 `blocked plan supplied` 停下。塔台排除原因後，重派前照 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備
-  跑 `bmad7.yaml` `handoff.redispatch`（`tickets.py find` 是 `blocked` → `mark 2.3 draft`，只提交那個 plan）。
+  塔台回寫前先確認 result 檔是 `built`（不是就不回寫），回寫後只提交那個檔，所以下一張 v7 執行層工單不會因這個檔停下。
+- 本單 `BLOCKED` 後要重派同一個 story：塔台排除原因後，重派前照 `work-order-system.md` § 重派前回收舊 Worker 分頁 › 重派前的方法論準備
+  跑 `bmad7.yaml` `handoff.redispatch`（`tickets.py find` 是 `blocked` → `mark 2.3 draft`，只提交那個檔）。已棄用的 `bmad-build-auto` 不這樣做會以 `blocked plan supplied` 停下；Amelia 改檔前 `blocked` 時照這一步做，重派後沿用 draft 的 result 檔、`baseline_revision` 重新取（v6.14.0 實測）。
+- 舊工單明寫 `bmad-build-auto`（或 `bmad-build`）：7.3.0 仍叫得到，照工單執行（`### Autonomous Contract` 照 `bmad7.yaml` 舊 build-auto 那一條；7.3.0 下它的 plan 也是 `tickets.py find` 給的 `*-result.md`，已有舊 `*-plan.md` 時沿用；回報區的五鍵 JSON 與 `## Verification & AC Proof` 寫「不適用」）；派工摘要提示「已棄用，改用 `bmad-agent-dev auto`」（`retired_names` `kind: deprecated`；上游自己在收尾摘要也輸出一行棄用提示）。
 - 同一個專案若沒有設 `methodology`（`auto`），而本單 repo 有 v7 標記：塔台不會用 `bmad`，本單不寫 `methodology`、派工摘要警告一次（R-4；只有 v7 標記、或 v6 與 v7 標記都在（遷移中）都一樣；摘要長相見 `work-order-system.md` § 派發流程 的方法論行範例）。
 
 ### 撰寫方法論子代理授權（v6.0.0+）
