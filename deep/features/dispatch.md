@@ -133,7 +133,7 @@ BAT 內部終端（BAT_SESSION=1）
 文字複製提示（永遠顯示）
 ```
 
-降級是**靜默**的，不顯示錯誤、不打擾你。例外只有兩個，都會多顯示一行原因：在 Worker 分頁啟動了塔台（`Forbidden`），以及 BAT 重開後的 Recovery 提示還沒回答（`RECOVERY_PENDING`）。不論哪種情況，塔台都**不自動重派**。帶 `--credit api` 的 API 額度派工被 BAT 拒絕（exit `14`）或 helper 太舊時，也不走降級鏈，而是改派訂閱一次（見[上方](#api-credit)）。
+降級是**靜默**的，不顯示錯誤、不打擾你。例外只有兩個，都會多顯示一行原因：在 Worker 分頁啟動了塔台（`Forbidden`），以及 BAT 重開後的 Recovery 提示還沒回答（`RECOVERY_PENDING`）。不論哪種情況，塔台都**不自動重派**。`RECOVERY_PENDING` 時，你回答了 BAT 的 Recovery 提示並告訴塔台之後，塔台只重派一次（6.15.0 起）；那一次仍被擋就停下、不再重派，並提示你：再看一次 BAT 視窗；找不到 Recovery 提示時，結束 BAT 再重開後告訴塔台；或自己在 BAT 開 Claude 分頁執行 `/ct-exec <工單 ID>`。BAT 0.8.5-pre.5 起，錯誤訊息會指出提示在第一個 BAT 視窗；判斷仍只看 exit code。帶 `--credit api` 的 API 額度派工被 BAT 拒絕（exit `14`）或 helper 太舊時，也不走降級鏈，而是改派訂閱一次（見[上方](#api-credit)）。
 
 就算分頁成功開了，文字提示也照樣顯示。你可能切到別的環境、想重開一次，或剪貼簿根本無法確認有沒有寫進去（OSC 52 就無法偵測成敗），那一行文字是唯一不依賴任何工具的保底。
 

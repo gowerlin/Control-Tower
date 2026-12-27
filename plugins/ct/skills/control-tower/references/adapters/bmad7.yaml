@@ -11,7 +11,7 @@
 schema: ct-methodology-adapter/v1
 id: bmad7
 display_name: BMAD-METHOD v7
-adapter_version: 0.2.1                 # v6.14.0：Amelia 實機驗收後的修正（active_initiative、審查 commit／range 不寫 ## Code Review、舊 build-auto 的監看檔與回報項、FAILED 列未實機觸發、重派沿用 draft 檔、medium／high 審查父 session 不讀審查協定；路由與狀態對應不變）；0.2.0 = v6.14.0-pre.1：上游 v7.3.0；執行層改 bmad-agent-dev／auto、result 檔、自由文字 blocked_reason、commit=none、bmad-build*／退役名單（0.1.2 = v6.7.0-pre.3：handoff.redispatch、`ticket <ref>`、agy planning 層實測、_bmad 腳本寫入註記；0.1.1 = v6.7.0-pre.2；0.1.0 = v6.7.0-pre.1）
+adapter_version: 0.2.2                 # v6.15.0：只改說法（routing.bugfix.note 改成有票證的 bug 走 BUILD、沒有票證的未知 bug 走 DEBUG；臨時請求監看檔名照上游 finalize.md:6 分 initiative 資料夾內外），路由、狀態對應與 tested_version 不變；0.2.1 = v6.14.0：Amelia 實機驗收後的修正（active_initiative、審查 commit／range 不寫 ## Code Review、舊 build-auto 的監看檔與回報項、FAILED 列未實機觸發、重派沿用 draft 檔、medium／high 審查父 session 不讀審查協定；路由與狀態對應不變）；0.2.0 = v6.14.0-pre.1：上游 v7.3.0；執行層改 bmad-agent-dev／auto、result 檔、自由文字 blocked_reason、commit=none、bmad-build*／退役名單（0.1.2 = v6.7.0-pre.3：handoff.redispatch、`ticket <ref>`、agy planning 層實測、_bmad 腳本寫入註記；0.1.1 = v6.7.0-pre.2；0.1.0 = v6.7.0-pre.1）
 adapter_status: prototype           # 上游 v7 節奏快（v7.0.0 起 8 天 5 版，7.3.0 又換執行層），名稱與流程仍在變；Amelia 執行層已實機驗收（範圍見檔頭），上游仍在變，維持 prototype
 maintainer:
   kind: ct-builtin
@@ -162,7 +162,9 @@ routing:
       alternatives: [bmad-build, bmad-build-auto]   # 已棄用，同 feature
       agent: bmad-agent-dev
       reference: ct-routing.md § Execution Layer
-      note: Amelia 的 DEBUG 先重現症狀再修、補回歸測試；auto 下重現不了或缺重現步驟 → blocked（status_mapping）
+      note: "有票證（附重現步驟）的 bug，Amelia 照 ticket 請求路由到 BUILD；沒有票證、原因不明的 bug 走 DEBUG（先重現、找根因再修、補回歸測試）。DEBUG 在 auto 下重現不了或缺重現步驟 → blocked（status_mapping）"
+      # v6.15.0（0.2.2）依上游改正：tag v7.3.0 skills/method/bmad-agent-dev/customize.toml:36（BUILD 含 ticket、clear fix）、:56（DEBUG = unexplained bug）、
+      # workflow.md:104（auto 下 build／feature／ticket 請求路由 BUILD）、references/debug.md:15、:21（缺重現步驟／重現不了 → blocked）、:32（回歸測試）。
     review:
       workflow: bmad-code-review
       reference: ct-routing.md § Review Layer
@@ -219,7 +221,7 @@ workorder:
     - workflow: "bmad-agent-dev auto"
       section: "### Autonomous Contract"
       fields: [monitor_artifact, terminal_status_source, required_closeout]
-      monitor_artifact: "result 檔：票證樹內 <type>-<slug>-result.md（tickets.py find 回傳的 plan 路徑，7.3.0 起預設 -result.md）；非票證 {initiative_folder}/<slug>-result.md；同時認舊 *-plan.md（v6 遷移專案寫 story-<slug>-plan.md，tag v7.3.0 skills/method/bmod-method/migration-1.toml:36；續跑時沿用既有 plan）。沒有票證、spec、intent 檔的臨時請求不寫 result 檔（machine summary \"result\": null）"
+      monitor_artifact: "result 檔：票證樹內 <type>-<slug>-result.md（tickets.py find 回傳的 plan 路徑，7.3.0 起預設 -result.md）；非票證：輸入的 spec／intent 檔在 {initiative_folder} 內時寫在它旁邊的 <stem>-result.md（例 spec-<slug>.md → spec-<slug>-result.md），輸入不在 {initiative_folder}（repo 其他位置的檔、遠端 URL／issue）時才是 {initiative_folder}/<slug>-result.md（tag v7.3.0 skills/method/bmad-agent-dev/references/finalize.md:6）；同時認舊 *-plan.md（v6 遷移專案寫 story-<slug>-plan.md，tag v7.3.0 skills/method/bmod-method/migration-1.toml:36；續跑時沿用既有 plan）。沒有票證、spec、intent 檔的臨時請求不寫 result 檔（machine summary \"result\": null）"
       terminal_status_source: result（或舊 plan）frontmatter `status`（ready-for-dev / built / blocked）與 `blocked_reason`；加上收尾的 machine summary JSON（五鍵 result／status／changed_files／blocked_reason／unverified_risks，docs/reference/autonomous-loop-contract.md:29-37）
       required_closeout: 見 status_mapping.required_report
     - workflow: bmad-build-auto            # 已棄用（7.3.0），只在工單明寫時；欄位照 7.2.1 時的 plan 契約，監看檔跟著 7.3.0 的 tickets.py（v6.14.0 實測）

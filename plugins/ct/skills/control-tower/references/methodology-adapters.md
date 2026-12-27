@@ -173,6 +173,7 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 ### 新 adapter 的最小檢查
 
 - YAML 能解析、`schema` 正確、22 個頂層欄位都在、`id` 符合來源表
+- 含「 #」的值整個加引號：未加引號時 YAML 把「 #」之後當成註解，值被截斷而且不會報錯（例 `… 自動加 ### 方法論邊界` 只剩「… 自動加」；v6.15.0+ 腳本對「# 後面不是空白」的情況 WARN）
 - `upstream` 有 URL、授權、`tested_version`；描述檔與 README 沒有第三方 skill 原文
 - `detection` 至少一個 probe 能判斷「有／沒有」；有 hook 就有 `hook_probe`；`kind: plugin` 寫了 `required_files` 就要有 `skill_root`；只對某個 runtime 有意義的 probe 寫 `runtime`（值在 `runtimes` 內）；同一個 runtime 內，同一個 skill 的手動安裝 probe 排在 plugin probe 前面（§ probe 怎麼解析 skill 根目錄）；有 `project_markers` 時兩鍵是字串清單、路徑相對且不含 `..`
 - `handoff.writeback.by: tower-closeout` 時有 `command`，佔位字只用 `{ref}`、`{project-root}`；有 `precheck` 時三鍵都在、`expect` 是非空字串清單；`commit_after` 是布林、`commit_path_json` 是字串；有 `handoff.redispatch` 時有 `check`（三鍵、`when` 非空字串清單）與 `command`，佔位字同上
@@ -182,7 +183,7 @@ CT 的生命週期規則永遠優先（§ 衝突與防護 › 優先序）。
 - 有 hook 的方法論：附隔離試裝紀錄（注入內容、開關、主環境前後比對）
 - `invoke` 對 `runtimes` 列出的每個 runtime 都有寫法
 
-可機器檢查的部分（解析、22 欄位、`id`、routing 結構與明確缺席、probe 欄位（含 `runtime` 的值域）、`project_markers` 結構、`writeback` 的 `by`／`command`／`precheck`／`commit_after`／`commit_path_json`、`redispatch`、`status_mapping` 四態等）用
+可機器檢查的部分（解析、22 欄位、`id`、routing 結構與明確缺席、probe 欄位（含 `runtime` 的值域）、`project_markers` 結構、`writeback` 的 `by`／`command`／`precheck`／`commit_after`／`commit_path_json`、`redispatch`、`status_mapping` 四態、v6.15.0+ 值在「 #」處截斷的 WARN 等）用
 `scripts/validate-adapter.py <描述檔或 adapter 目錄>` 執行檢查；腳本只做本清單裡能機器判斷的項目，規則以本檔為準。
 上游名稱是否真的存在、有沒有第三方原文、probe 在真實機器上能不能判斷、隔離試裝紀錄仍要人工看。
 
@@ -655,3 +656,4 @@ v6 與 v7 不能共用一個 adapter：兩版有很多同名不同義的 skill�
 - v6.7.0（T0644）：正式版 MINOR（自 6.7.0-pre.4 定稿，取代 6.6.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`**（相對 6.6.0 只有相加，見 v6.7.0-pre.1～pre.3 列；pre.4 沒有改方法論）。定稿只改版號、引入標記（「v6.7.0-pre.N+」等改寫成 v6.7.0）與預覽標示，§ Beta 實作狀態 的三列預覽併成一列。內建 `adapters/bmad7.yaml` `adapter_version` 仍 0.1.2、`adapters/bmad.yaml` 仍 0.2.2（兩檔都只改版號註解）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.14.0-pre.1（T0702）：預覽；**契約仍 `ct-methodology-adapter/v1`、沒有新欄位**；§ 抽換 R-1～R-6 規則不變（v7 標記在 BMAD-METHOD v7.3.0 仍有效，`auto` 仍永遠不解析成 `bmad7`）。內建 `adapters/bmad7.yaml` 0.1.2 → 0.2.0（上游 v7.3.0：執行層改 Amelia `bmad-agent-dev`／`bmad-agent-dev auto`，`bmad-build`／`bmad-build-auto` 改列 `retired_names` `kind: deprecated`、result 檔、自由文字 `blocked_reason`、`workflow.commit=none`、`version_range` `>=7.3.0 <8.0.0`）；`adapters/bmad.yaml` 0.2.2 → 0.2.3（v6 spec 流程的 story 對應規則，`tested_version` 6.12.4 不變）。本檔只改 § 內文段落 `required_when` 的例子（加 bmad7）、§ 降級 加〈已知限制〉一句（`version_source` 比對的是 guide 版號）與本列；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
 - v6.14.0（T0704）：正式版 MINOR（自 6.14.0-pre.1 定稿，取代 6.13.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`、沒有新欄位**；R-1～R-6 與欄位表不變。§ 散布與搜尋順序 補一句後果：`methodology_adapters_path` 照 `<path>/<id>/adapter.yaml` 找不到時不報錯、繼續往下，最後落到目前安裝的 CT 內建 adapter（派工摘要來源欄是「內建」）。引入標記（「v6.14.0-pre.1 記載」等）改寫成 v6.14.0。內建 `adapters/bmad7.yaml` 0.2.0 → 0.2.1（Amelia 實機驗收後的修正與註記，路由與狀態對應不變）、`adapters/bmad.yaml` 0.2.3 → 0.2.4（多 story 的狀態彙總與先 commit 工單檔）；`ct-adapter-pstack` 只改版號，`adapter_version` 仍 0.2.6。
+- v6.15.0（T0706）：正式版 MINOR（取代 6.14.0 成為穩定版）；**契約仍 `ct-methodology-adapter/v1`、沒有新欄位**；R-1～R-6 與欄位表不變。§ 新 adapter 的最小檢查 加一項：含「 #」的值整個加引號（`validate-adapter.py` M16 對「# 後面不是空白」的截斷 WARN）。內建 `adapters/bmad7.yaml` 0.2.1 → 0.2.2（只改說法：`routing.bugfix.note` 改成有票證的 bug 走 BUILD、沒有票證的未知 bug 走 DEBUG；臨時請求的監看檔名分 initiative 資料夾內外；路由與狀態對應不變）；`adapters/bmad.yaml` 只改檔頭版號、`adapter_version` 仍 0.2.4；`ct-adapter-pstack` 0.2.6 → 0.2.7（`session.hooks` 的 `ct_guard` 加引號）。

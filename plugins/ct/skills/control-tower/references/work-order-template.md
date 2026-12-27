@@ -542,7 +542,7 @@ methodology:
       workflow: bmad-agent-dev auto
       detail: ticket 2.3 commit=none   # skill 參數照寫：明寫 ticket（bmad7.yaml workorder.annotations ticket_ref）；commit=none 讓 CT 的 commit 規則接手（worker.ct_overrides）
   versions:
-    bmad7: "upstream 7.3.0 / adapter 0.2.1"
+    bmad7: "upstream 7.3.0 / adapter 0.2.2"
   subagent_writes: deny            # Amelia 直接 BUILD 不開寫入子代理；review=medium／high 的審查子代理由 Amelia 自己開（session.subagents.only_in）
   delivery: none
 ```

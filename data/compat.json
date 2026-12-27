@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.14.0",
+  "ctVersion": "6.15.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -316,6 +316,12 @@
       "ct": "v6.14.0",
       "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.13.0 相同，不必升級。用 methodology: bmad7 的專案要 BMAD-METHOD 7.3.0 以上（還在 7.0～7.2 的先升級，或留在 CT 6.13.0；CT 讀的是 bmad7-guide 的版號，不會替你檢查專案版本），並設 active_initiative；bmad7-guide 要 v7.3.0。bmad7 adapter 0.2.1（支援 >=7.3.0 <8.0.0、以 7.3.0 測試），bmad adapter 0.2.4（路由、狀態對應與測試版本 6.12.4 不變）。方法論契約仍是 ct-methodology-adapter/v1、沒有新欄位；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
       "source": "CHANGELOG.md [6.14.0]；adapters/bmad7.yaml；adapters/bmad.yaml workorder〈spec 流程的 story 對應〉；methodology-adapters.md § 散布與搜尋順序；work-order-system.md § 方法論的派發規則"
+    },
+    {
+      "feature": "熱區數量提醒（新設定鍵 archive_hint_threshold，預設 300、0 關閉）：熱區工單多於門檻、其中可歸檔的也有門檻的三分之一以上時，開工面板與 *clear／收工 清單各印一行建議執行 *archive（不自動執行）；熱區工單的數法加帶前綴的工單、不算報告附檔；ABANDONED 列入工單最終態；RECOVERY_PENDING 回答後只重派一次、仍被擋就停下",
+      "ct": "v6.15.0",
+      "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.14.0 相同，不必升級。BAT 0.8.5-pre.5 起 RECOVERY_PENDING 的錯誤訊息會指出 Recovery 提示在第一個 BAT 視窗；「找不到提示時結束 BAT 再重開」適用所有 BAT 版本。archive_hint_threshold 與 auto_archive_prompt 互不影響。bmad7 adapter 0.2.2（只改說法，路由、狀態對應與測試版本 7.3.0 不變；bmad7-guide 仍是 v7.3.0），ct-adapter-pstack 0.2.7。方法論契約仍是 ct-methodology-adapter/v1、沒有新欄位；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
+      "source": "CHANGELOG.md [6.15.0]；archive-system.md § 熱區數量提醒、§ 最終態與日期欄位來源；tower-config.md § 可用選項；session-wrapup.md W5；auto-session.md § BAT 內部終端路由 › 範圍權杖與分頁角色 第 6 點；adapters/bmad7.yaml"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

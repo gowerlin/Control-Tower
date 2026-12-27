@@ -81,7 +81,7 @@ v5.14.0 起 CT 也能用 plugin 安裝（plugin `ct`；v6 的條文自 v6.0.0-be
 | `*sync` | 以工單檔案為準，校準塔台記憶／工單／`sprint-status.yaml`，重建 BUG／PLAN 索引，報告 drift |
 | `*pause` / `*resume` | 凍結進行中工單以處理緊急任務，之後恢復 |
 | `*bug` / `*plan` / `*exp` | 建立 BUG／PLAN／EXP 單據（需先在設定中啟用） |
-| `*archive` | 熱區 → 冷區歸檔（可預覽、強制指定、搜尋冷區、取回熱區） |
+| `*archive` | 熱區 → 冷區歸檔（可預覽、強制指定、搜尋冷區、取回熱區）；6.15.0 起熱區工單太多時，開工面板與 `*clear` 會提醒執行（只建議） |
 | `*evolve` | 學習萃取；子命令見下 |
 | `*insights` | 依 session 與工單歷史做有證據的使用模式分析；v5.11.0 起 `*insights workflow [T#### …]` 跑預篩腳本，只做排除守門與按需提示、不改工單 |
 | `*fieldguide` | FIELDGUIDE 管理 |
@@ -209,6 +209,7 @@ v5.14.1 起 zip 手動安裝與 plugin 安裝的 bmad-guide 都偵測得到（�
 | `enable_experiments` | `true` / `false` | `true`（v6 起；v5.12.x 為 `false`） | 啟用 EXP 實驗單據（沒有索引檔） |
 | `archive_days` | `0` - `365` | `7` | 終態單據超過此天數成為歸檔候選；`0` = 立即可歸檔 |
 | `auto_archive_prompt` | `on` / `off` | `off` | `*sync` 結束後是否提示歸檔候選數量 |
+| `archive_hint_threshold` | `0` - `10000` | `300` | 6.15.0 起。熱區工單多於這個張數、可歸檔的也有門檻的三分之一以上時，開工面板與 `*clear`／收工 提醒 `*archive`；`0` = 關閉；與 `auto_archive_prompt` 互不影響 |
 | `research_interaction` | `true` / `false` | `true` | 研究型工單是否允許 Worker 互動；yolo 下不適用（Worker 一律改問塔台，v5.5.0） |
 | `research_max_questions` | `1` - `5` | `3` | 研究型工單 Worker 每次提問的上限 |
 | `auto_commit` | `on` / `ask` / `off` | `ask` | 塔台直接處理小變動後的 commit 行為；只對「小且無邏輯變動」的修改生效。6.9.0 起也管塔台檔（`on` 每次回覆結束前 commit；見 `preview-auto-commit-tower-files.md`） |

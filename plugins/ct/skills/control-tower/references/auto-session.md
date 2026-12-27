@@ -858,6 +858,11 @@ BAT 重開且 Terminal Server 存活時，畫面會出現 Recovery 提示。使�
 - stderr 只用來挑提示文字：若 stderr 含 `RECOVERY_PENDING`，降級訊息**多一句**：
   `BAT 的 Recovery 提示尚未回答，請先在 BAT 視窗選擇保留或重新開始，再重新派工`
 - 同樣是 § 降級鏈「靜默降級」的例外。
+- **使用者回報已回答之後**（v6.15.0+）：塔台**只重派一次**（同一張工單、同一組參數）。那一次仍是 exit `1` 而且 stderr 含 `RECOVERY_PENDING`
+  → 停下，不再重派、不重試，改提示使用者（一行，措辭可精簡）：
+  `重派仍被 BAT 的 Recovery 提示擋住：請再看一次 BAT 視窗；找不到 Recovery 提示時，結束 BAT 再重開後告訴塔台；或自己在 BAT 開 Claude 分頁執行 /ct-exec <工單 ID>`
+  - 使用者之後再回報（例「BAT 已重開」）時，同樣只重派一次、仍被擋就同樣停下。判斷仍只看 exit code；stderr 只用來挑這句提示。
+  - BAT ≥ 0.8.5-pre.5 的錯誤訊息會指出提示在第一個 BAT 視窗。「找不到 Recovery 提示時，結束 BAT 再重開」適用所有 BAT 版本。
 
 **7. 升級與 BAT 重開**
 
@@ -1689,7 +1694,7 @@ BAT 路由插入現有降級鏈的**最高優先位置**：
 > 判斷（取代 v5.5.1 在此處的暫時補充）。上方判讀規則不變：派工是否成功仍以 exit code 為主，`started:` 行只在帶參數時解析，
 > `bat-scripts.log` 的判讀不變。
 
-**派發失敗（exit 非 `0`）**：走 § 降級鏈，不自動重派。stderr 含 `Forbidden` 或 `RECOVERY_PENDING` 時降級訊息多一句原因提示；規則見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5、6 點，此處不複述。
+**派發失敗（exit 非 `0`）**：走 § 降級鏈，不自動重派。stderr 含 `Forbidden` 或 `RECOVERY_PENDING` 時降級訊息多一句原因提示；`RECOVERY_PENDING` 在使用者回報已回答後只重派一次、仍被擋就停下（v6.15.0+）；規則見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5、6 點，此處不複述。
 隔離工單（`--isolation worktree`，v5.3.0+）的 exit `7` 與 exit 非 `0` 不走降級鏈，改依 § BAT 內部終端路由 › worktree 隔離派工 第 3、4 點。
 帶 `--wait-started` 的派工（v5.6.0+）有兩個例外，都依 § Worker 啟動確認：exit `8` **不是**派發失敗（分頁已建立），不走降級鏈、不重派；
 exit `1` 且 stderr 含 `Unknown option '--wait-started'`（沒有建立分頁）時去掉該參數重派一次。
@@ -1986,7 +1991,7 @@ BAT 內部終端（BAT_SESSION=1）
 文字複製提示（永遠顯示）
 ```
 
-**靜默降級**：降級過程不顯示錯誤訊息，不打擾使用者。**例外**：BAT helper exit 非 `0` 且 stderr 含 `Forbidden`（在 Worker 分頁啟動了塔台）或 `RECOVERY_PENDING`（BAT 的 Recovery 提示尚未回答，僅派工）時，要顯示一行原因提示；降級本身照常、不重試、不自動重派，判斷仍只看 exit code，見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5、6 點。
+**靜默降級**：降級過程不顯示錯誤訊息，不打擾使用者。**例外**：BAT helper exit 非 `0` 且 stderr 含 `Forbidden`（在 Worker 分頁啟動了塔台）或 `RECOVERY_PENDING`（BAT 的 Recovery 提示尚未回答，僅派工）時，要顯示一行原因提示；降級本身照常、不重試、不自動重派（`RECOVERY_PENDING` 在使用者回報已回答後只重派一次，v6.15.0+），判斷仍只看 exit code，見 § BAT 內部終端路由 › 範圍權杖與分頁角色 第 5、6 點。
 
 **文字提示永遠顯示**：即使 `auto-session=on` 且成功開新分頁，文字提示仍然顯示（使用者可能在不同環境重新查看）。
 

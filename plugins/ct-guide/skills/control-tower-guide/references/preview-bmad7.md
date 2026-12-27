@@ -159,6 +159,7 @@ v7 的規則是「沒有任何 skill 會把票證推過 `built`」，`done` 由�
 ## BMAD v7.3（Amelia）（6.14.0）
 
 > **6.14.0 正式版**（由 6.14.0-pre.1 預覽定稿）。`bmad7` adapter 0.2.1 對應 BMAD-METHOD 7.3.0，已在 7.3.0 的暫存專案以真 Claude Code Worker 驗收（見本節〈驗收時跑過的〉）。規則以 `bmad7.yaml` 為準；本節只講為什麼與怎麼用。
+> **6.15.0**：adapter 0.2.2 只改兩處說法（bug 修正的路由說明、臨時請求的監看檔名，都照上游 7.3.0），路由與狀態對應不變。
 
 **上游變了什麼**：BMAD-METHOD 7.3.0 把建置、除錯、重構、測試與審查統一交給開發 agent Amelia（`bmad-agent-dev`）；無人值守寫成 `bmad-agent-dev auto`，一次跑一個 story 或請求就停。
 原本的 `bmad-build`、`bmad-build-auto` 改成**已棄用、仍可叫名稱執行**（上游說之後會改成轉呼叫 Amelia，再移除）；`bmad-qa-generate-e2e-tests`（→ Amelia 的 `TEST`）、`bmad-ingest`（→ `bmad-distill`）退役。
@@ -169,7 +170,7 @@ v7 的規則是「沒有任何 skill 會把票證推過 `built`」，`done` 由�
 |---|---|---|
 | 執行層 | `bmad-build`／無人值守 `bmad-build-auto` | Amelia `bmad-agent-dev`／無人值守 `bmad-agent-dev auto`；舊名只在工單明寫時照跑，派工摘要提示已棄用 |
 | 誰 commit | 上游 build 自己本機 commit，CT 記 `baseline_revision..HEAD` | Worker 帶 `workflow.commit=none`，Amelia 不 commit，由 Worker 照 CT 規則只提交 `affects_files` |
-| 監看檔 | plan 檔 `<type>-<slug>-plan.md` | result 檔 `<type>-<slug>-result.md`（不屬於票證：`<slug>-result.md`）；同時認舊 `*-plan.md`（從 v6 遷移的專案仍寫 `story-<slug>-plan.md`）；`auto` 結尾另有五鍵 JSON 摘要 |
+| 監看檔 | plan 檔 `<type>-<slug>-plan.md` | result 檔 `<type>-<slug>-result.md`（不屬於票證：輸入的 spec 在 initiative 資料夾內時是旁邊的 `spec-<slug>-result.md`，不在時才是 `<initiative 資料夾>/<slug>-result.md`；6.15.0 改正說法）；同時認舊 `*-plan.md`（從 v6 遷移的專案仍寫 `story-<slug>-plan.md`）；`auto` 結尾另有五鍵 JSON 摘要 |
 | `blocked` 的原因 | 17 種固定字串，分到 `BLOCKED`／`FAILED` | 自由文字 → `BLOCKED`（認不出的原因也是）；修正後檢查仍紅、根因沒解 → `FAILED`；舊 build-auto 的 17 種照舊 |
 | 會停下來的情況 | 整個 tree 不乾淨、分支不符 epic | 在 `main`／`master` 而沒有明確同意、要改的檔有預期外的未提交變更、票證已 `done`、`hitl` 票證；無關的未提交檔不影響 |
 | 子代理 | `bmad-build-auto` 一定要同步子代理 | 直接建置不需要；`review=medium`／`high` 開審查子代理、`ORCHESTRATE` 開工作子代理；host 不能開巢狀子代理就帶 `review=low` 或 `none` |
@@ -188,7 +189,7 @@ v7 的規則是「沒有任何 skill 會把票證推過 `built`」，`done` 由�
 即使 `tickets.py` 自己找得到唯一的票證容器也一樣。這是 BMAD 的個人設定（`[core] active_initiative = "<相對輸出資料夾的容器路徑>"`，檔案不進版控），
 由你或設定工單設；Worker 不改設定，和不跑 `bmad setup` 是同一個理由。
 
-**有票證的 bug 走 `BUILD`**：bug 有票證與重現步驟時，Amelia 路由到 `BUILD`（照票證重現、修、補回歸測試），不是 `DEBUG`；工單寫的 workflow 照樣是 `bmad-agent-dev auto`。
+**有票證的 bug 走 `BUILD`**：bug 有票證與重現步驟時，Amelia 路由到 `BUILD`（照票證重現、修、補回歸測試），不是 `DEBUG`；工單寫的 workflow 照樣是 `bmad-agent-dev auto`。`DEBUG` 給沒有票證、原因不明的 bug（6.15.0 起 `bmad7.yaml` 的 `routing.bugfix.note` 也這樣寫）。
 另外，`tickets.py mark` 建 result 檔時寫的 frontmatter `ticket` 是票證的 entry id（例 `1`），不是 `1.1`；`find 1.1` 照樣找得到，回報區寫 ref 時仍寫 `1.1`。
 
 **審查 commit 或 range 時不寫 `## Code Review`**：`bmad-code-review` 審的是票證或 result 檔時，發現寫在那個檔的 `## Code Review` 區塊；

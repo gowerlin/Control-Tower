@@ -338,6 +338,9 @@ Worker 只回報自己的塔台——所以 CT 不需要改任何呼叫。
 **`Forbidden`／`RECOVERY_PENDING` 只用來挑提示。** 判斷仍然只看 exit code：派工走降級鏈、`--set-role` 記為未設定、`--close-worker` 照它的 exit code 表；
 不重試、不改用其他方式，`RECOVERY_PENDING`（BAT 重開後 Recovery 提示還沒回答時派工被拒，BAT 保證沒有建出分頁）也**不自動重派**。
 stderr 含這兩個字時，只是降級訊息**多一句原因提示**，告訴使用者該去哪裡處理（換到一般分頁啟動塔台；先在 BAT 視窗回答 Recovery 提示再派工）。
+**6.15.0：回答後重派仍被擋就停。** 使用者回報已回答 Recovery 提示之後，塔台只重派一次；那一次仍是 `RECOVERY_PENDING` 就停下，請使用者再看一次 BAT 視窗——
+找不到提示時結束 BAT 再重開後告訴塔台，或自己在 BAT 開 Claude 分頁執行 `/ct-exec <工單 ID>`。理由：使用者說「答了」而 BAT 還是擋，表示問題不在塔台這一端，
+一直重派只會重複同一個失敗。BAT 0.8.5-pre.5 起的錯誤訊息會指出提示在第一個 BAT 視窗；「找不到就重開 BAT」對所有版本都適用。
 這與 `runtime-dispatch.md` § 成功判讀 的「信機器語意」不衝突：stderr 字串**不參與判斷**，只決定給人看的那一句話；
 它也是降級鏈「靜默降級」的例外，道理和「BAT 版本舊必須明示」相同——這是使用者能修的狀況，靜默帶過等於把它藏起來。
 不自動重派是因為 Recovery 提示要使用者做選擇，答完之前重派只會再被拒一次；答完之後要不要派，也是使用者的決定。
@@ -947,6 +950,7 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.13.0（正式版 MINOR，取代 6.12.1） | BAT 介面、派工命令與契約 v2 欄位同 v6.12.1；`bat_contract` 仍是 2、`inbox_features` 的值不變。`*insights sessions` 列出未計價模型（`source.unpriced_models`）、`tower_usage`／`other_usage` 加 `unpriced_tokens`、Haiku 5.5 長 prompt 分段計價；API 額度 Worker 的模型係數改成 Fable 2、Haiku 0.025、Sonnet 0.5、其他 1（下限 USD 1），預算表依規則重算；`--credit api`、`--max-budget-usd`、`--model` 的用法不變 | 無新門檻（同 v6.12.1） | 同 v6.12.1 |
 | v6.14.0-pre.1（預覽，未發布；與穩定版 6.13.0 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.13.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。`bmad7` 對應 BMAD-METHOD 7.3.0（執行層改 Amelia `bmad-agent-dev`，見 `preview-bmad7.md`）；`control-tower/SKILL.md` 的 `--close-worker`、`--answer` 摘要寫全 `--notify-id "$BAT_TERMINAL_ID"`（指令本身不變）；要知道 BAT 版本讀安裝目錄 `resources/package.json` 的 `version` 或 `bat-terminal.mjs --version` | 無新門檻（同 v6.13.0） | 同 v6.13.0 |
 | v6.14.0（正式版 MINOR，取代 6.13.0；6.14.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.13.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。`bmad7` 對應 BMAD-METHOD 7.3.0（執行層改 Amelia `bmad-agent-dev`，見 `preview-bmad7.md`）；`control-tower/SKILL.md` 的 `--close-worker`、`--answer` 摘要寫全 `--notify-id "$BAT_TERMINAL_ID"`（指令本身不變）；要知道 BAT 版本讀安裝目錄 `resources/package.json` 的 `version` 或 `bat-terminal.mjs --version` | 無新門檻（同 v6.13.0） | 同 v6.13.0 |
+| v6.15.0（正式版 MINOR，取代 6.14.0） | BAT 介面、派工命令與契約 v2 欄位同 v6.14.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。熱區數量提醒（`archive_hint_threshold`，塔台開工面板與 `*clear` 各一行，BAT 不另外提醒）；`RECOVERY_PENDING` 在使用者回報已回答後只重派一次、仍被擋就停下（BAT 0.8.5-pre.5 起錯誤訊息會指出提示在第一個 BAT 視窗，選用） | 無新門檻（同 v6.14.0） | 同 v6.14.0 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

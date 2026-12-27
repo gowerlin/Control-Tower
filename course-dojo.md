@@ -173,7 +173,7 @@ const codeRepo = theme.value.courseCodeRepoUrl
      --agent default --skill ct-exec --workorder T0005 --wait-started 30000
    ```
 
-   只看 exit code：`0` 看 `started:` 行；`8` 分頁在但未確認啟動，不重派；`1` 走降級鏈（stderr 有 `RECOVERY_PENDING` 先回答 BAT 的 Recovery 提示）。
+   只看 exit code：`0` 看 `started:` 行；`8` 分頁在但未確認啟動，不重派；`1` 走降級鏈（stderr 有 `RECOVERY_PENDING` 先回答 BAT 的 Recovery 提示，再請塔台重派一次；仍被擋就停下，見下方〈常見卡點〉）。
 3. **提問**：`T0005` 的 Worker 在回報區最上面寫 `#### Q-1`、frontmatter 加 `tower_question: open`、commit 後以 `bat-notify.mjs --ask` 送出，再用 `bat_wait_question` 原地等。塔台用 MCP `bat_list_questions` 看題目，以 `bat-terminal.mjs --answer <questionId> --choice <n>` 回答，並把決定記成下一個 D 編號，引用 SPINE AD-12 與 `T0005` 的提問。
 4. **收單**：逐張核對 `go test` 輸出、commit hash、改過的檔案；用 `git diff --name-only <base>..HEAD` 對照三張的 `affects_files`。
 5. **回收**：`--close-worker T0005 --notify-id "$BAT_TERMINAL_ID"`（`T0006`、`T0007` 同），最後 `bat_list_terminals`（`scope=mine`）確認 Worker 都不在了。
@@ -203,7 +203,7 @@ const codeRepo = theme.value.courseCodeRepoUrl
   ```
 
   下次開單時在〈不做〉或驗收寫明「這兩項不得自行決定，須向塔台提問」。
-- **exit 1 且 stderr 有 `RECOVERY_PENDING`**：BAT 剛重開，先到 BAT 視窗回答 Recovery 提示，再重新派工；回答後不會自動補建分頁，塔台也不會自動重派。
+- **exit 1 且 stderr 有 `RECOVERY_PENDING`**：BAT 剛重開，先到 BAT 視窗回答 Recovery 提示，再重新派工；回答後不會自動補建分頁，塔台也不會自動重派。告訴塔台已回答後，塔台只重派一次；那一次仍被擋就停下（6.15.0 起）：再看一次 BAT 視窗（BAT 0.8.5-pre.5 起訊息會指出提示在第一個 BAT 視窗），找不到提示就結束 BAT 再重開後告訴塔台，或自己在 BAT 開 Claude 分頁執行 `/ct-exec T0005`。
 - **exit 8（`started: unconfirmed`）**：分頁已經建立，**不要重派**；用 `bat_get_state` 看分頁。
 - **等答覆逾時，Worker 以 `BLOCKED` 收尾**：塔台改在工單的 `## 塔台補充（Renew #N）` 寫 `- **塔台答覆 Q-1**：…` 再重派；重派前先 `--close-worker T0005 --delay-ms 0` 回收舊分頁。
 - **三張幾乎同時回報**：塔台一次處理一張，其他排隊不會遺失；回報格式不對（例如「搞定了」）是斷點 A，yolo 也會停下來請你確認。

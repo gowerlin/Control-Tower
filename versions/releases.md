@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.14.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.15.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.14.0**（2026-12-25）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 84 版（v2.1.1 ～ v6.7.0）請看[演進史](./evolution)。
+目前版本 **v6.15.0**（2026-12-27）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 85 版（v2.1.1 ～ v6.8.0）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0；v6.14.0-pre.1（1 版）彙整在 v6.14.0。
 
@@ -16,6 +16,92 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.14.0），
 :::
 
 ::: v-pre
+
+## 6.15.0 <small>2026-12-27</small> {#v6-15-0}
+
+
+> **MINOR：熱區工單太多時，塔台開工與收尾會提醒你執行 `*archive`（新設定鍵 `archive_hint_threshold`，預設 300）；熱區工單的數法與 `ABANDONED` 的歸檔一併修正，另有四項小修。**
+> 之前只有 `*sync` 結束時會提示歸檔候選，而且 `auto_archive_prompt` 預設關閉。日常以派工、收單為主、很少跑 `*sync` 的專案，`_ct-workorders/` 會在沒有提醒的情況下累積到上千張，塔台、Worker 與 BAT 面板讀取都變慢。
+> 本版依公開 issue #3 的建議：熱區工單多於門檻、其中可歸檔的也夠多時，開工面板與 `*clear`／收工 清單各印一行建議，不自動執行、不打斷手上的事。數熱區工單時加上帶前綴的工單、不再算報告附檔；`ABANDONED` 的工單之前永遠不會被歸檔，本版補上。
+> 四項小修：BAT 的 Recovery 提示回答後重派仍被擋時改成停下並說明怎麼做；`bmad7` adapter 的兩處說法照上游 7.3.0 改正；pstack adapter 一個被截斷的值；`*insights sessions` 報告範本補「未計價」一行。
+> **從 6.14.0 只換 skill 檔**：不需要遷移；新設定鍵不寫就用預設 `300`，不想要提醒時設 `0`。**需要的 BAT**：與 6.14.0 相同，不必升級。
+> **契約版本不變**：方法論轉接仍是 `ct-methodology-adapter/v1`、沒有新欄位；`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.14.0 相同；狀態檔格式、命令、工單欄位都不變。
+> **plugin**：6.15.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.15.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.15.0`（Latest）；6.14.0 成為上一個穩定版，Release `ct-v6.14.0` 仍可下載。
+
+### 升級說明
+
+**從 `6.14.0` 升級**：只換 skill 檔案，不需要遷移；`ct_version` 在下一次寫入時自動變成 `"6.15.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。內容有改的是 `control-tower`（`references/archive-system.md`、`references/memory-protocol.md`、
+  `references/session-wrapup.md`、`references/tower-config.md`、`references/auto-session.md`、`references/methodology-adapters.md`、`references/adapters/bmad7.yaml`、
+  `scripts/validate-adapter.py`、`SKILL.md`；另有範例與版號：`references/work-order-system.md`、`references/work-order-template.md`、`references/version-governance.md`、`references/adapters/bmad.yaml`）、
+  `ct-insights`（`references/report-template.md`）與 `ct-help`（`SKILL.md`）；其餘只改版號註解。
+- 新設定鍵 `archive_hint_threshold` 不必寫：沒寫時用預設 `300`。已經用 `auto_archive_prompt: off` 關掉 `*sync` 提示的專案，新提醒仍會出現（兩個鍵互不影響）；不想要就設 `archive_hint_threshold: 0`。
+- 開工與 `*sync` 數到的熱區工單數可能和之前不同：帶前綴的工單（`<前綴>-T*.md`）算進去，報告附檔不算。`ABANDONED` 的工單在下一次 `*archive` 會成為候選（照 `archive_days`）。
+- 熱區本來就超過門檻的專案，升級後第一次開工就會看到提醒；執行 `*archive`（可先 `*archive --dry-run` 看清單）後熱區變小，提醒就不再出現。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.15.0。BAT 不必升級。
+- 有用 `ct-adapter-pstack` 的專案一併換成 6.15.0 的 zip（`adapter_version` 0.2.7）。
+
+### Added
+
+- **熱區數量提醒**（依公開 issue #3 的建議）：熱區工單多於 `archive_hint_threshold`（預設 `300`），而且其中可歸檔的有門檻的三分之一以上（預設 `100` 張）時，
+  開工的塔台狀態面板在「立即待辦」之前印一行「📦 熱區已有 N 張工單，其中 M 張可歸檔；建議執行 *archive，減少掃描範圍與 token 消耗。」；`*clear`／收工 清單也多一個只提示的項目 W5（收尾時重新數），不影響「可以 clear」「可以收工」。
+  - 工單數 N：`_ct-workorders/` 裡的 `T*.md` 與帶前綴的 `<前綴>-T*.md`，只算工單本體（frontmatter `schema_kind` 不是 `workorder` 的報告附檔、沒有 frontmatter 的檔不算）。
+  - 可歸檔數 M：照歸檔的既有規則——最終態（`DONE`、`FIXED`、`FAILED`、`ABANDONED`；`PARTIAL` 要先覆核，不算）、完成超過 `archive_days` 天（看 `completed_at`，沒有就看 `created_at`）、
+    沒有被進行中工單或塔台狀態檔的起手式、待處理事項、進度快照、`pinned_items` 提到。跨專案工單要看對方，提醒不檢查，所以 M 可能比 `*archive --dry-run` 列出的多一點；確切清單以 `*archive --dry-run` 為準。
+  - 一次批次讀完：已結案的工單只讀 frontmatter，只有進行中工單讀全文（找被提到的編號）；規則檔附 bash 與 PowerShell 兩種寫法，Claude Code、Codex、Antigravity CLI 塔台都照得做。
+  - 只提醒：不自動執行 `*archive`、不開選單、不寫進待辦清單與 `_tower-state.md`；開工同一個 session 只判斷一次。
+- **新設定鍵 `archive_hint_threshold`**：`0`～`10000` 的整數，預設 `300`，`0` = 關閉；照其他設定鍵的三層（session > project > global > 預設）。和 `auto_archive_prompt` 互不影響：
+  `auto_archive_prompt` 仍只管 `*sync` 結束時的提示，改一個不會關掉另一個。
+- **adapter 檢查**：`validate-adapter.py` 多一個警告（不是錯誤）：沒有加引號的值裡出現「 #」而且 # 後面不是空白（例 `… ### 方法論邊界`）時，YAML 會把 # 之後當成註解、把值截斷而不報錯；警告會指出行號，整個值加引號即可。
+  新 adapter 的最小檢查清單也補上這一項。
+
+### Changed
+
+- **熱區工單的數法**：開工時數熱區工單（Startup Protocol 第 4 步）與 `*sync` 第 1 步列工單，都改成和熱區數量提醒同一個數法：加上帶前綴的工單檔（`<前綴>-T*.md`），
+  不再把工單的報告附檔（`schema_kind` 不是 `workorder`、或沒有 frontmatter 的 `T*.md`）算成工單。之前只列 `_ct-workorders/T*.md`。
+- **BAT 的 Recovery 提示（`RECOVERY_PENDING`）**：使用者回報已回答提示之後，塔台只重派一次；那一次仍被擋就停下、不再重派，並提示：再看一次 BAT 視窗；找不到 Recovery 提示時，結束 BAT 再重開後告訴塔台；
+  或自己在 BAT 開 Claude 分頁執行 `/ct-exec <工單 ID>`。之前的規則只寫「不自動重派、不重試」，沒寫回答後仍被擋要怎麼辦。判斷仍只看 exit code。
+  BAT 0.8.5-pre.5 起的錯誤訊息會指出提示在第一個 BAT 視窗；「找不到提示時結束 BAT 再重開」適用所有 BAT 版本。
+- **`bmad7` adapter 0.2.1 → 0.2.2**（只改說法，路由、狀態對應與測試版本 7.3.0 不變）：
+  - bug 修正的路由說明：有票證（附重現步驟）的 bug，Amelia 照 ticket 請求走 `BUILD`；沒有票證、原因不明的 bug 才走 `DEBUG`（先重現、找根因再修）。之前寫成「`DEBUG` 先重現」，和上游 7.3.0 不符。
+  - 臨時請求的監看檔名：輸入的 spec 檔在 initiative 資料夾內時，result 檔寫在它旁邊（`spec-<slug>.md` → `spec-<slug>-result.md`）；輸入不在 initiative 資料夾時才是 `<initiative 資料夾>/<slug>-result.md`。之前只寫了後者。
+  - 派工摘要與工單範本的範例跟著寫 `adapter 0.2.2`。
+- **`*insights sessions` 報告範本**：加一行「未計價：N tokens（模型：…），est_usd 不含這部分」，數字取自報告的未計價模型清單（6.13.0 起的欄位）；照範本寫報告時，不會再只看到 `est_usd` 偏低而不知道原因。腳本沒有改。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.15.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解（`adapter_version` 仍 0.2.4）、
+  `ct-adapter-pstack` 版號 6.15.0（`adapter_version` 0.2.7）
+- 安裝指南：新增 § 2.89 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查（§ 13 加 `archive_hint_threshold` 一列）
+
+### Fixed
+
+- **`ABANDONED` 的工單可以歸檔了**：塔台收尾時會把「剩餘部分被設計方向淘汰」的工單改成 `ABANDONED`，但歸檔規則的工單最終態沒有列它，這類工單永遠不會成為歸檔候選。
+  本版把 `ABANDONED` 加進工單的最終態（`DONE`、`FIXED`、`FAILED`、`ABANDONED`、`PARTIAL`），`*archive` 與熱區數量提醒都照這張表。
+- **`ct-adapter-pstack` 0.2.6 → 0.2.7**：`session.hooks` 的 `ct_guard` 沒有加引號，YAML 把「 ###」之後當成註解，讀出來的值停在「…塔台自動加」；本版加引號，值與原意完整一致。adapter 的其他值不變。
+
+### Unchanged
+
+- `*sync` 結束時的歸檔提示（第 10 步）與 `auto_archive_prompt` 的意思、`archive_days`、`*archive` 的流程與豁免都不變（候選只多了 `ABANDONED` 的工單）
+- `RECOVERY_PENDING` 的判斷（只看 exit code）、第一次被擋時的提示文字、不自動重派都不變；`Forbidden` 的處理不變
+- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值、`--set-role` 不變；既有設定鍵的值域與預設、命令、`check-frontmatter.py` 不變
+- 方法論轉接契約、`bmad`／`bmad7` 的路由與狀態對應不變；Worker 端 skill（`ct-exec`、`ct-done`）只改版號
+- 歷史段落（本檔 `[6.14.0]` 以前的段落、版號表舊列、安裝指南 § 2.88 以前的章節）與「v6.14.0+」等引入標記不改
+
+### 驗證（合成資料與腳本）
+
+- **熱區數量提醒的數法**：用合成熱區照規則檔的兩段指令（bash 版與 PowerShell 版；PowerShell 在 pwsh 7 與 Windows PowerShell 5.1 都跑）實際數過。
+  觸發組：356 張工單（含帶 2～4 字前綴的、`ABANDONED`、只有 `created_at` 的、單雙引號與 CRLF、剛好滿 `archive_days` 天的；另有 30 張 `PARTIAL`、40 張剛完成、報告附檔與不合法前綴的檔不算）
+  → N=356、M=134（被進行中工單內文與 frontmatter、塔台狀態檔起手式與 `pinned_items` 提到的 21 張扣掉；只在決策日誌段提到的不扣）；
+  250 張（120 張可歸檔，另有 80 個報告附檔）→ 不觸發；400 張但只有 99 張可歸檔（另 101 張 `PARTIAL`）→ 不觸發。三種 shell 的結果都和預期相同。
+- **adapter 截斷警告**：內建的 `bmad`、`bmad7` 與 `ct-adapter-pstack` 0.2.7 都是 0 個警告；pstack 0.2.6 與一個合成的壞檔都會出警告並指出行號。
+
+### Known unverified
+
+1. 熱區數量提醒沒有在真的大熱區（上千張工單）專案開工時實跑：數法只用合成資料與一個約百張的真實熱區驗過，塔台在真實專案開工時照規則印出提醒、以及上千張時的讀取時間都沒有量過。
+2. `RECOVERY_PENDING`「回答後只重派一次、仍被擋就停下」沒有實機遇過（規則是依之前的實際情況補寫的）。
+
+6.14.0 的九項（`bmad7` 的 `FAILED` 列、改檔後才 `blocked` 的重派、BMAD-METHOD 7.0～7.2 專案、Antigravity CLI／Codex 跑 v7、`ORCHESTRATE` 與審查 `high`、外部 tracker、從 v6 遷移的舊 plan、舊的互動 `bmad-build`、v6 多 story 結果不同時的彙總）本版都沒有改，仍照 `[6.14.0]` 段落；
+6.13.0、6.12.0、6.11.0 的已知未驗也照舊。
 
 ## 6.14.0 <small>2026-12-25</small> {#v6-14-0}
 
@@ -832,113 +918,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.14.0），
 6.8.0 的三項：1（Antigravity CLI 塔台 `ask_question` 題目長形）不再成立，見〈實機驗證〉；2（同一則回覆混用）改寫成上方 1；3（空清單 `[]`）改寫成上方 2。
 `[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
-## 6.8.0 <small>2026-12-08</small> {#v6-8-0}
-
-
-> **正式版：待決、待執行編號顯示專案前綴。** 同時開好幾個專案的塔台時，`U-48` 看不出是哪個專案的題。專案設了 `project-prefix`（例 `XX`）之後，
-> 塔台給你看的文字一律寫成 `XX-U-48`、`XX-A-3`：回覆結尾的「⏸ 待你決定」重列行、暫停訊息、原生選單的題目、確認行、決策日誌裡記回答的那一筆、收尾清單的證據。
-> **機器欄位照舊存短形**：狀態檔的 `awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、`next_ids`、工單的 `waiting_user` 都不變，
-> 只在狀態檔頂層多一行 `id_prefix: "XX"`，`inbox_features` 多一個值 `prefix`。所以舊版 BAT 照常運作（顯示短形、照常能回答），契約版本不必升。
-> **回答兩種寫法都收**：`XX-U-48：A`、`XX-U48：A`、`xx-u-48：A` 和原本的 `U-48：A` 都是同一題；別的專案的前綴（例 `YY-U-48：A`）不處理，塔台回一行說明。
-> **沒設前綴的專案什麼都不變**：給你看的文字和 6.7.0 一字不差；狀態檔只多了 `inbox_features` 的值 `prefix`。
-> 本版由 `6.8.0-pre.1` 預覽版定稿，另加 `check-frontmatter.py` 的空清單提示；已與 BAT 實機聯合驗收（Claude Code 塔台、Codex 塔台實跑；BAT 新舊兩版讀實際寫出的狀態檔），見〈實機驗證〉與〈Known unverified〉。
-> **需要的 BAT**：BAT 待辦分頁顯示長形 `XX-U-48` 需要 BAT `0.8.2-pre.9` 以上（BAT 的預發行版）；更舊的 BAT 顯示短形 `U-48`、照常能回答。其他功能需要的 BAT 與 6.7.0 相同（契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；理由同 6.2.0～6.4.0 的前例：只新增選填欄位與能力旗標的值，沒有改既有欄位的名稱、型別或語意。
-> **plugin**：正式版 6.8.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.8.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.8.0`（Latest）；6.7.0 成為上一個穩定版，Release `ct-v6.7.0` 仍可下載。
-> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
-
-### 升級說明
-
-**從 `6.7.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定。沒設 `project-prefix` 的專案，給你看的文字和 6.7.0 相同；狀態檔只多了 `inbox_features` 的值 `prefix`。
-
-- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。規則有改的是 `control-tower`（`references/memory-protocol.md`、`SKILL.md`、`yolo-mode.md`、`tower-config.md`、
-  `cross-project-coordination.md`、`session-wrapup.md`、`decision-log-system.md`、`work-order-template.md`、`work-order-system.md`、`auto-session.md`、`version-governance.md`、
-  `adapters/bmad.yaml` 的註解、`scripts/check-frontmatter.py`）與 `ct-help`；其餘 6 個只改版號。
-- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.8.0。
-- **要用前綴**：`*config project-prefix XX --save project`（2～4 個大寫英文字母）。注意：設了之後新工單 ID 也會帶前綴，這是 `project-prefix` 原本的作用。
-  已經在清單裡的舊題從下一次寫入起也顯示成長形（編號不變、不重編）；之前寫進決策日誌的紀錄不改。
-- **BAT**：舊版 BAT 讀 6.8.0 的狀態檔照常運作，待辦分頁顯示短形 `U-48`；要在待辦分頁看到 `XX-U-48`，BAT 要升到 `0.8.2-pre.9` 以上。BAT 送出的回答新舊版都是短形，塔台照收。
-  CT 不看 BAT 的版號，一律照規則寫狀態檔，顯示由 BAT 決定。
-- 新規則從換版後新開的 session 起生效；已開著的塔台 session 仍照舊版規則。
-
-| CT | BAT | 結果 |
-|---|---|---|
-| 6.7.x 以前 | 任何版本 | 和現在相同 |
-| 6.8.0＋設了前綴 | `0.8.2-pre.9` 以前 | 待辦分頁顯示短形 `U-48`、照常能回答；塔台的回覆文字顯示長形 |
-| 6.8.0＋設了前綴 | `0.8.2-pre.9` 以上 | 待辦分頁顯示 `XX-U-48`；回答照舊送 `U-48：A` |
-| 6.8.0＋沒設前綴 | 任何版本 | 和現在相同（狀態檔只多了 `inbox_features` 的值 `prefix`） |
-| 6.7.x 以前 | `0.8.2-pre.9` 以上 | 沒有 `prefix` 旗標 → 不讀前綴，和現在相同 |
-
-**從 `6.8.0-pre.1` 升級**：換 skill 檔案即可。相對 pre.1 只多了 `check-frontmatter.py` 的空清單提示（見〈Added〉最後一項）與 BAT 版號的說明；前綴的規則與 pre.1 相同。
-
-### Added
-
-- **頂層欄位 `id_prefix`**（`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉，唯一權威）：`_tower-state.md` frontmatter **頂層**的字串鍵，與 `inbox_features` 同層，
-  **不在 `next_ids` 底下**；值 `^[A-Z]{2,4}$`，取自 `project-prefix`（session > project > global）；沒設或空字串時不寫這個鍵；每次寫入都依當下設定寫或不寫。
-  讀者規則：`inbox_features` 有 `prefix` 而且 `id_prefix` 合法 → 顯示 `<id_prefix>-<id>`；其他情況當作沒有前綴，不報錯、不略過任何一筆。
-- **`inbox_features` 的值 `prefix`**：CT 6.8.0 起每次寫入都寫（有沒有設前綴都寫），意思是「這個塔台看得懂長形回答，而且會依設定寫 `id_prefix`」。不加進 `--set-role`。
-- **長形顯示**：設了前綴時，回覆結尾的重列行（含回答提示「回覆「XX-U-n：選項」或「XX-A-n：完成」」）、暫停訊息（`待決編號：XX-U-n`、`請回覆 XX-U-n：…`）、
-  原生選單題目、文字範本的題、確認行（`XX-U-3 已收到：B → …`）、決策日誌記回答的那一筆、收尾清單的證據、收單確認列出的新待執行項目，編號都寫長形。
-  Claude Code、Codex（文字範本）、Antigravity CLI（`ask_question` 題目）都一樣；`menu_open.ids` 照舊短形。
-- **長形回答**（`memory-protocol.md` 〈回答格式與解析〉的〈前綴〉）：冒號前的每個編號先剝前綴（`XX-U-48`、容錯收 `XX-U48`，前綴與 `U`／`A` 不分大小寫）；
-  前綴不是本專案的 → 不處理、回一行說明並列出目前未決的編號；沒設前綴的專案收到帶前綴的編號也不處理；換過前綴時只認目前的前綴。
-  批次可以混寫（`XX-U-1、U-3：放棄`），前綴不符的那幾個照「略過」列出；多選、放棄／略過、自由回答在冒號後的處理不變；萬用字元與範圍照舊不支援。
-- **跨專案引用寫法**（`cross-project-coordination.md` § 工單前綴機制）：別的專案提到本專案的決策寫 `XX-D<n>`、待決寫 `XX-U-48`；在本專案內照舊寫 `D<n>`；
-  沒設前綴的專案照現行寫 `<repo 名> D<n>`；總塔台轉述別的專案的題時寫長形，回答由該專案的塔台處理。
-- **`check-frontmatter.py`**：新問題代碼 `v2-id-prefix`（頂層 `id_prefix` 不是字串或不符合 `^[A-Z]{2,4}$`）、`v2-id-prefix-misplaced`（`id_prefix` 寫在 `next_ids` 底下）；
-  新提示 `v2-id-prefix-ignored`（有 `id_prefix` 但 `inbox_features` 沒有 `prefix`）。測試加兩份給外部讀者對照的 6.8.0 範例狀態檔（設了前綴、沒設前綴）、
-  一個提示樣本、五個錯誤樣本（小寫、5 個字母、沒加引號的 `NO`、空字串、放在 `next_ids` 底下）。
-- **`check-frontmatter.py` 的空清單提示** `v2-empty-list`（正式版新增）：`awaiting_user`、`user_actions`、`reminders` 寫成空清單 `[]` 時提示「沒有項目時不寫這個鍵」。
-  只提示、不影響 exit code：BAT 新舊版讀 `[]` 都當成沒有項目，讀者行為不變。測試加一個提示樣本。
-- `ct-help` 加一段（怎麼開、顯示長什麼樣、回答兩種寫法都收、BAT `0.8.2-pre.9` 以上顯示長形、舊版 BAT 也能用）
-
-### Changed
-
-- `project-prefix`（`tower-config.md`）：除了工單 ID，也用在待決、待執行編號的顯示（`XX-U-48`、`XX-A-3`）；設了之後新工單 ID 也會帶前綴（原本的作用，沒有改）
-- `memory-protocol.md`：§ 機器可讀摘要 的欄位表、相容規則（加例）、維護時機；§ 契約 v2 欄位 的頂層欄位表、〈編號〉、新段〈專案前綴〉（第 4 點寫明 BAT `0.8.2-pre.9` 以上顯示長形）、
-  〈回答格式與解析〉、〈暫停的提問方式〉第 2、5 點、寫入後自檢（加 `v2-id-prefix*`、`v2-empty-list`）、完整範例旁的說明；範例的 `inbox_features` 加 `prefix`
-- `auto-session.md` § 依賴的 BAT 基礎設施：加一列（待辦分頁顯示長形需要 BAT `0.8.2-pre.9` 以上，舊 BAT 顯示短形）
-- `SKILL.md` § Output Style、`yolo-mode.md`、`session-wrapup.md`、`decision-log-system.md`、`work-order-template.md`（`waiting_user` 照舊短形）、`work-order-system.md`：各加一句摘要與引用
-- 相對預覽版：預覽標示改成正式版，「支援這個功能的 BAT 版本」寫成 BAT `0.8.2-pre.9`；除了空清單提示之外，規則行為與 6.8.0-pre.1 相同
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.8.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、
-  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.8.0（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
-- 安裝指南：§ 2.79 改寫成正式版；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
-
-### Unchanged
-
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`--set-role` 不變；`menu_open` 的形狀與語意不變；`inbox_features` 的值與 6.8.0-pre.1 相同
-- `next_ids` 的鍵與值、`awaiting_user[].id`（`^U-\d+$`）、`user_actions[].id`（`^A-\d+$`）、`menu_open.ids`、工單 `waiting_user` 的格式不變；編號照舊每個專案各自遞增、不重用
-- 決策日誌 `_decision-log.md` 的格式（索引表 `ID`、標題、封存檔名）與決策編號不變；ct-insights 腳本不變
-- 設定鍵與命令不新增；沒設 `project-prefix` 的專案，給你看的文字與 6.7.0 一字不差
-- 舊版 BAT 照常運作（顯示短形、照常能回答）；BAT 送出的回答照舊是短形
-- 方法論轉接（含 `bmad7`）、收尾清單 `*clear`、context 門檻提醒都不變；Worker 端 skill 只改版號
-
-### 實機驗證（已驗證）
-
-- Claude Code 塔台實跑（在 repo 外的暫存專案，一個設了前綴、一個沒設）：設了前綴時，狀態檔寫頂層 `id_prefix`、`inbox_features` 含 `prefix`，回覆最後一行、確認行、
-  決策日誌記回答的那一筆都寫長形，編號欄位照舊短形；回答 `XX-U-1：A`、小寫的多選 `xx-u-2：A、C`、少了 `-` 的 `XX-U3：B`、`XX-A-1：完成` 都處理；
-  別的前綴 `YY-U-4：A` 不處理、回一行說明並列出未決；批次混寫只處理本專案的、別的前綴照「略過」列出；沒設前綴的專案收到 `XX-U-1：A` 不處理、`U-1：A` 照收，文字全部短形；
-  前綴從 `XX` 換成 `YY` 後，回 `XX-U-…` 當成別的專案、新前綴照收；清掉前綴後下一次寫入就沒有 `id_prefix`
-- Codex 塔台實跑一次：文字範本寫長形、不寫 `menu_open`；專案事後才設前綴，下一次寫入起就有 `id_prefix`
-- BAT `0.8.2-pre.9` 與前一版 `0.8.2-pre.8` 讀塔台實際寫出的狀態檔、兩份範例狀態檔與寫錯的樣本（`id_prefix` 小寫、放在 `next_ids` 底下）：
-  新版待辦分頁與總覽顯示長形、送出的回答是短形；舊版顯示短形、送出短形；寫錯的樣本兩版都照短形顯示、不報錯、不略過任何一筆；空清單 `[]` 兩版都當成沒有項目
-- 上方〈升級說明〉的版本組合表每一列都通過；每次寫入後 `check-frontmatter.py` 都通過
-
-### Known unverified
-
-1. Antigravity CLI 塔台的 `ask_question` 題目寫長形：未實測（Claude Code 塔台與 Codex 塔台已實測，見〈實機驗證〉）。
-2. 塔台是模型照規則寫文字，同一則回覆偶爾可能混用短形與長形：驗收中沒有觀察到，但仍是模型行為；兩種寫法都能回答、指同一題，影響只在觀感（`check-frontmatter.py` 只檢查機器欄位）。
-3. 塔台偶爾把沒有項目的清單寫成空清單 `[]`（規則是不寫這個鍵）：BAT 新舊版讀 `[]` 都當成沒有項目，讀者不受影響；`check-frontmatter.py` 會提示 `v2-empty-list`。
-
-`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 94 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 95 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 84 版與九個世代
+- [演進史](./evolution)：更早的 85 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

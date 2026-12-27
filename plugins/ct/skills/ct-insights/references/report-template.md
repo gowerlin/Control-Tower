@@ -179,11 +179,15 @@
   | T#### | implementation | 1 | 38,282 | 6,780,107 | 0 | 3.35 | 68 | 1 | 1 |
 
   塔台另列（不攤分）：sessions N｜output N｜est_usd（估）N
+  未計價：N tokens（模型：<model> N、<model> N），est_usd 不含這部分   ← v6.13.0+ 欄位；只在 source.unpriced_models 不是空陣列時寫（null = 價目表讀不到，改寫「價目表讀不到，未計價」）
   🔵 卡住訊號（max_failures_in_10_calls ≥ 3，只是觀察）：T####、T####
   依決策切（估，上一筆～這筆，未經結果驗證）：前 N 名 T#### N、PLAN-### N …（給了決策日誌才有）
 
   est_usd 是等價 API 成本的估算，只看趨勢，不當帳單。
 ```
+
+「未計價」那一行的數字取自報告 `source.unpriced_models`（`[{model, tokens}]`，整份報告所有角色合計，token 多的在前）：N 是各模型 tokens 的總和，
+模型照清單順序列出。有這一行時，est_usd 偏低（通常是新模型還沒補進 `pricing.json`）；欄位意義見 `analysis-rules.md` § Session 用量統計〈未計價 token〉。
 
 資料不可用（腳本 exit `4`、沒有 Python 3）：
 

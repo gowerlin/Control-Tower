@@ -225,7 +225,8 @@ BAT 內部終端（偵測到 BAT 的 dispatch 變數）
 ```
 
 - **環境降級是靜默的**：不顯示錯誤、不打擾使用者——環境本來就不支援，報錯沒有意義
-  （v5.2.4 例外：stderr 含 `Forbidden` 或 `RECOVERY_PENDING` 時多一行原因提示，降級本身照常，見 `bat-integration.md` § 範圍權杖與分頁角色）
+  （v5.2.4 例外：stderr 含 `Forbidden` 或 `RECOVERY_PENDING` 時多一行原因提示，降級本身照常，見 `bat-integration.md` § 範圍權杖與分頁角色；
+  v6.15.0：`RECOVERY_PENDING` 在使用者回報已回答後只重派一次，仍被擋就停下，同處）
 - **文字提示永遠顯示**：即使成功開了分頁也顯示，使用者換個環境還能照著做
 - **隔離工單不走這條鏈**（v5.3.0）：鏈上每一級都會讓 Worker 落在主 checkout，等於悄悄改成非隔離；所以隔離派工失敗就停下，由使用者決定（見 `bat-integration.md` § worktree 隔離派工）
 

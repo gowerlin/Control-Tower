@@ -232,7 +232,7 @@ BMAD v7（`bmad7`，v6.7.0+）的方法論行與 v6／v7 並存的警告（規�
 
 ```
    # 明寫 methodology: bmad7，本單 execution 層派給 Antigravity CLI Worker（只有 planning 層時不寫這個警告）
-   方法論：execution → bmad7/bmad-agent-dev auto（bmad7-guide v7.3.0 / adapter 0.2.1，來源：內建）
+   方法論：execution → bmad7/bmad-agent-dev auto（bmad7-guide v7.3.0 / adapter 0.2.2，來源：內建）
    ⚠️ bmad7 的 execution／review 層在 Antigravity CLI 上未驗證；Amelia 帶 commit=none，commit 由 Worker 照 CT 規則做
    # 舊工單明寫已棄用的 bmad-build-auto（retired_names kind: deprecated）：照派，加一行提示
    ⚠️ bmad-build-auto 在 BMAD-METHOD 7.3.0 已棄用（仍可執行），之後的工單改用 bmad-agent-dev auto；bmad-build-auto 需要同步子代理（〈方法論子代理授權〉）
@@ -674,7 +674,7 @@ stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 ex
 |---|---|
 | 另開接手單（例 T0412 接手剩餘的 Step 5～6） | 補〈塔台收尾補記〉並改 `DONE` |
 | 判定剩餘部分不需再做（scope 排除、已由其他工單或決策完成、final acceptance 已涵蓋） | 補〈塔台收尾補記〉並改 `DONE` |
-| 剩餘部分被設計方向淘汰（不是完成） | 補〈塔台收尾補記〉並改 `ABANDONED`／superseded 類 final-state |
+| 剩餘部分被設計方向淘汰（不是完成） | 補〈塔台收尾補記〉並改 `ABANDONED`／superseded 類 final-state（v6.15.0+：`ABANDONED` 列在 [archive-system.md](archive-system.md) § 最終態與日期欄位來源，照常成為歸檔候選） |
 | 真的在等外部條件（廠商、客戶、環境、使用者還沒給的輸入） | 保留 `PARTIAL`（或改 `BLOCKED`），寫明在等什麼 |
 
 塔台處理回報、`*sync` 或 active tracking 時，看到還掛著的 `PARTIAL` 也要重新判斷：裁示早已做了、只是沒收尾的，當下補做。
@@ -775,7 +775,7 @@ bmad 時為 `sprint-status.yaml`（[adapters/bmad.yaml](adapters/bmad.yaml) `tra
 **觸發全局同步**：使用 `*sync` 內建命令。
 
 同步流程（`*sync` 執行時）：
-1. Glob 列出 `_ct-workorders/T*.md`
+1. 列出熱區工單：`_ct-workorders/T*.md` 與帶前綴的 `<前綴>-T*.md`，只算工單本體（frontmatter `schema_kind` 不是 `workorder` 的報告附檔、沒有 frontmatter 的檔不算）；v6.15.0+，與 Startup Protocol 第 4 步、熱區數量提醒同一個數法，規則只在 [archive-system.md](archive-system.md) § 熱區數量提醒 › `N` 怎麼數（6.14.0 以前只列 `T*.md`）
 2. 讀取每張工單元資料（狀態、開始/完成時間）
 3. 交叉比對三方（塔台記憶 / 工單檔案 / 主方法論 tracker）；tracker 找不到且 `optional: true` → 只比對前兩方
 4. 以工單檔案為 single source of truth 修正差異

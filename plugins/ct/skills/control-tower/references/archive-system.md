@@ -187,7 +187,7 @@ _ct-workorders/
 
 ## Config 選項
 
-`archive_days`、`auto_archive_prompt` 的有效值與預設值以 [tower-config.md](tower-config.md) § 可用選項（權威定義）為準，本節不複述；以下只說明它們在歸檔流程中的用法。
+`archive_days`、`auto_archive_prompt`、`archive_hint_threshold`（v6.15.0+）的有效值與預設值以 [tower-config.md](tower-config.md) § 可用選項（權威定義）為準，本節不複述；以下只說明它們在歸檔流程中的用法。
 
 ### archive_days
 
@@ -210,6 +210,11 @@ _ct-workorders/
 📦 歸檔候選：3 張（超過 7 天未活動）
 💡 使用 *archive 查看詳情並執行歸檔
 ```
+
+### archive_hint_threshold
+
+v6.15.0+。熱區數量提醒的門檻（開工面板與 `*clear`／收工 的一行提醒），`0` = 關閉。和 `auto_archive_prompt` 是兩個獨立的鍵：
+`auto_archive_prompt` 只管 `*sync` 結尾的提示，本鍵只管熱區數量提醒，改一個不影響另一個。做法只寫在下方 § 熱區數量提醒。
 
 ---
 
@@ -247,6 +252,136 @@ _ct-workorders/（*sync 掃描範圍）
 - 歸檔後的單據從索引中移除
 - 活躍單據的引用關係可能改變
 - 確保主方法論 tracker（bmad 時為 sprint-status.yaml） / _bug-tracker.md / _backlog.md 與熱區一致
+
+---
+
+## 熱區數量提醒（v6.15.0+）
+
+> 本節是熱區數量提醒的**唯一權威定義**：何時判斷、條件、怎麼數、輸出、不做的事。其他檔只放一句摘要並引用這裡：
+> `SKILL.md` § Startup Protocol、[memory-protocol.md](memory-protocol.md) § 塔台狀態面板（提示行）、[session-wrapup.md](session-wrapup.md)
+> 收尾清單 W5、[tower-config.md](tower-config.md) § 可用選項 的 `archive_hint_threshold`。
+
+**為什麼**：上方 § *sync 歸檔候選提示 只在 `*sync` 結束時出現，而且 `auto_archive_prompt` 預設 `off`。日常以派工、收單為主、
+很少跑 `*sync` 的專案，熱區會在沒有任何提醒下累積到上千張，塔台、Worker 與宿主介面（例 BAT 面板）讀熱區都變慢。
+開工時本來就會數熱區工單、讀各單 frontmatter `status`，這個提醒只在同一次讀取裡多讀進行中工單的內文（找豁免用的編號），不讀已結案工單的內文。
+
+**何時判斷**（只有這兩個時機）：
+
+1. **開工**：Startup Protocol 顯示塔台狀態面板時，同一個 session 只判斷一次（Fast Path 恢復也一樣）。
+2. **`*clear`／收工**：收尾清單的 W5（[session-wrapup.md](session-wrapup.md) § 檢查項）。這時**重新數**，不沿用開工時的數字。
+
+`archive_hint_threshold` 的生效值（三層設定，session > project > global > defaults）是 `0` → 兩個時機都不數、不印。
+
+**條件**（兩個都成立才提醒；`T` = `archive_hint_threshold` 的生效值）：
+
+1. 熱區工單數 `N` > `T`。
+2. 其中的歸檔候選數 `M` ≥ ⌈`T` ÷ 3⌉（預設 `300` → `100`；`T` = 1～3 → `1`）。避免熱區雖多、但大多還在進行中時誤報。
+
+**`N` 怎麼數**（與 Startup Protocol 第 4 步、`*sync` 第 1 步同一個數法，見 [work-order-system.md](work-order-system.md) § 主方法論 tracker 同步 的同步流程）：
+
+- 只看熱區根目錄 `_ct-workorders/` 裡檔名符合工單 ID 的 `.md`：`T<數字>…` 與帶前綴的 `<前綴>-T<數字>…`（前綴是 2～4 個大寫英文，格式照
+  [work-order-system.md](work-order-system.md) § 工單 ID 格式）。不含 `_archive/`、子目錄、BUG／PLAN／EXP、`_` 開頭的系統檔。
+- **只算工單本體**：frontmatter 的 `schema_kind` 是 `workorder`，或有 frontmatter 但沒寫 `schema_kind`（較舊的工單）→ 算；
+  `schema_kind` 是別的值（例 `report`、`research-report`，工單的報告附檔）→ 不算；沒有 frontmatter 的檔 → 不算
+  （多半是報告附檔；v5.0.0 以前沒有 frontmatter 的舊工單也因此不算，要歸檔照樣用 `*archive`）。
+- 6.14.0 以前第 4 步只數 `_ct-workorders/T*.md`：帶前綴的工單沒算到，報告附檔卻算進去了。
+
+**`M` 怎麼數**：照上方 § 歸檔資格判定 的決策樹（最終態 → 超過 `archive_days` → 沒有被引用），提醒只多一條限制：
+
+- **最終態**：工單的最終態照 § 最終態與日期欄位來源：`DONE`、`FIXED`、`FAILED`、`ABANDONED`、`PARTIAL`。其中 **`PARTIAL` 不算進 `M`**：
+  它歸檔前要先覆核（同表），提醒只數不必覆核就能歸檔的。`status` 不是這些值（含沒寫）的工單當作進行中。
+- **超過 `archive_days`**：用 `completed_at` 的日期（前 10 個字元），沒有 `completed_at` 就用 `created_at`（同 § 最終態與日期欄位來源 的降級）；
+  兩個都沒有 → 不算。日期早於或等於「今天減 `archive_days` 天」就算超過（`archive_days` 是 `0` 時今天完成的也算，與 § archive_days 的「`0` = 立即」一致）。
+- **豁免**（§ 豁免規則）：被進行中工單（frontmatter 或內文）提到編號的、`_tower-state.md` 的 `pinned_items` 與 § 🌅 起手式、§ ⏳ 待處理事項、§ 📊 進度快照
+  提到編號的，不算。跨專案工單（第 4 條）要讀對方的工單，提醒**不檢查**；BUG（第 5 條）不在工單數裡。所以 `M` 可能比 `*archive --dry-run` 列出的多一點，
+  確切的候選清單以 `*archive --dry-run` 為準。
+
+**一次讀完**：用一個批次指令讀完（下方），不逐檔開檔：最終態工單只讀到 frontmatter 結束、其他 `.md` 只讀第一行，只有**進行中工單**讀全文
+（找豁免用的編號）、`_tower-state.md` 讀一次。同一次讀到的 `status` 也可以給面板〈進行中工單〉用（[memory-protocol.md](memory-protocol.md) § 塔台狀態面板），不必再讀。
+
+批次指令（在專案根目錄執行；`7` 換成 `archive_days` 的生效值；兩個版本結果相同，輸出一行 `N=<張數> M=<候選數>`）：
+
+```bash
+# bash（Claude Code、Codex 在 macOS／Linux／Git Bash）；date 先試 GNU 寫法，失敗再試 BSD／macOS 寫法
+d=7; cut=$(date -d "-$d days" +%F 2>/dev/null || date -v-"$d"d +%F)
+LC_ALL=C awk -v cut="$cut" '
+  function ids(s,   t) { while (match(s, /[A-Z]*-?T[0-9]+/)) { t = substr(s, RSTART, RLENGTH); ref[t] = 1
+                           sub(/^[A-Z]*-?/, "", t); ref[t] = 1; s = substr(s, RSTART + RLENGTH) } }
+  FNR == 1 { f = FILENAME; sub(/.*\//, "", f); ts = (f == "_tower-state.md"); sec = 0; pin = 0; act = 0
+             wo = (f ~ /^([A-Z][A-Z]([A-Z][A-Z]?)?-)?T[0-9]+.*\.md$/); if (!wo && !ts) nextfile
+             if (wo && $0 !~ /^---[ \t\r]*$/) nextfile
+             fm = wo; st = ""; ca = ""; cr = ""; sk = ""; buf = ""; next }
+  ts { if (/^## /) sec = ($0 ~ /起手式|待處理事項|進度快照/)
+       if (/pinned_items/) pin = 1; else if (pin && $0 !~ /^[ \t]*-/) pin = 0
+       if (sec || pin) ids($0); next }
+  act { ids($0); next }
+  fm && /^---[ \t\r]*$/ { fm = 0; if (sk != "" && sk != "workorder") nextfile
+             n++; match(f, /^([A-Z]+-)?T[0-9]+/); id = substr(f, 1, RLENGTH)
+             if (st ~ /^(DONE|FIXED|FAILED|ABANDONED|PARTIAL)$/) {
+               dt = (ca != "") ? ca : cr; if (st != "PARTIAL" && dt != "" && dt <= cut) cand[id] = 1; nextfile }
+             act = 1; ids(buf); next }
+  fm { buf = buf "\n" $0; v = $2; gsub(/[\042\047\r]/, "", v)
+       if (/^status:/) st = v; else if (/^completed_at:/) ca = substr(v, 1, 10)
+       else if (/^created_at:/) cr = substr(v, 1, 10); else if (/^schema_kind:/) sk = v }
+  END { for (i in cand) if (!(i in ref)) m++; printf "N=%d M=%d\n", n, m }' _ct-workorders/*.md
+```
+
+```powershell
+# PowerShell（Windows 上的 Antigravity CLI、Codex；pwsh 7 與 Windows PowerShell 5.1 都可以）
+$d = 7; $cut = (Get-Date).AddDays(-$d).ToString('yyyy-MM-dd'); $n = 0; $cand = @{}; $ref = @{}
+$fin = 'DONE','FIXED','FAILED','ABANDONED','PARTIAL'
+function Add-Ids([string]$s) { foreach ($x in [regex]::Matches($s, '[A-Z]*-?T\d+')) { $ref[$x.Value] = 1; $ref[($x.Value -creplace '^[A-Z]*-?', '')] = 1 } }
+foreach ($f in Get-ChildItem -Path _ct-workorders -Filter '*.md' -File) {
+  if ($f.Name -ceq '_tower-state.md') {
+    $sec = $false; $pin = $false
+    foreach ($l in [IO.File]::ReadLines($f.FullName)) {
+      if ($l -match '^## ') { $sec = $l -match '起手式|待處理事項|進度快照' }
+      if ($l -match 'pinned_items') { $pin = $true } elseif ($pin -and $l -notmatch '^\s*-') { $pin = $false }
+      if ($sec -or $pin) { Add-Ids $l }
+    }
+    continue
+  }
+  if ($f.Name -cnotmatch '^([A-Z]{2,4}-)?T\d+') { continue }
+  $st = ''; $ca = ''; $cr = ''; $sk = ''; $buf = ''; $i = 0; $act = $false
+  foreach ($l in [IO.File]::ReadLines($f.FullName)) {
+    if ($i++ -eq 0) { if ($l -notmatch '^---\s*$') { break }; continue }
+    if ($act) { Add-Ids $l; continue }
+    if ($l -match '^---\s*$') {
+      if ($sk -and $sk -cne 'workorder') { break }
+      $n++; $id = [regex]::Match($f.Name, '^([A-Z]{2,4}-)?T\d+').Value
+      if ($st -cin $fin) { $dt = if ($ca) { $ca } else { $cr }; if ($st -cne 'PARTIAL' -and $dt -and $dt -le $cut) { $cand[$id] = 1 }; break }
+      $act = $true; Add-Ids $buf; continue
+    }
+    $buf += "`n" + $l
+    if ($l -cmatch '^status:\s*["'']?([A-Z_]+)') { $st = $Matches[1] }
+    elseif ($l -cmatch '^completed_at:\s*["'']?(\d{4}-\d{2}-\d{2})') { $ca = $Matches[1] }
+    elseif ($l -cmatch '^created_at:\s*["'']?(\d{4}-\d{2}-\d{2})') { $cr = $Matches[1] }
+    elseif ($l -cmatch '^schema_kind:\s*["'']?([\w-]+)') { $sk = $Matches[1] }
+  }
+}
+$m = @($cand.Keys | Where-Object { -not $ref.ContainsKey($_) }).Count
+"N=$n M=$m"
+```
+
+- 編號比對：進行中工單與 `_tower-state.md` 裡每個 `T<數字>`（含前面的 `<前綴>-`）都記下來，候選的編號（檔名開頭的工單 ID）在裡面就算被引用。
+- 指令失敗或讀不到（例 `_ct-workorders/` 沒有 `.md`）→ 不印提醒、不報錯、不擋開工與收尾。
+
+**輸出**（一行，措辭可精簡、意思不變）：
+
+```
+📦 熱區已有 N 張工單，其中 M 張可歸檔；建議執行 *archive，減少掃描範圍與 token 消耗。
+```
+
+- 開工：印在面板的提示行裡、`立即待辦` 之前（位置見 [memory-protocol.md](memory-protocol.md) § 塔台狀態面板 › 範本）。
+- `*clear`／收工：W5 一行；條件成立寫 `W5 ⚠️ <上面那一行>`，不成立寫 `W5 ✅ 熱區 N 張，未達提醒條件`，門檻是 `0` 寫 `W5 — 熱區數量提醒已關閉`。
+  W5 是只提示的項目，**不影響**「可以 clear」「可以收工」的判定（[session-wrapup.md](session-wrapup.md) § 判定與輸出）。
+
+**不做的事**：
+
+- 不自動執行 `*archive`、不開選單、不問使用者要不要歸檔；要歸檔由使用者自己說 `*archive`。
+- 不寫進 `awaiting_user`、`user_actions`、`reminders`，也不寫進 `_tower-state.md` 的任何地方。
+- 開工的提醒同一個 session 只判斷一次；之後的回覆不再提。
+- 不改 § *sync 歸檔候選提示（`*sync` 第 10 步與 `auto_archive_prompt` 照舊）。
 
 ---
 
@@ -303,7 +438,7 @@ _ct-workorders/（*sync 掃描範圍）
 
 | 單據類型 | 最終態 | frontmatter 日期欄位 | legacy fallback |
 |---------|--------|----------------------|-----------------|
-| Work Order (T####) | DONE, FIXED, FAILED, PARTIAL（需覆核） | `completed_at` | `完成時間` |
+| Work Order (T####、`<前綴>-T####`) | DONE, FIXED, FAILED, ABANDONED（v6.15.0+）, PARTIAL（需覆核） | `completed_at` | `完成時間` |
 | Bug Report (BUG-###) | CLOSED, WONTFIX | `closed_at` 或 `updated_at` | `關閉時間` / `更新時間` / `建立時間` |
 | Plan (PLAN-###) | DONE, DROPPED | `completed_at` 或 `updated_at` | `完成時間` / `更新時間` / `建立時間` |
 | Experiment (EXP-*) | CONCLUDED, ABANDONED | `concluded_at` 或 `updated_at` | `結論時間` / `建立時間` |
@@ -311,7 +446,7 @@ _ct-workorders/（*sync 掃描範圍）
 日期欄位優先使用 quoted ISO 8601 with offset，例如 `"2026-04-28T19:16:49+08:00"`。
 若日期缺失，保留既有降級行為：以建立時間為候選天數基準，但摘要中標示 `date_fallback=created_at`。
 
-> Work Order 最終態於 v5.0.0 從 `DONE, FAILED` 擴充為 `DONE, FIXED, FAILED, PARTIAL`。
+> Work Order 最終態於 v5.0.0 從 `DONE, FAILED` 擴充為 `DONE, FIXED, FAILED, PARTIAL`；v6.15.0 補上 `ABANDONED`（[work-order-system.md](work-order-system.md) § PARTIAL 當下收尾 會把被設計方向淘汰的工單改成 `ABANDONED`，之前不在表裡，這類工單永遠不會成為歸檔候選）。superseded 類沒有固定的狀態值，不另列。
 > v5.0.2 起，`PARTIAL` 歸檔前必須先覆核 blocker 是否已由後續工單、scope decision 或 final acceptance 解除。v6.0.0-beta.3 起這是**最後防線**：
 > 塔台裁示當下就該收尾，做法以 [work-order-system.md](work-order-system.md) § 回報處理流程 › PARTIAL 當下收尾 為準。歸檔時仍掛著 `PARTIAL` 的，照該節補做後再歸檔；
 > 只有仍在等外部條件、或被明確接受為部分完成結果的才保留 `PARTIAL`。

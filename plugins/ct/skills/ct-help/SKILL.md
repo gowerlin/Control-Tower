@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.14.0 -->
+<!-- ct-help-version: 6.15.0 -->
 
 # ct-help
 
@@ -68,7 +68,10 @@ or open an Antigravity CLI tab by hand and type `/control-tower`.
   (`../control-tower/references/tower-config.md` § `auto_commit` 與塔台檔).
 - `*pause` / `*resume`: handle interruption.
 - `*bug`, `*plan`, `*exp`: create structured records.
-- `*archive`: move final records to cold storage.
+- `*archive`: move final records to cold storage. CT 6.15.0+: when the hot zone holds more than `archive_hint_threshold` work
+  orders (default 300, `0` turns it off) and enough of them can be archived, the startup panel and the `*clear`／收工 check print one
+  line suggesting `*archive`; it never runs it for you. This is separate from `auto_archive_prompt`, which only covers the end of `*sync`
+  (`../control-tower/references/archive-system.md` § 熱區數量提醒).
 - `*evolve`, `*insights`, `*fieldguide`: Tower-local lightweight operations (`*insights sessions`: see Session Usage And Evidence).
 - `*import`, `*onboard`, `*rescan`: setup and maintenance.
 - `*clear` (CT 6.6.0+): the wrap-up checklist before starting a new conversation; saying 「收工」 or 「收尾」 runs the same checklist

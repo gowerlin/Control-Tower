@@ -64,6 +64,8 @@
       subagents.ct_rule、always_on_tokens（整數或 unknown）、選填 skill_patterns 是非空字串清單；vocabulary、links 是 mapping。
       邊界段範本要用的值缺了 → WARN：沒有 skill_patterns；有 hook 但沒有 entry_skills 或 trigger_summary
   M15 外部 skill 目錄有 SKILL.md、README.md；專案本地目錄有 README.md（缺 → WARN：描述檔本身仍可讀）
+  M16 （v6.15.0+，只 WARN）未加引號的純量值後面同一行緊接「 #」而且 # 後面不是空白（例 `… 自動加 ### 方法論邊界`）：
+      YAML 把 # 之後當成註解，值被截斷；刻意寫的行尾註解照慣例是「# 」。整個值加引號即可
 
 不可機器檢查、要人看的（權威檔 § 新 adapter 的最小檢查 其餘部分）：
   - 描述檔與 README 沒有第三方 skill 原文（腳本無從比對上游全文；人工抽查上游 SKILL.md 特徵句）
@@ -668,6 +670,42 @@ def check(doc, fpath, source_opt):
     return rep
 
 
+def check_truncation(yaml, text, rep):
+    """M16（v6.15.0+，只 WARN）：未加引號的純量值後面同一行緊接著 ` #`，而且 `#` 後面不是空白。
+
+    YAML 把「空白＋#」之後當成註解，所以 `ct_guard: …自動加 ### 方法論邊界` 的值會停在「自動加」。
+    刻意寫的行尾註解照慣例是「# 」（# 後接空白）；# 後面直接接 #、§、數字或文字（Markdown 標題 `## X`、`#123`）
+    幾乎都是值的一部分被截斷。判斷只看同一行、只看 plain 純量（加了引號或 | > 區塊的不會被截斷）。
+    """
+    try:
+        root = yaml.compose(text, Loader=yaml.SafeLoader)   # 只建節點、不建物件
+    except yaml.YAMLError:
+        return
+    lines = text.splitlines()
+    hits = []
+    stack = [root] if root is not None else []
+    while stack:
+        node = stack.pop()
+        if isinstance(node, yaml.MappingNode):
+            for k, v in node.value:
+                stack.append(k)
+                stack.append(v)
+        elif isinstance(node, yaml.SequenceNode):
+            stack.extend(node.value)
+        elif isinstance(node, yaml.ScalarNode) and node.style is None:
+            ln, col = node.end_mark.line, node.end_mark.column
+            if ln >= len(lines):
+                continue
+            m = re.match(r'[ \t]+#(\S)', lines[ln][col:])
+            if m:
+                hits.append((ln + 1, node.value, lines[ln][col:].strip()))
+    for ln, value, rest in sorted(hits):
+        rep.warn('M16', f'第 {ln} 行：未加引號的值在「 #」處被當成註解截斷（解析值 {value[-24:]!r} 之後的 {rest[:24]!r} 沒有進值）；'
+                        '整個值加引號（methodology-adapters.md § 新 adapter 的最小檢查）')
+    if not hits:
+        rep.ok('M16', '沒有未加引號、在「 #」處被截斷的值')
+
+
 # ---------------------------------------------------------------- 主程式
 
 def main(argv=None):
@@ -692,14 +730,16 @@ def main(argv=None):
             print(f'ERROR {err}', file=sys.stderr)
             usage_err = True
             continue
+        with open(fpath, encoding='utf-8') as fh:
+            text = fh.read()
         try:
-            with open(fpath, encoding='utf-8') as fh:
-                doc = yaml.safe_load(fh)
+            doc = yaml.safe_load(text)
         except yaml.YAMLError as e:
             rep = Report(fpath)
             rep.fail('M1', 'YAML 解析失敗：' + str(e).replace('\n', ' '))
         else:
             rep = check(doc, fpath, args.source)
+            check_truncation(yaml, text, rep)
         any_fail = any_fail or rep.failed
         verdict = 'FAIL' if rep.failed else 'PASS'
         print(f'## {fpath}')

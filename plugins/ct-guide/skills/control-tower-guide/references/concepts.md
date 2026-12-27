@@ -207,7 +207,7 @@ _ct-workorders/
 
 **歸檔資格**（三關都過才是候選）：
 
-1. **已是終態**——各類單據不同：工單 `DONE`／`FIXED`／`FAILED`／`PARTIAL`（`PARTIAL` 須先覆核 blocker 是否已解除）；
+1. **已是終態**——各類單據不同：工單 `DONE`／`FIXED`／`FAILED`／`ABANDONED`（6.15.0 起；之前漏列，被淘汰的工單永遠不會被歸檔）／`PARTIAL`（`PARTIAL` 須先覆核 blocker 是否已解除）；
    BUG `CLOSED`／`WONTFIX`；PLAN `DONE`／`DROPPED`；EXP `CONCLUDED`／`ABANDONED`
 2. **超過 `archive_days` 天**（預設 **7** 天；`0` = 終態立即可歸檔）
 3. **沒有被引用**——豁免是「引用式」而非旗標：仍被進行中單據引用、被 `_tower-state.md` 釘選或在待處理事項中提及、

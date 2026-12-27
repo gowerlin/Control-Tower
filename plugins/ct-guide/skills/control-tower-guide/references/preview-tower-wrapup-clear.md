@@ -11,7 +11,7 @@
 
 | 主題 | CT 權威定義（`BMad-Control-Tower-v6.6.0`） |
 |------|------------|
-| 觸發、C0～C6、W1～W4、判定、兩種出口、手動兩行、專案擴充、runtime 差異、不做的事 | `control-tower/references/session-wrapup.md`（**唯一權威**） |
+| 觸發、C0～C6、W1～W5（W5 是 6.15.0 起的熱區數量提醒，條件只在 `archive-system.md` § 熱區數量提醒）、判定、兩種出口、手動兩行、專案擴充、runtime 差異、不做的事 | `control-tower/references/session-wrapup.md`（**唯一權威**） |
 | context 門檻提醒（何時查、條件、頻率、訊息）、用量檔格式 `ctx-bridge/1`、讀取腳本 | `control-tower/references/session-wrapup.md` § context 門檻提醒、§ context 用量來源（`ctx-bridge/1`）（**唯一權威**）；腳本 `control-tower/scripts/context-usage.py` |
 | 設定 `clear_threshold_pct` 的有效值與預設 | `control-tower/references/tower-config.md` § 可用選項 |
 | BAT 自動換新：使用條件、偵測方式、指令、結束碼與回覆；BAT 門檻值的讀法 | `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）（**唯一權威**；門檻值是第 6 點） |
@@ -66,6 +66,7 @@ commit、工單狀態、子代理名稱）。
   塔台通常當場就能補，補完整份重跑；C0、C1 塔台補不了，只能列出來等。
 - **只提示**（W1～W3）：進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數。看到就說，但不擋。
   W4 是 context 用量：讀得到就寫「已用 N%」，讀不到寫「沒有用量來源」，同樣不擋。
+  W5（6.15.0 起）是熱區數量提醒：熱區工單多、可歸檔的也多時寫一行建議 `*archive`，同樣不擋（見 `advanced-patterns.md` § 歸檔操作）。
 
 **為什麼進行中的 Worker 不擋？** CT 是檔案驅動的：Worker 的回報寫在工單裡，完成通知送到同一個塔台分頁，換新後的塔台讀檔就能照常收單。
 如果每張進行中的單都擋住換新，長時間跑的工單會讓塔台一直不能換新。真的想等某張單回來，使用者在那句話裡說「等 T#### 回報」，就由 C0 擋。

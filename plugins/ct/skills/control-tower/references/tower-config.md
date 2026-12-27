@@ -12,7 +12,7 @@
 > | `*pause` | `*pause [原因]` | 暫停當前工單，處理緊急任務 |
 > | `*resume` | `*resume [工單編號]` | 恢復被暫停的工單 |
 > | `*evolve` | `*evolve [topic]` | 學習萃取（精簡版） |
-> | `*clear` | `*clear`（「收工」「收尾」「準備 clear」也觸發） | 換新對話或收工前的收尾清單（v6.6.0+；規則只在 [session-wrapup.md](session-wrapup.md)；清單本身沒有設定鍵，v6.6.0+ 的 context 門檻提醒用下方 `clear_threshold_pct`） |
+> | `*clear` | `*clear`（「收工」「收尾」「準備 clear」也觸發） | 換新對話或收工前的收尾清單（v6.6.0+；規則只在 [session-wrapup.md](session-wrapup.md)；清單本身沒有設定鍵，v6.6.0+ 的 context 門檻提醒用下方 `clear_threshold_pct`，v6.15.0+ 只提示的 W5 熱區數量提醒用 `archive_hint_threshold`） |
 
 ## `*config` 命令
 
@@ -45,6 +45,7 @@
 | `enable_experiments` | `true` / `false` | `true` | 啟用 EXP 實驗追蹤。啟用後可使用 `*exp` 命令建立 EXP 單，支援 worktree 隔離實驗；EXP 沒有索引檔。詳見 [bug-plan-system.md](bug-plan-system.md)。v6 起預設 `true`（D368），設定明寫 `false` 的照舊 |
 | `archive_days` | `0` - `365` | `7` | 歸檔天數門檻。最終態單據超過此天數成為歸檔候選。`0` = 最終態立即可歸檔。詳見 [archive-system.md](archive-system.md) |
 | `auto_archive_prompt` | `on` / `off` | `off` | `*sync` 結束後是否提示歸檔候選數量。`on` 時在同步摘要末尾顯示候選提示。詳見 [archive-system.md](archive-system.md) |
+| `archive_hint_threshold` | `0` - `10000`（整數，張） | `300` | v6.15.0+。熱區數量提醒的門檻：熱區工單（`_ct-workorders/` 的 `T*.md` 與帶前綴的 `<前綴>-T*.md`，只算工單本體）多於這個張數、其中歸檔候選（不含 `PARTIAL`）也有 ⌈門檻 ÷ 3⌉ 張以上時，開工面板與 `*clear`／收工 清單各印一行建議執行 `*archive`（不自動執行、不寫待辦清單）。`0` = 關閉。和 `auto_archive_prompt` 互不影響：`auto_archive_prompt` 只管 `*sync` 結尾的提示，本鍵只管這個提醒，所以 `auto_archive_prompt: off`（預設）不會關掉它。條件、數法與文字只寫在 [archive-system.md](archive-system.md) § 熱區數量提醒 |
 | `bug_review_open_threshold` | `0` - `500` | `20` | v6.0.0-beta.3+。熱區未結 BUG 多於這個張數時，`*sync`／`*insights` 印一行提示建議逐張核對。`0` = 停用這個條件。條件與提示見 [bug-plan-system.md](bug-plan-system.md) § BUG 單據 › 未結 BUG 清理提示 |
 | `bug_review_stale_days` | `0` - `365`（天） | `30` | v6.0.0-beta.3+。有未結 BUG 超過這個天數沒更新時，同上提示。`0` = 停用這個條件。詳見同上 |
 | `customer_acceptance_gate` | `on` / `off` | `off` | v6.0.0-beta.3+。客戶驗收不回歸閘（可選規則）。`on` 時會改程式或資料的工單多一段〈相關通過案例〉，動工前逐案判定、會改變通過案例就停下交使用者。只在專案已進入客戶驗收、有驗收案例表時開。規則與為何預設 `off` 見 [work-order-template.md](work-order-template.md) § 撰寫〈相關通過案例〉 |
@@ -356,6 +357,8 @@ control-tower:
   # v4 歸檔系統
   archive_days: 7
   auto_archive_prompt: off
+  # v6.15.0+ 熱區數量提醒（0 = 關閉；和 auto_archive_prompt 互不影響）
+  archive_hint_threshold: 300
   # v6.0.0-beta.3+ 未結 BUG 清理提示門檻（0 = 停用該條件）
   bug_review_open_threshold: 20
   bug_review_stale_days: 30
