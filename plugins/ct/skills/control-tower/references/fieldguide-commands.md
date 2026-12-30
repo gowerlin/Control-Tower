@@ -13,7 +13,7 @@
 **語法**：`*fieldguide scan [N]`（N：掃描最近 N 張已完成工單，預設 5）
 
 **行為**：
-1. Glob 列出 `_ct-workorders/T*.md`，篩選狀態為 DONE 的工單
+1. Glob 列出 `_ct-workorders/T*.md`，篩選狀態為 DONE 的工單（v6.16.0+：熱區工單含帶前綴的 `<前綴>-T*.md`、只算工單本體，數法只在 [archive-system.md](archive-system.md) § 熱區數量提醒 › `N` 怎麼數）
 2. 讀取最近 N 張工單的回報區，重點搜尋：
    - 「發現與建議」區段（`[FG]`、`[FG-DEBT]`、`[FG-PROMOTE]` 標記）
    - 「遭遇問題」區段中暗示 coding 標準的描述

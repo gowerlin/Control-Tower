@@ -54,6 +54,8 @@ yolo 下塔台同時看好幾個 Worker。一個 Worker 碰到斷點、塔台停
 
 **寫待你執行（`A-n`）**：收單時，Worker 回報區列的「待實機／待使用者執行」項目各寫一筆，收單確認裡列出新的 `A-n`。以前這類項目寫在 `todo`，跟塔台自己的待辦混在一起；現在改寫這裡，`todo` 不再重複列。
 
+**Worker 需要你動手（6.16.0 起）**：yolo 下的 Worker 要你登入、填金鑰、開裝置或實機實測才能繼續時，塔台把那一題轉成一筆 `A-n`（實機實測是 `verify`，其他是 `manual`），不發 `U-n`。你回 `A-n：完成`／`A-n：失敗 <說明>`／`A-n：略過` 後，塔台移除這一筆、答覆 Worker 一句。這種 `A-n：失敗` 不照下面的規則開 BUG 或重開工單：Worker 還在等，由它決定接下來怎麼做（見[Worker 向塔台提問 › 需要你動手的題](./worker-questions#user-action)）。
+
 **清掉**：你回答後，塔台在同一次寫入移除那一筆、清掉工單的 `waiting_user`，並在決策日誌記一筆。`A-n` 回「完成」或「失敗」都移除；失敗的後續由塔台開 BUG 或重開工單承接，不讓同一筆一直掛著。6.2.0 起多兩種結法：`U-n：放棄`、`A-n：略過`（見[放棄與略過](#dismiss)）。
 
 **`A-n：失敗` 但塔台複查結果不同（6.1.1 起寫進規格）。** 塔台收到失敗回報後會自己複查；複查結果與回報不符時（例：你回報失敗，塔台看到的實況是成功），不開 BUG、也不重開工單，改發一筆 `U-n` 請你裁示，選項至少有「不處理」「開 BUG 追查」「再發一筆 `A-n` 重驗」，決策日誌寫明比對結果。
@@ -679,7 +681,7 @@ CT 只在兩個時間點宣告：`/control-tower` 啟動時、改模式時。接
 
 驗收中發現的兩個問題，就是 6.5.2 修的寫入後自檢縮排錯誤（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）與 Codex 塔台的決策日誌。6.5.2 仍未驗：沒有模式的 Worker（例如重建的面板分頁）以 `ask` 收尾時把完成訊息預填到塔台輸入框；`duplicate-key`、`bad-indent`、`plain-key-suspicious` 在塔台或 Worker 真的寫錯時被自檢擋下（有樣本測試與存檔比對）。完整清單見[演進史 › 版本一覽 v6.5.2](/versions/evolution#all-versions)。
 
-6.8.0 發佈前在 BAT `0.8.2-pre.9` 與前一版上聯合驗收了題號前綴（Claude Code 塔台、Codex 塔台實跑，BAT 新舊兩版讀實際寫出的狀態檔），見[題號前綴 › 已經驗過的](#prefix-verified)；還沒驗的見[已知未驗](#prefix-unverified)。完整清單見[演進史 › 版本一覽 v6.8.0](/versions/evolution#all-versions)。6.8.1 補驗了 Antigravity CLI 塔台寫長形，並量測了同一則回覆的混用與空清單（見[已經驗過的](#prefix-verified)），完整清單見[更版紀錄 v6.8.1](/versions/releases#v6-8-1)。
+6.8.0 發佈前在 BAT `0.8.2-pre.9` 與前一版上聯合驗收了題號前綴（Claude Code 塔台、Codex 塔台實跑，BAT 新舊兩版讀實際寫出的狀態檔），見[題號前綴 › 已經驗過的](#prefix-verified)；還沒驗的見[已知未驗](#prefix-unverified)。完整清單見[演進史 › 版本一覽 v6.8.0](/versions/evolution#all-versions)。6.8.1 補驗了 Antigravity CLI 塔台寫長形，並量測了同一則回覆的混用與空清單（見[已經驗過的](#prefix-verified)），完整清單見[演進史 › 版本一覽 v6.8.1](/versions/evolution#all-versions)。
 
 6.10.1 改回一步寫入，是依 BAT 實際觀察到的情況寫成的（在兩步之間作答，回答直接送進終端、選單卡住要手動關）；同一版另驗證了 6.9.0 的「開原生選單的回覆，塔台檔的 commit 排在加 `menu_open` 之前」（見[塔台收尾清單 › 已經驗過的](./tower-wrapup#auto-commit-verified)）與 BAT 安裝版的產出文件畫面（見[產出文件](#deliverables)）。與 CT `CHANGELOG.md` `[6.10.1]` 的 Known unverified 同義，**還沒驗**的兩項：
 

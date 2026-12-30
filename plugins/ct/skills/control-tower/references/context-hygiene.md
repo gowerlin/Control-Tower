@@ -39,6 +39,10 @@
 塔台在收單後或 `*sync` 結束時用同一句的加長版提醒一次（附用量與門檻），仍然只建議、不換新；讀不到就不提醒。規則只寫在
 [session-wrapup.md](session-wrapup.md) § context 門檻提醒。
 
+熱檔大小也影響塔台的 context（v6.16.0+）：塔台每次開工都整份讀 `_tower-state.md`，所以它另有塔台讀取預算（200 KB；`_decision-log.md` 400 KB），
+超過就在開工面板提示收斂；〈立即待辦〉只留本 session 的紀錄與過去 session 的一行摘要，逐筆紀錄在收工時封存到 `_archive/tower-state/`。
+預算與提示只寫在 [memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算，段落上限與封存只寫在同檔 § 標準區段結構〈段落上限與收工封存〉。
+
 ## 進度追蹤
 
 ### 進度表格式
@@ -60,7 +64,7 @@
 **觸發同步**：使用者說 `重新同步` / `sync` / `檢查進度` / `進度不對`
 
 **同步流程**：
-1. Glob 掃描 `_ct-workorders/T*.md`
+1. Glob 掃描 `_ct-workorders/T*.md`（v6.16.0+：熱區工單含帶前綴的 `<前綴>-T*.md`、只算工單本體，數法只在 [archive-system.md](archive-system.md) § 熱區數量提醒 › `N` 怎麼數）
 2. 讀取每張工單元資料
 3. 交叉比對三方（塔台記憶 / 工單檔案 / 主方法論 tracker，bmad 時為 sprint-status.yaml；沒有 tracker 就只比前兩方）
 4. 產出差異報告

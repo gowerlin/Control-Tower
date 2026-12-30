@@ -848,6 +848,7 @@ BAT 對 CT 熱檔放寬讀檔上限、決策頁改成分批顯示，並在**已�
 CT 讀到就用「上限 × 0.75」當預算，讀不到就維持 400 KB；只看欄位、不比版號。BAT 端是 `0.8.4-pre.1` 以上（遠端視窗的 bat-server 也要升到同一版）；
 版號只給人看，CT 不比對。「無法讀取」附的上限數字是回答那台主機的上限（新 BAT「上限 4096 KB」，沒升級的 bat-server「上限 512 KB」）。
 為什麼、兩級怎麼判斷、收斂目標、已知限制，見 `preview-read-limit-budget.md`（6.11.0-pre.1 預覽起，檔名沿用）。
+6.16.0 起 `_tower-state.md`、`_decision-log.md` 另有 CT 自己的塔台讀取預算（200 KB、400 KB），和上面的預算取小——BAT 回報 4 MiB 時，這兩個檔超過塔台讀取預算也會提示收斂；BAT 這邊不必改（同章 § 6.16.0 起：塔台讀取預算）。
 
 ---
 
@@ -951,6 +952,7 @@ CT 從不預先判斷 BAT 版本：一律先照常呼叫，失敗才依 exit cod
 | v6.14.0-pre.1（預覽，未發布；與穩定版 6.13.0 並行） | BAT 介面、派工命令與契約 v2 欄位同 v6.13.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。`bmad7` 對應 BMAD-METHOD 7.3.0（執行層改 Amelia `bmad-agent-dev`，見 `preview-bmad7.md`）；`control-tower/SKILL.md` 的 `--close-worker`、`--answer` 摘要寫全 `--notify-id "$BAT_TERMINAL_ID"`（指令本身不變）；要知道 BAT 版本讀安裝目錄 `resources/package.json` 的 `version` 或 `bat-terminal.mjs --version` | 無新門檻（同 v6.13.0） | 同 v6.13.0 |
 | v6.14.0（正式版 MINOR，取代 6.13.0；6.14.0-pre.1 預覽起） | BAT 介面、派工命令與契約 v2 欄位同 v6.13.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。`bmad7` 對應 BMAD-METHOD 7.3.0（執行層改 Amelia `bmad-agent-dev`，見 `preview-bmad7.md`）；`control-tower/SKILL.md` 的 `--close-worker`、`--answer` 摘要寫全 `--notify-id "$BAT_TERMINAL_ID"`（指令本身不變）；要知道 BAT 版本讀安裝目錄 `resources/package.json` 的 `version` 或 `bat-terminal.mjs --version` | 無新門檻（同 v6.13.0） | 同 v6.13.0 |
 | v6.15.0（正式版 MINOR，取代 6.14.0） | BAT 介面、派工命令與契約 v2 欄位同 v6.14.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。熱區數量提醒（`archive_hint_threshold`，塔台開工面板與 `*clear` 各一行，BAT 不另外提醒）；`RECOVERY_PENDING` 在使用者回報已回答後只重派一次、仍被擋就停下（BAT 0.8.5-pre.5 起錯誤訊息會指出提示在第一個 BAT 視窗，選用） | 無新門檻（同 v6.14.0） | 同 v6.14.0 |
+| v6.16.0（正式版 MINOR，取代 6.15.0） | BAT 介面、派工命令與契約 v2 欄位同 v6.15.0；`bat_contract` 仍是 2、`inbox_features` 的值不變。`_tower-state.md`、`_decision-log.md` 的塔台讀取預算（200 KB、400 KB，與依 `ctReadLimitBytes` 的預算取小；BAT 的讀法與上限不變）；〈立即待辦〉收工封存（收尾清單 S1）；yolo「需要使用者動手」題型沿用 `--ask` 通道（`options` 空陣列）與 `A-n`，不改 BAT 契約 | 無新門檻（同 v6.15.0） | 同 v6.15.0 |
 
 `BAT_HELPER_NODE`（v5.2.1）沒有版本門檻：本機沒有這個變數就用 `node`，只有遠端分頁會由 BAT 注入。
 版號以 CT 的 `version-governance.md` § 歷史版號表 與 `auto-session.md` § 依賴的 BAT 基礎設施 為準；v5.1.0 的 BAT 版本出自 CT `CHANGELOG.md` [5.12.3]：[5.1.0] 原寫 `0.6.1-pre.3`，v5.12.3 依 BAT 塔台回覆更正為 `>= 0.6.1-pre.4`（歷史段落不改）。

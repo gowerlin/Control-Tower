@@ -18,10 +18,11 @@
 ```
 _ct-workorders/
 ├── _archive/
-│   ├── workorders/    # T####-*.md（已完成工單）
+│   ├── workorders/    # T####-*.md、<前綴>-T####-*.md（已完成工單；帶前綴的不另開子目錄）
 │   ├── bugs/          # BUG-###-*.md（已關閉 BUG）
 │   ├── plans/         # PLAN-###-*.md（已完成/放棄 PLAN）
-│   └── decisions/     # _decision-log-D###-D###.md（決策日誌收斂搬出的詳細紀錄，見 decision-log-system.md § 收斂；不經 *archive）
+│   ├── decisions/     # _decision-log-D###-D###.md（決策日誌收斂搬出的詳細紀錄，見 decision-log-system.md § 收斂；不經 *archive）
+│   └── tower-state/   # <起日>_<迄日>-immediate-todo.md（v6.16.0+：收工時〈立即待辦〉逐筆紀錄的封存，見 memory-protocol.md § 標準區段結構〈段落上限與收工封存〉；不經 *archive）
 ├── T0080-active.md    # 熱區（active）
 ├── BUG-005-active.md
 ├── PLAN-003-active.md
@@ -63,7 +64,7 @@ _ct-workorders/
 1. **活躍引用豁免**：被 active 單據（非最終態）的「相關單據」或內文引用
    - 檢查方式：Grep 熱區所有非最終態單據，搜尋該編號
    - 範例：T0080 (IN_PROGRESS) 內文提到「參考 T0045」→ T0045 豁免
-2. **塔台標記保留**：`_tower-state.md` 的 `pinned_items` 列表中的單據
+2. ~~**塔台標記保留**：`_tower-state.md` 的 `pinned_items` 列表中的單據~~（v6.16.0 刪除：`pinned_items` 從來沒有在記憶協議定義、也沒有寫入的地方；要留在熱區的單據寫進 `_tower-state.md` § ⏳ 待處理事項 或 § 📊 進度快照，照第 3 條豁免。編號保留，第 3 條起不重編）
 3. **起手式引用**：`_tower-state.md` 的待處理事項或進度快照中直接提及的單據
 4. **CP 工單歸檔豁免（F-23）**：跨專案 COORDINATED/DELEGATE 工單，本地完成但對方尚未完成
    - COORDINATED：`affected-projects` 中有尚未完成的 DELEGATE → 豁免
@@ -123,6 +124,7 @@ _ct-workorders/
 5. 確認歸檔？[Y/n]
 6. 確認後依類型 git mv 到對應子目錄：
    - T####-*.md → _archive/workorders/
+   - <前綴>-T####-*.md → _archive/workorders/（v6.16.0 寫明：帶前綴的工單（CP 以外，例 LB-T0184）也是工單，與 CP-T#### 一樣放同一個子目錄，檔名照舊含前綴；前綴格式見 work-order-system.md § 工單 ID 格式）
    - BUG-###-*.md → _archive/bugs/
    - PLAN-###-*.md → _archive/plans/
    - EXP-*-*.md → _archive/workorders/
@@ -292,8 +294,8 @@ _ct-workorders/（*sync 掃描範圍）
   它歸檔前要先覆核（同表），提醒只數不必覆核就能歸檔的。`status` 不是這些值（含沒寫）的工單當作進行中。
 - **超過 `archive_days`**：用 `completed_at` 的日期（前 10 個字元），沒有 `completed_at` 就用 `created_at`（同 § 最終態與日期欄位來源 的降級）；
   兩個都沒有 → 不算。日期早於或等於「今天減 `archive_days` 天」就算超過（`archive_days` 是 `0` 時今天完成的也算，與 § archive_days 的「`0` = 立即」一致）。
-- **豁免**（§ 豁免規則）：被進行中工單（frontmatter 或內文）提到編號的、`_tower-state.md` 的 `pinned_items` 與 § 🌅 起手式、§ ⏳ 待處理事項、§ 📊 進度快照
-  提到編號的，不算。跨專案工單（第 4 條）要讀對方的工單，提醒**不檢查**；BUG（第 5 條）不在工單數裡。所以 `M` 可能比 `*archive --dry-run` 列出的多一點，
+- **豁免**（§ 豁免規則）：被進行中工單（frontmatter 或內文）提到編號的、`_tower-state.md` 的 § 🌅 起手式、§ ⏳ 待處理事項、§ 📊 進度快照
+  提到編號的，不算（v6.16.0 起不再讀 `pinned_items`，見 § 豁免規則 第 2 條）。跨專案工單（第 4 條）要讀對方的工單，提醒**不檢查**；BUG（第 5 條）不在工單數裡。所以 `M` 可能比 `*archive --dry-run` 列出的多一點，
   確切的候選清單以 `*archive --dry-run` 為準。
 
 **一次讀完**：用一個批次指令讀完（下方），不逐檔開檔：最終態工單只讀到 frontmatter 結束、其他 `.md` 只讀第一行，只有**進行中工單**讀全文
@@ -307,13 +309,12 @@ d=7; cut=$(date -d "-$d days" +%F 2>/dev/null || date -v-"$d"d +%F)
 LC_ALL=C awk -v cut="$cut" '
   function ids(s,   t) { while (match(s, /[A-Z]*-?T[0-9]+/)) { t = substr(s, RSTART, RLENGTH); ref[t] = 1
                            sub(/^[A-Z]*-?/, "", t); ref[t] = 1; s = substr(s, RSTART + RLENGTH) } }
-  FNR == 1 { f = FILENAME; sub(/.*\//, "", f); ts = (f == "_tower-state.md"); sec = 0; pin = 0; act = 0
+  FNR == 1 { f = FILENAME; sub(/.*\//, "", f); ts = (f == "_tower-state.md"); sec = 0; act = 0
              wo = (f ~ /^([A-Z][A-Z]([A-Z][A-Z]?)?-)?T[0-9]+.*\.md$/); if (!wo && !ts) nextfile
              if (wo && $0 !~ /^---[ \t\r]*$/) nextfile
              fm = wo; st = ""; ca = ""; cr = ""; sk = ""; buf = ""; next }
   ts { if (/^## /) sec = ($0 ~ /起手式|待處理事項|進度快照/)
-       if (/pinned_items/) pin = 1; else if (pin && $0 !~ /^[ \t]*-/) pin = 0
-       if (sec || pin) ids($0); next }
+       if (sec) ids($0); next }
   act { ids($0); next }
   fm && /^---[ \t\r]*$/ { fm = 0; if (sk != "" && sk != "workorder") nextfile
              n++; match(f, /^([A-Z]+-)?T[0-9]+/); id = substr(f, 1, RLENGTH)
@@ -333,11 +334,10 @@ $fin = 'DONE','FIXED','FAILED','ABANDONED','PARTIAL'
 function Add-Ids([string]$s) { foreach ($x in [regex]::Matches($s, '[A-Z]*-?T\d+')) { $ref[$x.Value] = 1; $ref[($x.Value -creplace '^[A-Z]*-?', '')] = 1 } }
 foreach ($f in Get-ChildItem -Path _ct-workorders -Filter '*.md' -File) {
   if ($f.Name -ceq '_tower-state.md') {
-    $sec = $false; $pin = $false
+    $sec = $false
     foreach ($l in [IO.File]::ReadLines($f.FullName)) {
       if ($l -match '^## ') { $sec = $l -match '起手式|待處理事項|進度快照' }
-      if ($l -match 'pinned_items') { $pin = $true } elseif ($pin -and $l -notmatch '^\s*-') { $pin = $false }
-      if ($sec -or $pin) { Add-Ids $l }
+      if ($sec) { Add-Ids $l }
     }
     continue
   }

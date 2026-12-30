@@ -1,6 +1,6 @@
 {
   "_note": "相容版本對照（/versions/compatibility 的資料）。每列 feature、ct（CT 起始版本）、bat／codex（最低版本，不需要就省略）、note、source（權威出處：檔案 § 章節）。CT 發版時相容性有變才改（CT 每次發版都要同步更新 Portal）。",
-  "ctVersion": "6.15.0",
+  "ctVersion": "6.16.0",
   "rows": [
     {
       "feature": "帶前綴的工單 ID 走結構化派工（--workorder 帶前綴）",
@@ -322,6 +322,12 @@
       "ct": "v6.15.0",
       "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.14.0 相同，不必升級。BAT 0.8.5-pre.5 起 RECOVERY_PENDING 的錯誤訊息會指出 Recovery 提示在第一個 BAT 視窗；「找不到提示時結束 BAT 再重開」適用所有 BAT 版本。archive_hint_threshold 與 auto_archive_prompt 互不影響。bmad7 adapter 0.2.2（只改說法，路由、狀態對應與測試版本 7.3.0 不變；bmad7-guide 仍是 v7.3.0），ct-adapter-pstack 0.2.7。方法論契約仍是 ct-methodology-adapter/v1、沒有新欄位；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
       "source": "CHANGELOG.md [6.15.0]；archive-system.md § 熱區數量提醒、§ 最終態與日期欄位來源；tower-config.md § 可用選項；session-wrapup.md W5；auto-session.md § BAT 內部終端路由 › 範圍權杖與分頁角色 第 6 點；adapters/bmad7.yaml"
+    },
+    {
+      "feature": "塔台讀取預算（_tower-state.md 200 KB、_decision-log.md 400 KB，與兩級預算取小）；〈立即待辦〉只留本 session 的紀錄、收工時封存（收尾清單 S1）；工單選填〈允許的連帶修改〉；yolo Worker 的「需要使用者動手」題型（轉成待你執行的 A-n）",
+      "ct": "v6.16.0",
+      "note": "MINOR，沒有新的 BAT 門檻：需要的 BAT 與 6.15.0 相同，不必升級；沒有新設定鍵。塔台讀取預算是 CT 自己的預算，BAT 的讀法、上限與 ctReadLimitBytes 都不變；「需要使用者動手」沿用既有的提問通道（BAT 問答或工單）與 A-n 回答格式。bmad7 adapter 0.2.2、bmad7-guide v7.3.0、bmad adapter 0.2.4、ct-adapter-pstack 0.2.7 都不變。方法論契約仍是 ct-methodology-adapter/v1、沒有新欄位；bat_contract 仍是 2、summary_version 仍是 1、inbox_features 不變。",
+      "source": "CHANGELOG.md [6.16.0]；memory-protocol.md § BAT 塔台面板讀取契約 › 大小預算〈塔台讀取預算〉、§ 標準區段結構〈段落上限與收工封存〉；session-wrapup.md S1；decision-log-system.md § 收斂；work-order-template.md § 填寫〈允許的連帶修改〉指引；yolo-mode.md § Worker 向塔台提問"
     },
     {
       "feature": "Level 2：外部 bmad-guide 的 BMad workflow 路由",

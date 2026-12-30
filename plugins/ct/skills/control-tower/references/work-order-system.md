@@ -184,7 +184,9 @@ your-project/
    顯示一行 `⏸ <本單> 暫不派發：依賴的 <工單> 在等你決定 <U-n>`；其他工單照常派發。使用者回答、清掉 `waiting_user` 後再派。
    v6.8.0+ 設了 `project-prefix` 時這一行的 `<U-n>` 寫長形 `XX-U-n`（`waiting_user` 照舊短形；[memory-protocol.md](memory-protocol.md) § 契約 v2 欄位〈專案前綴〉）。
    `waiting_user` 的寫入與清除見 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位，本檔不複述。
-3. **產生工單檔案**：寫入 `_ct-workorders/T<編號>-<描述>.md`（見 work-order-template.md）
+3. **產生工單檔案**：寫入 `_ct-workorders/T<編號>-<描述>.md`（見 work-order-template.md）。v6.16.0+：判斷本單的改動會牽動 `affects_files` 以外的哪些檔
+   （例：會因此失敗的既有測試斷言、引用本單改名項目的文件），看得出來就在元資料寫〈允許的連帶修改〉，省掉 Worker 一輪「要不要一起改」的提問
+   （寫法只在 [work-order-template.md](work-order-template.md) § 填寫〈允許的連帶修改〉指引）。
 4. **畫面顯示摘要**：
 
 ```
@@ -723,7 +725,7 @@ stderr 含 `Forbidden` 時同一行多一句原因提示，規則同上一節 ex
 **已完成部分**：<不影響／要推翻或重做的部分，逐項寫明>
 ```
 
-- **時間**取系統時間（`date "+%Y-%m-%dT%H:%M:%S%z"`），不憑印象。
+- **時間**取系統時間（`date "+%Y-%m-%dT%H:%M:%S%:z"`），不憑印象。
 - **改了範圍或驗收**：同一次寫入就改 frontmatter `affects_files` 與工單的驗收段，並在〈範圍與驗收〉列出改了什麼。只寫在補充段、frontmatter 沒改的範圍擴大，
   Worker 會當成範圍外而提問或停下（`ct-exec/SKILL.md` § Tower Addenda Check）。擴大範圍前照派工時的 overlap check（§ 派發前 overlap check）再比一次新增的路徑。
 - **已完成部分**：要推翻或重做 Worker 已完成（尤其已 commit）的工作，必須在〈已完成部分〉逐項明寫；不得用補充段默默改掉已完成的工作。
@@ -779,7 +781,7 @@ bmad 時為 `sprint-status.yaml`（[adapters/bmad.yaml](adapters/bmad.yaml) `tra
 2. 讀取每張工單元資料（狀態、開始/完成時間）
 3. 交叉比對三方（塔台記憶 / 工單檔案 / 主方法論 tracker）；tracker 找不到且 `optional: true` → 只比對前兩方
 4. 以工單檔案為 single source of truth 修正差異
-5. 量熱檔大小，超過預算時在摘要加提示（v6.11.0+ 沿用本 session 啟動時依 `ctReadLimitBytes` 決定的級別，不另查；[memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算）；
+5. 量熱檔大小，超過預算時在摘要加提示（v6.11.0+ 沿用本 session 啟動時依 `ctReadLimitBytes` 決定的級別，不另查；v6.16.0+ `_tower-state.md`、`_decision-log.md` 另與塔台讀取預算取小；[memory-protocol.md](memory-protocol.md) § BAT 塔台面板讀取契約 › 大小預算）；
    啟用 BUG 追蹤時，加未結 BUG 清理提示（[bug-plan-system.md](bug-plan-system.md) § BUG 單據 › 未結 BUG 清理提示）
 6. **frontmatter 自檢（只回報，v6.0.2+）**：對熱區跑一次 `python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py _ct-workorders/`
    （目錄裡的 `*.md`、不含子目錄，所以不掃 `_archive/`）。exit `1` → 在同步摘要列出每一處的檔名、行號、問題類型，並建議「把該值整個加引號

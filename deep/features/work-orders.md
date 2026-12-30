@@ -55,6 +55,7 @@ BUG、PLAN、EXP 單據有自己的編號規則，不適用這個正則（見 [B
 | `intervention_type` | 標明 Worker 的互動策略：`fire-and-forget`（全程自動）、`context-dependent`（缺 context 時可問一次）、`decision-requiring`（到分叉點停下等決策） | 視為 `fire-and-forget` |
 | `affects_files` | Worker 預期會寫入、修改或刪除的檔案清單，只列寫入目標，不列讀取的檔 | 視為 `*`（全專案），平行派工一律警告 |
 | `memory_overrides` | 工單指示與 Worker 歷史慣例衝突時，明文宣告覆蓋哪一條、理由是什麼 | 不填；但有衝突卻沒寫，Worker 有照舊慣例做的風險 |
+| 〈允許的連帶修改〉 | 6.16.0 起，選填，寫在 `affects_files` 下面（不是 frontmatter 欄位，BAT 不讀）。本單會牽動的範圍外檔類、可以改的條件與限度（見[允許的連帶修改](#allowed-edits)） | 不寫；範圍外的檔不改，要改就問 |
 | `repo` | 落點檢查 C-0 的承重欄位，值是 repo 根目錄名稱 | 落點檢查改用啟發式判斷（見 [落點檢查](./landing-check)） |
 | `deliverables` | 6.10.0 起。Worker 收尾時寫的給人看的產出文件；塔台在〈預期產出〉標「（給人看）」才寫（見[工單的產出文件](#deliverables)） | 不寫；〈預期產出〉沒有標記的工單本來就不寫 |
 | `credit`、`api_max_budget_usd`、`api_model`、`api_cost_usd` | 6.12.0 起。塔台派 [API 額度 Worker](./api-credit-worker) 前寫 `credit: api` 與本單上限，收單時寫實際花費（見 [API 額度欄位](#api-credit-fields)） | 沒有 `credit` = `subscription`，與 6.11.0 以前的工單相同 |
@@ -62,6 +63,25 @@ BUG、PLAN、EXP 單據有自己的編號規則，不適用這個正則（見 [B
 `intervention_type` 的視角值得多說一句。傳統的 agent 分類看 agent 內部構造（有沒有記憶、有沒有目標），CT 看的是「這個 Worker 對塔台的介入成本」：`fire-and-forget` 幾乎不佔使用者的注意力，`decision-requiring` 中途會打斷好幾次。有了這個欄位，塔台可以讓前者多張並行、讓後者序列執行，也能在工單鏈裡看到 `decision-requiring` 時先預告使用者「等一下要做架構決策」。
 
 派工前，塔台還會對工單做「規格層級自問」（`spec_level_check`）：目標是執行、設計還是研究？Worker 有沒有權自行決定技術方案、檔案位置、命名與介面？只讀工單和前置檔案夠不夠獨立完成？走錯方向的回頭成本有多大？有沒有和既有記憶衝突？背後的原則是**規格應停在架構邊界層**：產品意圖太淺，Worker 只能猜；寫到實作細節又太深，奪走了 Worker 的判斷空間。答案是「研究」就改開研究型工單，回頭成本是「整個子系統重設計」就先升級成 meta-PLAN。
+
+## 允許的連帶修改（6.16.0 起） {#allowed-edits}
+
+Worker 改完本單範圍內的檔，常發現範圍外有檔要跟著改：既有測試的斷言寫死了舊的輸出、別份文件引用了本單改名的項目。「範圍外的檔要不要一起改」是 Worker 最常問塔台的一類問題，每問一題就多一輪往返，yolo 下塔台還常要轉問你。塔台開單時就看得出來的，6.16.0 起可以事先寫進工單：
+
+```markdown
+- **affects_files**：
+  - `src/utils/format-date.ts`
+  - `src/utils/format-date.test.ts`
+- **允許的連帶修改**（v6.16.0+）：
+  - `src/**/*.test.ts`：只限因本單改了 `formatDate()` 的輸出格式而失敗的斷言，把期望值改成新格式；不改測試結構、不加刪測試
+  - `docs/**/*.md`：提到 `formatDate()` 舊輸出格式的例子，改成新格式；不改其他內容
+```
+
+- **塔台何時寫**：答得出「本單的改動會讓哪些範圍外的檔失準」，而且改法只是**跟著本單的改動走**時才寫；答不出來就不寫，Worker 照舊提問。會改行為、介面、資料，或要選做法的修改不放這裡：那是範圍，寫進 `affects_files` 與任務指令。
+- **要寫限度**：例如「只改期望值，不改測試結構」，讓 Worker 判斷得出條件符不符合。
+- **Worker 怎麼用**：只在列出的檔類、列出的條件內改；改了就在回報區〈產出摘要〉另列「連帶修改」（`檔:行` 與原因），commit 時與 `affects_files` 一起只 commit 這些路徑。條件不符、或要改的檔不在清單裡，照舊提問。
+- **overlap check 不變**：派工前只比 `affects_files`。連帶修改可能和平行工單撞到時，塔台把那幾個檔也列進 `affects_files`，或不平行派工（見[派工前 overlap check](#overlap)）。
+- **還沒驗的**：這個寫法沒有在真實工單用過；Worker 依條件改範圍外的檔、在回報列出的做法只寫在規則裡。
 
 ## 派工前 overlap check {#overlap}
 

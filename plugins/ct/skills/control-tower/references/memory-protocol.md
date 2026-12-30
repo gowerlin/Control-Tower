@@ -23,7 +23,7 @@
 |------|------|------|------|
 | `schema_kind` | 必填 | 字串，固定 `tower-state` | 讓讀者辨識這是塔台狀態摘要 |
 | `summary_version` | 必填 | 整數（≥ 1），目前 `1` | 摘要格式版號；**不加引號** |
-| `updated_at` | 必填 | 字串，ISO 8601 含時區 | 摘要最後更新時間；依使用者全域的時間戳規則以 `date "+%Y-%m-%dT%H:%M:%S%z"` 取系統時間，不得手打 |
+| `updated_at` | 必填 | 字串，ISO 8601 含時區 | 摘要最後更新時間；依使用者全域的時間戳規則以 `date "+%Y-%m-%dT%H:%M:%S%:z"`（PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`）取系統時間，不得手打（v6.16.0 起範例改成帶冒號的 `%:z`，與契約 v2 欄位同一個指令；舊值 `+0800` 照舊可讀，不追改，見下方 § 契約 v2 欄位〈時區〉） |
 | `session` | 選填 | 字串，自由文字 | 目前塔台 session 的說明（例：啟動時間＋CT 版號） |
 | `next_ids` | 選填 | 開放 map（鍵 → 字串） | 鍵由 CT 決定，外部讀者照原樣顯示，**檔案中的順序即顯示順序** |
 | `todo` | 選填 | 字串陣列 | 待辦；外部讀者只顯示**前 5 則** |
@@ -42,9 +42,10 @@
 - `next_ids` 寫**下一個可用編號**（本文 § 🔢 編號追蹤 的最大編號 + 1，不是最大編號本身）：`workorder: "T0306"`、`decision: "D341"`；
   專案有啟用 BUG／PLAN 時才加 `bug: "BUG-###"`、`plan: "PLAN-###"`；v6.1.0+ 再加 `user: "U-n"`、`action: "A-n"`（下方 § 契約 v2 欄位 › 編號）。
   順序固定為 `workorder`、`decision`、`bug`、`plan`、`user`、`action`。
-- `todo` 取自本文 § 🌅 起手式 › 立即待辦 與 § ⏳ 待處理事項：最重要的放前面，一則一句。可以多於 5 則，但第 6 則起外部讀者看不到。
+- `todo` 取自本文 § ⏳ 待處理事項：最重要的放前面，一則一句。可以多於 5 則，但第 6 則起外部讀者看不到。
+  v6.16.0+：未完成的事一律放 `todo` 與 § ⏳ 待處理事項；§ 🌅 起手式 › 立即待辦 只是本 session 的紀錄與過去 session 的一行摘要，不放待辦（下方〈段落上限與收工封存〉）。
   v6.1.0+：要使用者決定的事放 `awaiting_user`、要使用者自己執行的事放 `user_actions`，`todo` 不重複列（下方 § 契約 v2 欄位）。
-- **進行中工單不放進摘要**：外部讀者從 `_ct-workorders/T*.md` 的 frontmatter `status` 自己算，避免兩份資料不一致。
+- **進行中工單不放進摘要**：外部讀者從 `_ct-workorders/T*.md` 的 frontmatter `status` 自己算，避免兩份資料不一致（v6.16.0+：CT 自己數熱區工單時含帶前綴的 `<前綴>-T*.md`、只算工單本體，數法只在 [archive-system.md](archive-system.md) § 熱區數量提醒 › `N` 怎麼數）。
   `todo` 可以寫「等 T#### 完成後做某事」這類待辦，但不要拿它當進行中清單。
 
 **相容規則**：
@@ -79,10 +80,10 @@
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.15.0"
+ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-10-25T19:21:43+0800"
-session: "2026-10-25 17:48 塔台 session（CT v6.15.0）"
+session: "2026-10-25 17:48 塔台 session（CT v6.16.0）"
 next_ids:
   workorder: "T0306"
   decision: "D341"
@@ -138,10 +139,17 @@ todo:
 > 最後更新：<datetime>
 
 ### 立即待辦
-1. <最緊急事項>
+> 只放本 session 的紀錄與過去 session 的一行摘要；未完成事項看 frontmatter `todo` 與 § ⏳ 待處理事項。逐筆紀錄收工時封存到 `_archive/tower-state/`。
+
+- 🗼 **<MM-DD HH:MM> 塔台**（CT <版號>；<runtime>；塔台 session `<uuid>`）
+  - <本 session 的派工、收單、決策、提問紀錄，一則一行>
+
+**過去的 session（一行摘要，細節在封存檔）**
+
+- 🗼 **<MM-DD HH:MM> 塔台**：CT <版號>；<runtime>；session `<前 8 碼>…`；D<起>～D<迄>
 
 ### 近期完成摘要
-- <關鍵成果>
+- <關鍵成果>（最多 20 列）
 
 ### 快速連結
 - Bug Tracker → [_bug-tracker.md]
@@ -197,6 +205,47 @@ todo:
 <Full Scan 結果；`*rescan` 時刷新>
 ```
 
+#### 段落上限與收工封存（v6.16.0+）
+
+> v6.16.0 新增。本小節是 `_tower-state.md` 本文各段的**長度上限**與**收工封存**的**唯一權威**；[session-wrapup.md](session-wrapup.md)（收尾清單 S1）、
+> [data-layer-architecture.md](data-layer-architecture.md) § `_archive/`、[context-hygiene.md](context-hygiene.md)、`SKILL.md` 只寫一句摘要並引用這裡。
+> 為什麼：塔台每次開工都整份讀 `_tower-state.md`。〈立即待辦〉若逐筆累積每個 session 的派工、收單紀錄，檔案很快就超過塔台一次讀得完的大小
+> （下方 § BAT 塔台面板讀取契約 › 大小預算〈塔台讀取預算〉）。讀不完時塔台改用 `grep`／`sed` 分段取、用臨時腳本改檔，或在大檔裡憑記憶寫 Edit 的比對字串，
+> 都容易失敗；檔越大，每次開工的 context 成本也越高。
+
+| 段 | 放什麼 | 上限 | 超過時 |
+|---|---|---|---|
+| § 🌅 起手式 › 立即待辦 | **本 session** 的逐筆紀錄（開工條目＋派工、收單、決策、提問，一則一行）與**過去 session 的一行摘要** | 一行摘要最多 **30 行** | 刪最舊的一行摘要（原文在封存檔與 git 歷史） |
+| § 🌅 起手式 › 近期完成摘要 | 最近完成的工單，一張一列 | **20 列** | 刪最舊的列（工單檔與決策日誌有完整紀錄） |
+| § 📊 進度快照 | 目前里程碑、PLAN 的現況 | **40 行** | 已結的里程碑、PLAN 刪掉或折成一行（歷史在決策日誌與 PLAN 檔） |
+| § 📝 本 Session 決策日誌 | 本 session 與上一個 session 的決策，一筆一行 `D###：<摘要>` | **30 行** | 刪最舊的（正本在 `_decision-log.md`） |
+
+- **〈立即待辦〉不放待辦**：未完成的事一律寫在 frontmatter `todo`（一則一句）與 § ⏳ 待處理事項；要使用者決定或執行的事放 `awaiting_user`／`user_actions`
+  （下方 § 契約 v2 欄位）。段名「立即待辦」照舊（舊塔台與外部讀者都認得這個段名），內容只是紀錄。
+- **本 session 的條目**：開工條目照下方 § 塔台 session id 的格式寫；之後每個派工、收單、決策、提問各一行，掛在開工條目底下。
+- **一行摘要的格式**：`` - 🗼 **<MM-DD HH:MM> 塔台**：CT <版號>；<runtime>；session `<session id 前 8 碼>…`；D<起>～D<迄> ``。
+  時間取該 session 開工條目的時間；runtime 寫 Claude Code／Codex／Antigravity CLI；session id 未知時寫「session id 未知」；
+  該 session 沒有記決策就省略最後一段。新的放最上面。
+- **收工封存**（`*clear`／收工 的收尾清單 S1，[session-wrapup.md](session-wrapup.md)）：
+  1. 把〈立即待辦〉裡**本 session** 的逐筆紀錄（開工條目與底下各行）**原文照搬**到 `_ct-workorders/_archive/tower-state/<起日>_<迄日>-immediate-todo.md`，
+     不摘要、不改字。`<起日>`、`<迄日>` 是這個封存檔最早與最晚那個 session 的開工日期（`YYYY-MM-DD`，取自紀錄本身的時間；
+     紀錄只寫月日時，年份照 frontmatter `updated_at` 推，月份比它大的算前一年）。目錄不存在就建立。
+     - **順序**：封存檔裡以 session 為單位照時間排，舊的在前（〈立即待辦〉是新的在上，搬的時候整段倒過來放，每段的內文不動）。
+       6.16.0 以前手動封存、新的在前的舊檔不改。
+     - **追加**：接在最新的封存檔最後面；這個檔加上這次的內容會超過 **204,800 bytes（200 KB）** 時，改開新檔（一個 session 的紀錄不拆到兩個檔）。
+       追加後把檔名的 `<迄日>` 改成最後一筆的日期（`git mv`），〈立即待辦〉開頭說明句的連結一起改。
+     - 新檔開頭：第一行 `# 塔台狀態封存：〈立即待辦〉逐筆紀錄（<起日>～<迄日>）`，空一行，第三行
+       `` > 來源 `_ct-workorders/_tower-state.md` § 🌅 起手式 › 立即待辦，原文照搬、未改寫；決策內容以 `_decision-log.md` 為準。 ``，再空一行、一行 `---`、空一行，之後接紀錄。
+  2. 〈立即待辦〉原處把本 session 的紀錄折成**一行摘要**（上方格式），放在〈過去的 session〉清單最上面；超過 30 行就刪最舊的。
+  3. 同一次寫入照上表檢查其他三段，超過上限就照「超過時」處理。
+  4. 封存檔與 `_tower-state.md` 在收尾清單 C5 寫入、C6 一起 commit（只列這幾個路徑，[tower-config.md](tower-config.md) § `auto_commit` 與塔台檔）。
+  - 做不到（例：〈立即待辦〉不是本節的寫法、找不到本 session 的條目、寫檔失敗）→ **不擋**收尾，S1 寫一行原因，下次收工再做。
+  - 新塔台開工時看到〈立即待辦〉只有一行摘要是正常的：未完成的事在 `todo` 與 § ⏳ 待處理事項。
+- **已經很長的舊檔**：不必另外一次重寫。第一次收工封存時，把**本 session 以前**留在〈立即待辦〉的逐筆紀錄也一起原文照搬（照原順序放在本 session 之前），
+  每個舊 session 折成一行摘要，之後照上面的步驟。使用者想先瘦身時，塔台也可以隨時照同樣的步驟做一次（決策日誌記一筆）。
+- **與大小預算的關係**：上限是為了讓整份檔留在下方 § BAT 塔台面板讀取契約 › 大小預算 的塔台讀取預算（200 KB）內；照本節收工，平常的狀態檔應遠低於這個數。
+  量檔提示仍照該節；本節不另外量檔。
+
 #### 契約 v2 欄位（v6.1.0+）
 
 > v6.1.0 新增（6.1.0-pre.1 預覽時加入，6.1.0 納入正式版）。本小節是 **BAT ↔ CT 契約 v2** 在 CT 端的**唯一權威定義**：上方 § 機器可讀摘要 的 v2 欄位、誰寫誰清、回答格式、
@@ -241,7 +290,7 @@ todo:
 | 欄位 | 型別 | 寫法 |
 |---|---|---|
 | `bat_contract` | 整數 `2`，**不加引號** | CT 6.1.0 起**每次**寫 `_tower-state.md` 都寫；`user_inbox: off`、非 BAT 終端也寫（契約版本和要不要寫清單是兩件事）。代表狀態檔的格式，不代表分頁宣告成功；宣告失敗也不改回 |
-| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.15.0"`）；BAT 只顯示、不比較 |
+| `ct_version` | 字串 | 每次寫入都寫，值取自已安裝的 `control-tower/SKILL.md` 版本註解 `<!-- control-tower-version: X -->` 的 `X`（例 `"6.16.0"`）；BAT 只顯示、不比較 |
 | `inbox_features` | 字串陣列（v6.2.0+） | 待辦清單的能力旗標。CT 6.2.0 起**每次**寫 `_tower-state.md` 都寫；CT 6.8.0 起寫 `["recommended", "dismiss", "multi", "menu", "prefix"]`（6.4.0～6.7.x 寫 `["recommended", "dismiss", "multi", "menu"]`，6.3.x 寫 `["recommended", "dismiss", "multi"]`，6.2.x 寫 `["recommended", "dismiss"]`；`prefix` 不論有沒有設 `project-prefix` 都寫）；`user_inbox: off`、非 BAT 終端也寫（同 `bat_contract`）。值的意思：`dismiss` = 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的放棄、略過與批次寫法（BAT 只在有這個值時顯示放棄、略過、批次勾選與「全部放棄」）；`recommended` = 這個塔台會寫 `awaiting_user[].recommended`，只供參考（推薦標記與預設選取只看那個欄位本身，寫了就顯示）；`multi`（v6.3.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉的多選回答 `U-n：A、C`（BAT 只在有這個值時把 `multi: true` 的那一筆畫成複選；沒有這個值時照單選顯示，`multi` 欄位不理會）；`menu`（v6.4.0+）= 寫這份狀態檔的塔台會照下方 `menu_open` 列與〈誰寫、誰清〉的 `menu_open` 寫這個欄位（BAT 有這個值時才信任「沒有 `menu_open` ＝ 沒有開著含 `U-n` 的選單」；沒有這個值時讀者不理會 `menu_open`）；`prefix`（v6.8.0+）= 寫這份狀態檔的塔台看得懂下方〈回答格式與解析〉〈前綴〉的長形回答（例 `XX-U-48：A`），而且會依設定 `project-prefix` 寫或不寫頂層 `id_prefix`（下方〈專案前綴〉；讀者只在有這個值時才讀 `id_prefix`，沒有這個值時當作沒有前綴）。讀者忽略不認得的值；鍵不存在或不是陣列時當作空陣列（＝ CT 6.1.x 的行為）。只放在狀態檔，**不**加進 `--set-role`（[auto-session.md](auto-session.md) § 塔台分頁角色宣告 不變）。以後要加能力沿用這個陣列；要改既有欄位的語意才升 `bat_contract`，照上方 § 機器可讀摘要 › 相容規則 先雙方核定。值 `deliverables` 保留給日後狀態檔版的產出文件清單，現在不寫；v6.10.0+ 工單的 `deliverables` 不受本旗標控制（[work-order-template.md](work-order-template.md) § `deliverables`） |
 | `id_prefix` | 字串，選填（v6.8.0+），`^[A-Z]{2,4}$` | 專案前綴：待決、待執行編號給人看時寫成 `<id_prefix>-<id>`。**`_tower-state.md` frontmatter 頂層**的字串鍵，與 `inbox_features` 同層，**不在 `next_ids` 底下**。值取自設定 `project-prefix`；沒設或空字串時**不寫這個鍵**。讀者只在 `inbox_features` 有 `prefix` 時讀它。寫法、讀者規則與範例見下方〈專案前綴〉 |
 | `next_ids.user`／`next_ids.action` | 字串 `"U-n"`／`"A-n"` | 下一個可用編號（見下方〈編號〉）；v6.8.0+ 設了前綴也照舊短形 |
@@ -261,7 +310,7 @@ menu_open:
 | 鍵 | 型別 | 內容 |
 |---|---|---|
 | `ids` | 字串陣列，1～4 筆 | 選單裡的 `U-n`，依選單題目的順序；每一筆都必須同時在 `awaiting_user` 裡，不重複（原生選單一次最多 4 題） |
-| `opened_at` | 字串 | 寫入時間，`+08:00` 帶冒號（見下方〈時區〉），取自系統時間。v6.5.2 寫明：取寫入 `menu_open` 之前最後一次取得的系統時間即可（6.5.1～6.10.0 的兩步寫法是 Edit ② 之前），不必為它多跑一次指令；早於實際寫入數十秒不影響 BAT 的 5 分鐘判斷（〈競態〉） |
+| `opened_at` | 字串 | 寫入時間，`+08:00` 帶冒號（見下方〈時區〉），取自系統時間：bash `date "+%Y-%m-%dT%H:%M:%S%:z"`、PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`（v6.16.0 寫明）。❌ 錯誤寫法：`opened_at: "2026-11-28T12:23:00+0800"`（`%z` 的輸出，沒有冒號）、`menu_open: ["U-57"]`（不是物件，少了 `ids` 與 `opened_at` 兩個鍵）；✅ 照上方範例寫成物件。v6.5.2 寫明：取寫入 `menu_open` 之前最後一次取得的系統時間即可（6.5.1～6.10.0 的兩步寫法是 Edit ② 之前），不必為它多跑一次指令；早於實際寫入數十秒不影響 BAT 的 5 分鐘判斷（〈競態〉） |
 
 **`awaiting_user[]` 每筆**
 
@@ -316,7 +365,7 @@ menu_open:
 
    ```yaml
    bat_contract: 2
-   ct_version: "6.15.0"
+   ct_version: "6.16.0"
    inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
    id_prefix: "XX"
    updated_at: "2026-12-08T14:30:00+0800"
@@ -377,6 +426,9 @@ menu_open:
   塔台依內容開 BUG 或重開工單。v6.1.1+：塔台複查後若與回報不符（例：回報失敗，但塔台看到的實況是成功），不開 BUG、不重開，
   改發一筆 `awaiting_user`（`source: "tower-question"`，選項至少含「不處理」「開 BUG 追查」「再發一筆 A-n 重驗」），決策日誌寫明比對結果。
   原本會寫進 `todo` 的同類項目改寫這裡，`todo` 不重複列。
+  v6.16.0+：yolo Worker 的「需要使用者動手」提問（題目標題以 `[需要使用者動手]` 開頭）也寫一筆 `user_actions`（`ref` = 工單完整 ID，工單不寫 `waiting_user`）；
+  使用者回答後照上面移除並記決策日誌，塔台再把結果用一句話答覆 Worker。這種 `A-n：失敗` 不開 BUG、不重開工單（Worker 還在等，由 Worker 決定繼續或回報 `BLOCKED`）。
+  步驟與暫停格式只在 [yolo-mode.md](yolo-mode.md) § Worker 向塔台提問 › 塔台端 第 2 點；欄位、回答格式與 BAT 契約都不變。
 - **放棄／略過**（v6.2.0+；使用者回 `U-n：放棄`、`A-n：略過`，單筆或批次，寫法見下方〈回答格式與解析〉）：
   1. **移除與記錄**：在同一次寫入從 `awaiting_user`／`user_actions` 移除、清掉相關工單的 `waiting_user`，決策日誌記一筆
      （批次也只記一筆，列出全部編號；`_decision-log.md` 還不存在時同上方〈移除〉的例外）。**不套用任何選項**。
@@ -615,8 +667,10 @@ menu_open:
 內容和 CT 原本就寫進 `_tower-state.md`、決策日誌的同一類，`_ct-workorders/` 公開的專案要不要寫由 `user_inbox` 決定。
 
 **時區**：契約 v2 新欄位的日期時間一律寫成 `+08:00` 這種帶冒號的時區：`date "+%Y-%m-%dT%H:%M:%S%:z"`（Git Bash 的 GNU date 支援 `%:z`）；
-PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`。`reminders` 的 `due_at`／`last_at` 可以只寫日期。既有欄位（`updated_at` 等）維持 `+0800`，不改。
-同樣取自系統時間，不得手打。
+PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`。`reminders` 的 `due_at`／`last_at` 可以只寫日期。同樣取自系統時間，不得手打。
+- 🔴 `%z`（沒有冒號）產生 `+0800`，**不符合** `menu_open.opened_at`（`check-frontmatter.py` 報 `v2-menu-open`）；契約 v2 的其他時間欄位也照上面寫 `+08:00`。
+  v6.16.0+：所有時間欄位都用上面兩個指令取值就一律對（`%z` 是舊範例的寫法，使用者全域的時間戳規則也已改成 `%:z`）。
+- 既有欄位（`updated_at`、工單的 `created_at`／`started_at` 等）的舊值 `+0800` 照舊可讀、不追改；新寫的值照上面的指令，所以會是 `+08:00`。
 
 **筆數與大小**：`awaiting_user` ≤ 20、`user_actions` ≤ 20、`reminders` ≤ 10；單筆約 0.5 KB 以內。超過時塔台狀態面板多一行提示
 （下方 § 塔台狀態面板），不擋流程；先處理或移除過時的項目。整份 `_tower-state.md`（含 frontmatter）受下方 § BAT 塔台面板讀取契約 › 大小預算 約束。
@@ -641,7 +695,7 @@ v6.8.0 起另檢查 `id_prefix`（上方〈專案前綴〉）：頂層 `id_prefi
 schema_kind: tower-state
 summary_version: 1
 bat_contract: 2
-ct_version: "6.15.0"
+ct_version: "6.16.0"
 inbox_features: ["recommended", "dismiss", "multi", "menu", "prefix"]
 updated_at: "2026-11-25T03:12:41+0800"
 next_ids:
@@ -728,7 +782,7 @@ reminders:
 | 首次啟動（無 `_tower-state.md`） | 從標準模板建立，填入專案名稱和初始編號，並寫入機器可讀摘要 |
 | 恢復啟動（有 `_tower-state.md`） | 讀取並驗證 7 個必要區段完整性，缺少的區段提示補齊；狀態以本文為準，沒有摘要不提示（下次寫入時補上） |
 | 啟動後第一次寫入（首次或恢復都算，v6.0.0-beta.10+） | 在 § 🌅 起手式 寫本 session 的開工條目（時間、CT 版號），條目內記塔台 session id，見下方 § 塔台 session id |
-| Session 結束前 | 更新「起手式」（立即待辦 + 近期完成）和「進度快照」，並同步摘要。v6.6.0+：這一步是收尾清單的 C5，整份清單（`*clear`／「收工」）見 [session-wrapup.md](session-wrapup.md) |
+| Session 結束前 | 更新「起手式」（立即待辦 + 近期完成）和「進度快照」，並同步摘要。v6.6.0+：這一步是收尾清單的 C5，整份清單（`*clear`／「收工」）見 [session-wrapup.md](session-wrapup.md)。v6.16.0+：C5 之前先做收工封存（收尾清單 S1：本 session 的〈立即待辦〉逐筆紀錄原文搬到 `_archive/tower-state/`、原處折成一行摘要；不擋收尾），規則只在上方 § 標準區段結構〈段落上限與收工封存〉 |
 
 ### 塔台 session id（v6.0.0-beta.10+）
 
@@ -765,7 +819,8 @@ reminders:
 - 使用者說「存檔」時
 - Session 即將結束時（若可偵測）；v6.6.0+ 使用者說 `*clear`／「收工」時照 [session-wrapup.md](session-wrapup.md) 的收尾清單做，收尾那次寫入照常同步摘要
 
-`_tower-state.md` 也受下方 § BAT 塔台面板讀取契約 › 大小預算 約束；超過預算時照上方 § 標準區段結構 收斂，本文只留必要區段與條件區段的現況。
+`_tower-state.md` 也受下方 § BAT 塔台面板讀取契約 › 大小預算 約束（v6.16.0+ 含塔台讀取預算 200 KB）；超過預算時照上方 § 標準區段結構 收斂，本文只留必要區段與條件區段的現況：
+先整理 `todo` 的長文（一則一句），再照〈段落上限與收工封存〉把〈立即待辦〉的逐筆紀錄原文搬到 `_archive/tower-state/`、各段刪到上限以內（不必等收工）。
 
 ## BAT 塔台面板讀取契約
 
@@ -776,10 +831,11 @@ reminders:
 > **契約 v2**（v6.1.0+）：`_tower-state.md` frontmatter 多了上方 § 契約 v2 欄位，BAT 的「待辦」分頁讀它們；BAT 以狀態檔的 `bat_contract`
 > 與塔台分頁的宣告（[auto-session.md](auto-session.md) § 塔台分頁角色宣告）判斷雙方是否都是 v2。契約 v1 的讀法（本節以下各段）不變。
 > **v6.11.0**：下方 § 大小預算 改成依 BAT 回報的 `ctReadLimitBytes` 分兩級；沒有這個欄位時與 6.10.1 完全相同。`bat_contract`、`summary_version`、`inbox_features` 都不變。
+> **v6.16.0**：`_tower-state.md`、`_decision-log.md` 另加塔台自己讀檔用的〈塔台讀取預算〉（200 KB、400 KB），量檔時與兩級的生效預算取小。BAT 的讀法與上限、`bat_contract`、`summary_version`、`inbox_features` 都不變。
 
 ### 大小預算
 
-> v6.11.0 起，上限與預算依 BAT 回報的 `ctReadLimitBytes` 分兩級。**本小節是兩級預算的唯一權威**（取值、級別、防呆、適用檔案、已知限制、
+> v6.11.0 起，上限與預算依 BAT 回報的 `ctReadLimitBytes` 分兩級；v6.16.0 起兩個熱檔另有〈塔台讀取預算〉。**本小節是兩級預算與塔台讀取預算的唯一權威**（取值、級別、防呆、適用檔案、已知限制、
 > 讀取契約表、檢查時機與輸出）；其他文件只寫一句摘要並引用這裡。
 
 **兩級**（下方的檢查輸出與 [decision-log-system.md](decision-log-system.md) § 收斂 的切點目標都用這裡的「生效上限」「生效預算」）：
@@ -790,6 +846,21 @@ reminders:
 | BAT 未回報上限 | 其他一切情況：沒有這個鍵（舊 BAT、舊 bat-server、不在 BAT 裡）、取不到（MCP 不可用或回錯誤、Codex／Antigravity CLI 塔台沒有 BAT MCP）、值不合格 | 524,288（512 KiB） | 409,600（400 KB） |
 
 「BAT 未回報上限」這一級與 6.10.1 完全相同。
+
+**塔台讀取預算**（v6.16.0+）：上面兩級是 BAT 讀得到的大小；塔台自己讀檔另有上限。`_tower-state.md` 與 `_decision-log.md` 另有下表的預算，
+開工與 `*sync` 量檔時和上表的生效預算**取小**，不論 BAT 回報多大的上限：
+
+| 檔 | 塔台讀取預算 | 理由 |
+|---|---|---|
+| `_tower-state.md` | **204,800 bytes（200 KB）** | 塔台每次開工都**整份**讀這個檔。Claude Code 的 Read 一次最多讀 256 KB（超過就失敗，要改用 offset／limit 分段讀），單次輸出也有上限（約 25,000 token）；留約 50 KB 給提示後到收斂前的幾個 session |
+| `_decision-log.md` | **409,600 bytes（400 KB）** | 塔台不整份讀決策日誌（讀索引表與最新幾筆，分段讀），所以可以比狀態檔大；但檔越大，分段讀的行號、Edit 的比對字串與臨時腳本越容易出錯。沿用「BAT 未回報上限」一級的 400 KB，BAT 回報 4 MiB 上限時收斂也照常發生 |
+
+- 這兩個檔的 ⚠️ 門檻是兩者的小者：BAT 回報上限一級的生效預算（例 3 MiB）比上表大，所以實際上一律是上表的值；BAT 未回報上限一級的決策日誌兩者相同（400 KB）。
+  🔴（BAT 讀不到）的門檻仍是所在級別的生效上限，不變。
+- 其他適用檔案（`_bug-tracker.md`、`_backlog.md`、`_tower-config.yaml`、熱區單據）沒有塔台讀取預算，照兩級。
+- 不分 runtime：Codex、Antigravity CLI 塔台的讀檔工具上限不同，但預算照同一組數字（同一個專案換 runtime 的塔台，提示也一樣）。
+- 這是 CT 自己的預算，不是 BAT 契約：BAT 的讀法、上限、`ctReadLimitBytes` 的取法都不變。
+- 超過時的處理照下方 `<收斂方式>`（狀態檔：§ 標準區段結構〈段落上限與收工封存〉；決策日誌：[decision-log-system.md](decision-log-system.md) § 收斂）。
 
 - **怎麼取 `ctReadLimitBytes`**：
   - **時機**：Startup Protocol 在 BAT 內、`--set-role tower` 那一步處理之後呼叫 `bat_whoami` 的**那一次**（與下方 § 塔台狀態面板〈塔台 session 名稱提示〉同一次）
@@ -830,7 +901,8 @@ reminders:
   照 6.10.1 的 400 KB 預算與 512 KiB 上限、不分 BAT 版本照做（D421）。也不從 BAT 版號推上限：上限由回答分頁的主機決定，版號看不出遠端 bat-server 的上限。
 
 **檢查時機**：Startup Protocol（[../SKILL.md](../SKILL.md)）與 `*sync`（[work-order-system.md](work-order-system.md) § 主方法論 tracker 同步 › 同步流程）
-量上列的 `_` 開頭熱檔；`*sync` 另量熱區單據檔。只量大小（`stat`），不為此讀內容。兩者都用本 session 啟動時決定的級別（上方〈怎麼取〉）。結果：
+量上列的 `_` 開頭熱檔；`*sync` 另量熱區單據檔。只量大小（`stat`），不為此讀內容。兩者都用本 session 啟動時決定的級別（上方〈怎麼取〉）；
+`_tower-state.md`、`_decision-log.md` 的「生效預算」是級別的生效預算與〈塔台讀取預算〉的小者（v6.16.0+）。結果：
 
 | 大小 | 輸出（一檔一行） |
 |---|---|
@@ -844,10 +916,14 @@ reminders:
 |---|---|---|
 | BAT 回報上限（例 4,194,304） | > 3,145,728：`預算 3 MiB（BAT 回報上限 4 MiB）` | > 4,194,304：`BAT 回報上限 4 MiB` |
 | BAT 未回報上限 | > 409,600：`預算 400 KB（BAT 未回報上限）` | > 524,288：`512 KiB（BAT 未回報上限）` |
+| 塔台讀取（v6.16.0+；`_tower-state.md`，任何級別） | > 204,800：`塔台讀取預算 200 KB` | 同所在級別 |
+| 塔台讀取（v6.16.0+；`_decision-log.md`，BAT 回報上限一級） | > 409,600：`塔台讀取預算 400 KB` | 同所在級別 |
 
 回報上限不是整 MiB 時，顯示取到小數一位（bytes ÷ 1,048,576）；比較一律用 bytes。
+兩個熱檔的塔台讀取預算比所在級別的生效預算小時，`<級別>` 寫塔台讀取那一列（例 `⚠️ _decision-log.md 711,376 bytes，超過塔台讀取預算 400 KB，建議收斂（decision-log-system.md § 收斂）`）；
+兩者相同時（BAT 未回報上限一級的 `_decision-log.md`，都是 400 KB）照舊寫級別那一列。同時超過生效上限時照常印 🔴 那一行（一檔仍只印一行）。
 
-`<收斂方式>`：`_decision-log.md` → [decision-log-system.md](decision-log-system.md) § 收斂；`_tower-state.md` → 上方 § 自動更新時機 末段；
+`<收斂方式>`：`_decision-log.md` → [decision-log-system.md](decision-log-system.md) § 收斂；`_tower-state.md` → 上方 § 自動更新時機 末段（v6.16.0+：§ 標準區段結構〈段落上限與收工封存〉）；
 `_bug-tracker.md`／`_backlog.md` → `*archive`（索引只列熱區單據，歸檔後 `*sync` 重建就會變小）；單張工單或單據 → 把附錄或長篇證據移到另外的檔，工單裡留連結。
 提示不阻擋啟動或 `*sync`，塔台不自動收斂。
 
@@ -987,6 +1063,20 @@ todo:
 
    `<control-tower>` 是已安裝的 `control-tower` skill 目錄（例：Claude Code `~/.claude/skills/control-tower`、Codex `~/.codex/skills/control-tower`、
    Antigravity CLI `~/.gemini/config/skills/control-tower`（v6.5.0+）；plugin 安裝則在 plugin 的 `skills/control-tower`）。exit `0` = 全部通過、`1` = 有問題、`2` = 用法錯誤或路徑不存在。
+
+   **可以照抄的指令**（v6.16.0+；Windows 各列照寫實跑 exit `0`）。🔴 Windows 上腳本路徑**不能寫 `~` 或 `/c/…` 直接交給 python**：
+   python 是原生程式，會讀成 `<目前磁碟>:\c\…` 而 `can't open file`。工單路徑本身是相對路徑（`_ct-workorders/…`），不必轉換：
+
+   | runtime 與 shell | 指令 |
+   |---|---|
+   | Claude Code，Git Bash（Windows） | `python -X utf8 -I -B "$(cygpath -m "$HOME/.claude/skills/control-tower/scripts/check-frontmatter.py")" <檔…>` |
+   | Claude Code，PowerShell | `python -X utf8 -I -B "$HOME\.claude\skills\control-tower\scripts\check-frontmatter.py" <檔…>` |
+   | Codex（手動安裝） | `python -X utf8 -I -B "$HOME\.codex\skills\control-tower\scripts\check-frontmatter.py" <檔…>`（PowerShell；Git Bash 照第一列用 `$(cygpath -m "…")` 包住路徑） |
+   | Antigravity CLI | `python -X utf8 -I -B "$HOME\.gemini\config\skills\control-tower\scripts\check-frontmatter.py" <檔…>`（PowerShell 7） |
+   | macOS／Linux | `python3 -X utf8 -I -B "$HOME/.claude/skills/control-tower/scripts/check-frontmatter.py" <檔…>`（Codex 改 `.codex/skills`；沒有 `cygpath`，不必轉換） |
+
+   同一個寫法也用在 `control-tower/scripts/` 的其他腳本（`validate-adapter.py`、`context-usage.py`）與 `ct-insights/scripts/` 的腳本
+   （`ct-insights/references/analysis-rules.md` § 預篩腳本、§ Session 用量統計）：把檔名換掉即可。
    檢查項目與輸出格式寫在腳本開頭的說明；環境裡有 PyYAML 時，腳本會再做一次完整解析。
    6.4.0 起另擋**重複的鍵**（同一層 mapping 出現兩次同一個鍵，例兩個頂層 `user_actions:`，或 `next_ids` 裡兩個 `user`）：
    重複鍵讓 BAT（js-yaml）整份讀不到，PyYAML 卻不報錯、靜默取後者，所以腳本自己偵測（`duplicate-key`），有沒有 PyYAML 都會擋。
@@ -1057,7 +1147,7 @@ Startup Protocol 顯示面板那一步（[../SKILL.md](../SKILL.md) § Startup P
 | 分頁標題 | `已設定` / `未設定（宣告失敗）` / `未設定（Worker 分頁）` / `略過（非 BAT）` | 何時取哪個值見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告（第 1 點呼叫條件、第 5 點 exit code），本節不複述 |
 | BAT 契約（v6.1.0+） | `v2` / `不支援（BAT 太舊）` / `未知（宣告失敗）` / `略過（非 BAT）`；Antigravity CLI 塔台（v6.5.0+）在值後面加「（選單：可用）」或「（選單：文字範本）」 | 同一次宣告的結果；何時取哪個值（含 agy 的選單能力）見 [auto-session.md](auto-session.md) § 塔台分頁角色宣告 第 5 點，本節不複述 |
 | API 額度（v6.12.0+，選用） | `可用（估計剩 USD <remainingUsdEstimate>）` / `BAT 未開啟` / `不支援` / `不可用（<原因一句>：例 BAT 沒有存 API key、沒有設本期預算）`；沒有 `apiCreditWorker` 鍵時**不顯示這一行** | 開工那一次 `bat_whoami` 的 `apiCreditWorker`（見下方說明），不另查 |
-| 立即待辦 | 待辦清單 | `_tower-state.md` § 🌅 起手式 › 立即待辦 |
+| 立即待辦 | 待辦清單（最重要的幾則） | v6.16.0+：`_tower-state.md` frontmatter `todo`（與 § ⏳ 待處理事項）；§ 🌅 起手式 › 立即待辦 只是 session 紀錄，不從那裡取（上方 § 標準區段結構〈段落上限與收工封存〉）。舊檔的〈立即待辦〉還是待辦清單時照舊取 |
 
 **API 額度列**（v6.12.0+，選用）：只用開工時那一次 `bat_whoami`（與下方 session 名稱提示、`ctReadLimitBytes` 同一次），不為它另查，也不寫進 `_tower-state.md`。
 `supported` 不是 `true` → `不支援`；`enabled` 不是 `true` → `BAT 未開啟`（BAT 設定的開關關著）；可用條件全部成立 → `可用（估計剩 USD x）`；
@@ -1114,7 +1204,7 @@ auto-session 生效值為 `yolo` 時，面板**下方**接 YOLO 警語區塊；�
   [API 額度：<可用（估計剩 USD x）| BAT 未開啟 | 不支援 | 不可用（…）>]   ← v6.12.0+，只在 bat_whoami 有 apiCreditWorker 鍵時
   [📦 熱區已有 N 張工單，其中 M 張可歸檔；建議執行 *archive，減少掃描範圍與 token 消耗。]   ← v6.15.0+，只在熱區數量提醒條件成立時
   立即待辦：
-    1. <取自 _tower-state.md § 起手式>
+    1. <取自 _tower-state.md frontmatter todo（v6.16.0+）>
   [提示：用 BAT「以塔台開啟 Claude」開塔台，其他專案的塔台就能在跨 session 清單直接找到你]   ← 只在上方顯示條件成立時
 ═══════════════════════════════
 ```
@@ -1177,7 +1267,7 @@ Layer 2（`~/.claude/control-tower-data/`）作為**跨專案持久化儲存層*
 1. 讀取 `_tower-state.md` → 恢復進度
 2. 讀取 `_decision-log.md` → 理解決策脈絡
 3. 讀取 `_learnings.md` → 載入學習經驗
-4. 掃描 `_ct-workorders/T*.md` → 驗證事實狀態
+4. 掃描 `_ct-workorders/T*.md` → 驗證事實狀態（v6.16.0+：熱區工單含帶前綴的 `<前綴>-T*.md`、只算工單本體，數法只在 [archive-system.md](archive-system.md) § 熱區數量提醒 › `N` 怎麼數）
 5. 顯示：
 ```
 🔄 塔台狀態恢復完成

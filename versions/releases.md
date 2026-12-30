@@ -1,13 +1,13 @@
 ---
 title: 更版紀錄
-description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.15.0），更早的版本見演進史。
+description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.16.0），更早的版本見演進史。
 ---
 
 <!-- 本頁由 scripts/sync-ct-release.mjs 從 CT CHANGELOG 產生，請勿手改；要改內容請改來源後重跑。 -->
 
 # 更版紀錄
 
-目前版本 **v6.15.0**（2026-12-27）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 85 版（v2.1.1 ～ v6.8.0）請看[演進史](./evolution)。
+目前版本 **v6.16.0**（2026-12-30）。這裡列出最近 10 版的完整紀錄，最新的在最上面；更早的 86 版（v2.1.1 ～ v6.8.1）請看[演進史](./evolution)。
 
 本頁只列正式版。預發行版的改動已彙整在對應正式版的段落：v6.0.0-pre.1 ～ v6.0.0-rc.1（14 版）彙整在 v6.0.0，逐版說明保留在「實驗功能」的[預發行專章](../preview/methodology-adapters)作為歷史參考；v6.1.0-pre.1（1 版）彙整在 v6.1.0；v6.2.0-pre.1 ～ v6.2.0-pre.2（2 版）彙整在 v6.2.0；v6.3.0-pre.1 ～ v6.3.0-pre.3（3 版）彙整在 v6.3.0；v6.4.0-pre.1 ～ v6.4.0-pre.2（2 版）彙整在 v6.4.0；v6.5.0-pre.1 ～ v6.5.0-pre.2（2 版）彙整在 v6.5.0；v6.6.0-pre.1 ～ v6.6.0-pre.2（2 版）彙整在 v6.6.0；v6.7.0-pre.1 ～ v6.7.0-pre.4（4 版）彙整在 v6.7.0；v6.8.0-pre.1（1 版）彙整在 v6.8.0；v6.9.0-pre.1（1 版）彙整在 v6.9.0；v6.10.0-pre.1（1 版）彙整在 v6.10.0；v6.11.0-pre.1（1 版）彙整在 v6.11.0；v6.12.0-pre.1 ～ v6.12.0-pre.2（2 版）彙整在 v6.12.0；v6.14.0-pre.1（1 版）彙整在 v6.14.0。
 
@@ -16,6 +16,107 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.15.0），
 :::
 
 ::: v-pre
+
+## 6.16.0 <small>2026-12-30</small> {#v6-16-0}
+
+
+> **MINOR：塔台的熱檔另有「塔台讀取預算」，〈立即待辦〉只留本 session 的紀錄、收工時封存；Worker 常問的兩類問題（範圍外的檔要不要一起改、需要使用者動手）改成事先寫進工單或固定題型；另有自檢指令、時區、commit 指令、探測寫法、工具清單建議等小修。**
+> 本版依每月使用紀錄分析的結果。塔台每次開工都整份讀 `_tower-state.md`，但大小預算之前只看 BAT 讀得到多大；BAT 能讀 4 MiB 之後，狀態檔長到塔台一次讀不完（Claude Code 的 Read 一次最多 256 KB）也不會提示，塔台只好分段讀、用臨時腳本改檔，常常出錯。最大的一段是〈立即待辦〉裡逐筆累積的派工、收單紀錄。
+> Worker 問塔台的問題裡，最常見的是「本單改動讓範圍外的檔失準，可以一起改嗎」與「要請使用者登入、填金鑰、開裝置或實測」；前者塔台開單時多半就看得出來，後者其實是要使用者做事，不是要塔台決定。
+> **從 6.15.0 只換 skill 檔**：不需要遷移；已經很長的〈立即待辦〉在第一次收工時才封存，不必先整理。**需要的 BAT**：與 6.15.0 相同，不必升級。**沒有新設定鍵**。
+> **契約版本不變**：方法論轉接仍是 `ct-methodology-adapter/v1`、沒有新欄位；`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.15.0 相同；狀態檔 frontmatter 欄位、工單 frontmatter 欄位、命令都不變。
+> **plugin**：6.16.0 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.16.0），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
+> **下載**：GitHub Release `ct-v6.16.0`（Latest）；6.15.0 成為上一個穩定版，Release `ct-v6.15.0` 仍可下載。
+
+### 升級說明
+
+**從 `6.15.0` 升級**：只換 skill 檔案，不需要遷移；`ct_version` 在下一次寫入時自動變成 `"6.16.0"`。
+
+- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。內容有改的是 `control-tower`（`SKILL.md`、`references/memory-protocol.md`、`references/decision-log-system.md`、
+  `references/session-wrapup.md`、`references/work-order-template.md`、`references/work-order-system.md`、`references/yolo-mode.md`、`references/tower-config.md`、
+  `references/archive-system.md`、`references/data-layer-architecture.md`、`references/context-hygiene.md`、`references/fieldguide-commands.md`、`scripts/check-frontmatter.py`；
+  另有版號：`references/version-governance.md`、`references/methodology-adapters.md`、`references/adapters/bmad.yaml`）、`ct-exec`（`SKILL.md`）、`ct-insights`
+  （`references/analysis-rules.md`、`scripts/ct-session-stats.py`）與 `ct-help`（`SKILL.md`）；其餘只改版號註解。
+- 狀態檔超過 200 KB（或決策日誌超過 400 KB）的專案，升級後開工面板會多一行收斂提示，即使 BAT 回報的上限是 4 MiB。狀態檔照提示收工一次（收尾清單 S1 會把〈立即待辦〉的逐筆紀錄搬到封存檔）；
+  決策日誌照 `decision-log-system.md` § 收斂。
+- 開工面板的「立即待辦」改從 frontmatter `todo` 取。〈立即待辦〉還是舊寫法（待辦清單）的狀態檔照舊顯示，第一次收工時才改成新寫法。
+- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.16.0。BAT 不必升級。
+- 有用 `ct-adapter-pstack` 的專案一併換成 6.16.0 的 zip（`adapter_version` 仍是 0.2.7，只改版號）。
+
+### Added
+
+- **塔台讀取預算**：`_tower-state.md` 200 KB、`_decision-log.md` 400 KB。開工與 `*sync` 量檔時和既有的兩級預算（依 BAT 回報的上限）**取小**，所以不論 BAT 回報多大的上限，
+  狀態檔超過 200 KB、決策日誌超過 400 KB 就印一行收斂提示（例 `⚠️ _decision-log.md 711,376 bytes，超過塔台讀取預算 400 KB，建議收斂（decision-log-system.md § 收斂）`）。
+  理由：塔台每次開工都整份讀狀態檔，Claude Code 的 Read 一次最多 256 KB；決策日誌塔台分段讀，可以大一點，但越大越容易讀錯行、改錯地方。BAT「讀不到」的 🔴 門檻不變。
+- **〈立即待辦〉的寫法與收工封存**：〈立即待辦〉只放本 session 的紀錄（開工條目與底下的派工、收單、決策、提問）與過去每個 session 一行摘要
+  （時間、CT 版號、runtime、session id 前 8 碼、該 session 記的決策號範圍），一行摘要最多 30 行；未完成的事一律寫在 frontmatter `todo` 與 § ⏳ 待處理事項。
+  `*clear`／收工 的收尾清單加一項 **S1**（不擋）：本 session 的逐筆紀錄**原文照搬**到 `_ct-workorders/_archive/tower-state/<起日>_<迄日>-immediate-todo.md`（追加；同一個檔超過 200 KB 換新檔），
+  原處折成一行摘要；做不到時 S1 寫一行原因，不影響「可以 clear」「可以收工」。已經很長的舊狀態檔在第一次收工時一起封存。
+- **其他段落的上限**：近期完成摘要 20 列、進度快照 40 行、本 Session 決策日誌 30 行，超過時刪最舊的（工單檔、PLAN 檔、決策日誌有完整紀錄）。
+- **工單的〈允許的連帶修改〉**（選填）：塔台開單時看得出本單會牽動 `affects_files` 以外的哪些檔（例：因本單改動而失敗的既有測試斷言、引用本單改名項目的文件），就在 `affects_files` 下面列出檔類、可以改的條件與限度。
+  Worker 只在條件內改，改了在回報區〈產出摘要〉列「連帶修改」；不在清單或條件不符，照舊提問。工單範本附一個例子。
+- **「需要使用者動手」題型**（yolo Worker 問塔台）：要使用者登入、填金鑰、開裝置、實機實測才能繼續時，Worker 問一題標題以 `[需要使用者動手]` 開頭的題，寫清楚要做什麼、做完怎麼判斷；不給選項、一律阻塞。
+  塔台不代決，把它轉成「待你執行」的 `A-n`，並顯示「⏸ YOLO PAUSED — Worker 需要你動手」；你回 `A-n：完成`／`A-n：失敗 <說明>`／`A-n：略過` 後，塔台把結果用一句話答覆 Worker。
+  沿用既有的提問通道（BAT 問答或工單）與 `A-n` 的回答格式，BAT 契約不變；回報區另外計數「需要使用者動手」的題數。
+
+### Changed
+
+- **自檢等 CT 腳本給可以照抄的指令**：`ct-exec` 與規則檔寫出 Claude Code（Git Bash 用 `"$(cygpath -m "$HOME/.claude/skills/…")"`、PowerShell 用 `"$HOME\.claude\skills\…"`）、Codex、
+  Antigravity CLI、macOS／Linux 的寫法，並註明 Windows 上腳本路徑不能寫 `~` 或 `/c/…` 直接交給 python（會讀成 `<目前磁碟>:\c\…` 而找不到檔）。`*insights` 的腳本入口說明同一寫法。
+- **時間一律帶冒號的時區**：取時間的範例改成 `date "+%Y-%m-%dT%H:%M:%S%:z"`（PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`），輸出 `+08:00`；寫明 `%z` 的 `+0800` 不符合 `menu_open.opened_at`，
+  並在 `menu_open` 列補兩個錯誤寫法的例子（時區沒有冒號、不是物件）。舊值 `+0800` 照舊可讀、不追改。
+- **`check-frontmatter.py` 的 `v2-menu-open` 訊息**：`opened_at` 的錯誤訊息附上取時間的兩個指令；只改訊息文字，判斷不變。
+- **commit 的完整指令形**（`ct-exec` § Commit rules，塔台寫自己的檔照同一寫法）：`git commit --only -m "<訊息>" -- <路徑…>`，選項一律寫在 `--` 前；新檔先 `git add -- <新檔>`；
+  沒有變更就不 commit，回報寫「無變更」；Windows 上新檔要可執行位元時，`git add --chmod=+x -- <檔>`、確認暫存區只有這次的路徑後**不帶路徑** commit，再用 `git ls-files -s` 核對是 `100755`
+  （實測：`--only` 與任何帶路徑的 commit 都會丟掉可執行位元）。
+- **探測寫法**：`ct-exec` 與塔台開工讀 `AGENTS.md`、`CLAUDE.md` 等專案說明檔時，改用 Glob／Read 工具找出有哪些再讀；用 shell 探測時以 `|| true` 結尾，檔案不在時不會顯示「1 failed」。
+- **`*insights tools` 的不建議規則**：CT skill 的同步副本（claude.ai 同步的 `anthropic-skills:<名稱>`，與同步 plugin 形式 `<名稱>:<名稱>`，例 `ct-exec:ct-exec`）視為同一個 skill：
+  有本體時只列在「同名重複」，不再列成「沒用到、建議停用」；沒有本體可配對時不建議。重複表另寫同步 plugin 的關法（`enabledPlugins` → `"<名稱>@synced": false`）。
+- **決策日誌收斂的切點**：生效預算與塔台讀取預算 400 KB 取小，收斂目標一律約 200 KB（之前 BAT 回報 4 MiB 上限時是約 1.5 MiB）；索引表本身已超過一半時盡量往新的方向延伸，現在不分級別。
+- **開工面板的「立即待辦」**改從 frontmatter `todo` 取（〈立即待辦〉現在是 session 紀錄）。收尾清單 C4 交代的偏好改寫在 § ⏳ 待處理事項（〈立即待辦〉收工時會封存）。
+- **熱區工單的數法統一引用**：Context 衛生、FIELDGUIDE 命令、YOLO 判定、記憶協議、`ct-help` 裡掃 `_ct-workorders/T*.md` 的地方，都寫明含帶前綴的工單、只算工單本體，並引用歸檔規則的同一個數法。
+- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.16.0 列）、`memory-protocol.md` 的 `ct_version` 範例值、`bmad.yaml` 版號註解（`adapter_version` 仍 0.2.4）、
+  `ct-adapter-pstack` 版號 6.16.0（`adapter_version` 仍 0.2.7）
+- 安裝指南：新增 § 2.90 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
+
+### Fixed
+
+- **帶前綴的工單歸檔到哪裡**：`*archive` 的搬移步驟之前只寫 `T####-*.md → _archive/workorders/`；本版寫明帶前綴的工單（例 `XX-T####-*.md`）也放 `_archive/workorders/`，檔名照舊。
+- **歸檔豁免裡沒有定義的 `pinned_items`**：歸檔規則與熱區數量提醒會讀 `_tower-state.md` 的 `pinned_items`，但記憶協議從來沒有定義這個欄位，也沒有任何地方寫它；
+  另外 `todo` 裡只要出現這個字，後面的 todo 都會被當成要保留的單據。本版刪掉這條豁免與兩段批次指令裡的對應寫法；要留在熱區的單據寫進 § ⏳ 待處理事項 或 § 📊 進度快照（原本就豁免）。
+
+### Unchanged
+
+- 兩級大小預算（依 BAT 回報的上限）、BAT 讀不到時的 🔴 提示、`ctReadLimitBytes` 的取法都不變；塔台讀取預算只加在兩個熱檔、只影響 ⚠️ 提示
+- 狀態檔的 frontmatter 欄位（含 `todo`、`awaiting_user`、`user_actions`、`menu_open`）、`bat_contract` 2、`summary_version` 1、`inbox_features`、`--set-role` 都不變；`check-frontmatter.py` 的判斷不變（只改一則訊息）
+- yolo 提問的通道、`--ask` 的參數、等待與備援、題號規則不變；`A-n` 的回答格式不變
+- 既有設定鍵的值域與預設、命令、方法論轉接契約、`bmad`／`bmad7`／pstack 的路由與狀態對應都不變
+- 歷史段落（本檔 `[6.15.0]` 以前的段落、版號表舊列、安裝指南 § 2.89 以前的章節）與「v6.15.0+」等引入標記不改
+
+### 驗證（合成資料與腳本）
+
+- **收工封存**：用合成的狀態檔（315,729 bytes；〈立即待辦〉36 個 session、310,705 bytes；近期完成 25 列、進度快照 45 行、本 Session 決策日誌 35 行）照規則跑一次第一次收工封存：
+  狀態檔變成 7,738 bytes，〈立即待辦〉剩 30 行一行摘要（最新的在上），逐筆紀錄分成 2 個封存檔（各 ≤ 200 KB，照時間排、每段逐位元組相同），其他三段刪到 20／40／30；`todo` 與待處理事項沒動；
+  封存前量檔會印塔台讀取預算的提示、封存後不印；自檢 exit 0。
+- **自檢指令**：Claude Code（Git Bash、PowerShell 7）、Codex、Antigravity CLI 的照抄寫法都 exit 0；把路徑寫成 `~/…` 交給 python 會 exit 2（找不到檔），與文件說的相同。
+- **commit 指令**：在暫存 repo（Git for Windows，`core.filemode=false`）實跑：新檔沒先 `git add` 會失敗、`-m` 寫在 `--` 後會失敗、選項在 `--` 前成功、沒有變更時 exit 1；
+  可執行位元用 `--only` 或帶路徑的 commit 都變成 `100644`，照新寫法不帶路徑 commit 才是 `100755`。
+- **`v2-menu-open` 訊息**：兩個時區錯誤的測試樣本都只出一則 `v2-menu-open`，訊息含兩個取時間的指令；其他 frontmatter 測試結果不變。
+- **工具清單建議**：用合成資料測同步 plugin 形式、`anthropic-skills:` 形式與沒有本體的副本三種情況；在一台開發機實跑 `--tools --all-projects`，建議停用從 62 項降到 52 項，
+  同名重複從 12 組變成 21 組，CT skill 的副本沒有一項留在建議表。
+- **熱區數法（刪掉 `pinned_items` 之後）**：沿用 6.15.0 的三組合成熱區，原本靠 `pinned_items` 保留的單據改寫在待處理事項，結果照舊被豁免；`todo` 裡出現 `pinned_items` 字樣後面的單據不再被豁免。
+  bash、pwsh 7、Windows PowerShell 5.1 三種結果都和預期相同。
+
+### Known unverified
+
+1. 收工封存（S1）沒有在真實塔台跑過：只用合成狀態檔照規則跑過一次；真實塔台第一次收工時，舊的長〈立即待辦〉怎麼折成一行摘要（例如同一個 session 跨日的紀錄）沒有實測。
+2. 「需要使用者動手」題型沒有在真實 Worker 實跑：BAT 問答通道送沒有選項的題、塔台轉成 `A-n` 再答覆 Worker 的整段流程都沒有實機跑過。
+3. 〈允許的連帶修改〉沒有在真實工單用過：Worker 依條件改範圍外的檔、在回報列出的做法只寫在規則裡。
+4. 塔台讀取預算的提示沒有在真實塔台開工時印過：只量了一個專案的兩個熱檔大小（狀態檔低於 200 KB、決策日誌超過 400 KB），開工面板實際印出提示沒有實跑。
+5. 照抄的自檢指令只在 Windows 上實跑；macOS／Linux 那一列沒有實跑。
+
+6.15.0 的兩項（熱區數量提醒沒有在上千張工單的專案實跑、`RECOVERY_PENDING`「回答後只重派一次」沒有實機遇過）本版都沒有改，仍照 `[6.15.0]` 段落；
+6.14.0 的九項與 6.13.0、6.12.0、6.11.0 的已知未驗也照舊。
 
 ## 6.15.0 <small>2026-12-27</small> {#v6-15-0}
 
@@ -859,71 +960,12 @@ description: BMad Control Tower 近 10 版的更版紀錄（最新 v6.15.0），
 6.8.1 的四項：1、2、3 依實測改寫成上方 1、2、3；4（`auto_commit` 的適用範圍）已釐清，見〈Changed〉。
 `[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
 
-## 6.8.1 <small>2026-12-09</small> {#v6-8-1}
-
-
-> **行為不變的 PATCH：依實測改寫 6.8.0 的〈Known unverified〉，加一句長形提醒。** 6.8.0 留下的三項都已實測：Antigravity CLI 塔台的 `ask_question` 題目寫長形（通過）、
-> 同一則回覆混用短形與長形（Claude Code 塔台沒有意外混用，Codex 塔台偶爾漏寫前綴）、空清單寫成 `[]`（實測 0 次）。
-> 針對 Codex 塔台漏寫的地方，`memory-protocol.md`〈專案前綴〉與 `SKILL.md` 各補一句：工具呼叫之間的進度文字、收尾或總結句、決策日誌記回答的那一筆，也寫長形。只改措辭，規則不變。
-> **從 6.8.0 只換 skill 檔**：不需要遷移、不需要改設定；狀態檔格式、設定鍵、命令、`check-frontmatter.py` 的檢查與代碼都不變。
-> **契約版本不變**：`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.8.0 相同。
-> **需要的 BAT**：與 6.8.0 相同（待辦分頁顯示長形 `XX-U-48` 需要 BAT `0.8.2-pre.9` 以上；契約 v2 最低 `0.8.0-pre.3`、選單交接 `0.8.1-pre.4`、自動換新 `0.8.2-pre.5`）。
-> **plugin**：6.8.1 上架 marketplace `control-tower`（`ct@control-tower`、`ct-guide@control-tower` 6.8.1），只有 Claude Code 與 Codex 的 plugin；agy 用 zip 手動安裝。
-> **下載**：GitHub Release `ct-v6.8.1`（Latest）；6.8.0 成為上一個穩定版，Release `ct-v6.8.0` 仍可下載。
-> `bmad.yaml` 0.2.2、`bmad7.yaml` 0.1.2、`ct-adapter-pstack` 0.2.6 都只改版號（`bmad7.yaml` 不必改）。
-
-### 升級說明
-
-**從 `6.8.0` 升級**：只換 skill 檔案，不需要遷移，不需要改設定；`ct_version` 在下一次寫入時自動變成 `"6.8.1"`。
-
-- 8 個 skill 建議一起換（8 個 `SKILL.md` 版本註解都變了）。措辭有改的是 `control-tower`（`SKILL.md`、`references/memory-protocol.md`、`references/version-governance.md`、
-  `adapters/bmad.yaml` 的註解）；其餘 7 個只改版號。
-- Claude Code、Codex、Antigravity CLI 端照舊換各自 skill 目錄裡的 8 個 skill；plugin 使用者升到 `ct@control-tower` 6.8.1。
-- 新的提醒從換版後新開的 session 起生效；已開著的塔台 session 照舊，規則本身沒有變。
-
-### Changed
-
-- **長形提醒**（`memory-protocol.md` § 契約 v2 欄位〈專案前綴〉第 9 點，唯一權威）：補一句「長形也適用於工具呼叫之間的進度文字、收尾或總結句裡提到的編號、
-  決策日誌記回答那一筆的標題與內文（`D###` 本身照舊；引用使用者原文的部分照原文）」，並註明 Codex 塔台實測最容易漏在這幾處。
-  第 7 點原本就要求給人看的文字一律寫長形，這句只把容易漏的地方點出來，規則不變。
-- `SKILL.md` § Output Style 的專案前綴那一條：補同義半句（進度文字、收尾或總結句、決策日誌記回答的那一筆也寫長形），指回 `memory-protocol.md`〈專案前綴〉第 9 點
-- 版號：8 個 `SKILL.md` 版本註解、`control-tower/SKILL.md` H1、`version-governance.md` 範例與版號表（加 6.8.1 列）、`memory-protocol.md` 的 `ct_version` 範例值、
-  `bmad.yaml` 版號註解；`ct-adapter-pstack` 版號 6.8.1（`adapter_version` 不變：bmad 0.2.2、pstack 0.2.6）
-- 安裝指南：新增 § 2.80 本版變更；§ 1、§ 4.1、§ 4.3 版號；§ 13、§ 14 依本版逐列檢查
-
-### Unchanged
-
-- `bat_contract` 仍是 `2`、`summary_version` 仍是 `1`；`inbox_features` 的值（含 `prefix`）、`--set-role`、`menu_open` 的形狀與語意不變
-- `next_ids` 的鍵與值、`awaiting_user[].id`、`user_actions[].id`、`menu_open.ids`、工單 `waiting_user` 的格式不變；決策日誌 `_decision-log.md` 的格式與決策編號不變
-- 設定鍵、命令、`check-frontmatter.py` 的檢查項目、問題代碼與 exit code 不變
-- 方法論轉接不變（adapter 只改版號註解）；Worker 端 skill 只改版號
-- 歷史段落（本檔 `[6.8.0]` 以前的段落、版號表舊列、安裝指南 § 2.79 以前的章節）與「v6.8.0+」等引入標記不改
-
-### 實機驗證（已驗證）
-
-- **Antigravity CLI 塔台寫長形**：BAT 自動化實測兩輪（agy 1.5.25、1.5.26；設了前綴的暫存專案；隔離的 BAT 實例）都通過：`ask_question` 的題目、確認行、
-  選單被關掉之後回的那一句、決策日誌記回答的那一筆都寫長形 `XX-U-n`；狀態檔的機器欄位（`awaiting_user[].id`、`menu_open.ids`、`next_ids`）照舊短形；
-  頂層 `id_prefix` 每次寫入都在；清單變空時省略這個鍵（3 次都沒有寫成 `[]`）。
-- **同一則回覆混用短形與長形**（量測）：Claude Code 塔台 7 回合、50 則給人看的文字，沒有意外混用（唯一一則同時出現兩種寫法的，是刻意說明 `XX-U-3：A` 與 `U-3：A` 都收）；
-  Codex 塔台 2 回合都有短形漏寫，出現在最終回覆、工具呼叫之間的進度文字、決策日誌記回答那一筆的內文，回答照常可用。這版針對這幾處補了提醒（見〈Changed〉）。
-- **空清單寫成 `[]`**：6.8.0 實測清單變空 9 次（Claude Code 6 次、Codex 3 次），都省略了這個鍵，寫成 `[]` 0 次。
-
-### Known unverified
-
-1. 塔台是模型照規則寫文字，Codex 塔台偶爾漏寫前綴（同一則回覆混用短形與長形）：這版已補提醒，但仍是模型行為；兩種寫法都能回答、指同一題，影響只在觀感（`check-frontmatter.py` 只檢查機器欄位）。
-2. 塔台偶爾可能把沒有項目的清單寫成空清單 `[]`（規則是不寫這個鍵）：6.8.0 實測清單變空 9 次、寫成 `[]` 0 次，但仍是模型行為；BAT 新舊版讀 `[]` 都當成沒有項目，讀者不受影響；`check-frontmatter.py` 會提示 `v2-empty-list`。
-3. Antigravity CLI 塔台開工時，agy 的沙箱可能擋下 `bat-terminal.mjs --set-role`（helper 在 agy 工作區外）：實測時 agy 塔台自行以略過沙箱的方式重試成功；安裝版 BAT（helper 在 BAT 的安裝目錄下）是否同樣被擋未驗。只記錄，規則不變。
-4. Antigravity CLI 塔台在 `auto_commit: on` 的專案沒有 commit（Codex 塔台先前也看過）：`auto_commit` 的適用範圍待釐清。只記錄，規則不變。
-
-6.8.0 的三項：1（Antigravity CLI 塔台 `ask_question` 題目長形）不再成立，見〈實機驗證〉；2（同一則回覆混用）改寫成上方 1；3（空清單 `[]`）改寫成上方 2。
-`[6.7.0]` 的 8 項（與它指回 `[6.6.0]` 的兩項）本版沒有改，仍照各自的段落。
-
 :::
 
 ## 延伸閱讀 {#further-reading}
 
-- CT `CHANGELOG.md`（共 95 個版本；本頁列最近 10 版）
+- CT `CHANGELOG.md`（共 96 個版本；本頁列最近 10 版）
 - CT `version-governance.md` § 歷史版號表
-- [演進史](./evolution)：更早的 85 版與九個世代
+- [演進史](./evolution)：更早的 86 版與九個世代
 
 Portal 是摘要，不具權威；與 CT reference 有出入時，以 reference 為準。

@@ -1,13 +1,33 @@
 ---
 name: control-tower-guide
-description: "Learning guide for BMad Control Tower v6.15.0 stable (replaces 6.14.0), the file-driven work order orchestrator. For concepts and rationale: Orchestrator/Worker, work order lifecycle, three-layer architecture, cross-project coordination, runtime dispatch, governance guardrails, or methodology adapters. Triggers: 塔台學習, CT 入門, ct-guide, 工單流程, 蜂王模式, context 衛生, 三層架構, Layer 1 寫入規則, frontmatter, 寫入後自檢, heredoc, 證據分道, affects_files, intervention_type, BAT, YOLO, 工單前綴, 完整工單 ID, 斷點 D, auto-session, worker_auto_close, --set-role, 分頁標題, 範圍權杖, worktree, 合併工單, Codex, $ct-exec, plugin, marketplace, ct@control-tower, 落點檢查, Landing Zone, 跨專案協調, HANDOVER, ADVISORY, 除錯防線, 品質閘門, 範圍守護, BUG, PLAN, EXP, 研究型工單, Renew, 反序寫入, 歸檔, 遷移引擎, 知識管線, Playbook, 三區學習, FIELDGUIDE, *import, *onboard, 決策日誌, 機器可讀摘要, 塔台面板, 契約 v2, 待你決定, 待辦分頁, bat_contract, 結案判準, 不回歸閘, 方法論轉接, pstack, 推薦項, 放棄, inbox_features, 多選, menu_open, 選單交接, Antigravity, agy, *clear, 收工, 塔台檔, 產出文件, deliverables, 大小預算, 讀檔上限, API 額度, CT_RUN_MODE. Not ct-help or beginner mode."
+description: "Learning guide for BMad Control Tower v6.16.0 stable (replaces 6.15.0), the file-driven work order orchestrator. For concepts and rationale: Orchestrator/Worker, work order lifecycle, three-layer architecture, cross-project coordination, runtime dispatch, governance guardrails, or methodology adapters. Triggers: 塔台學習, CT 入門, ct-guide, 工單流程, 蜂王模式, context 衛生, 三層架構, Layer 1 寫入規則, frontmatter, 寫入後自檢, heredoc, 證據分道, affects_files, intervention_type, BAT, YOLO, 工單前綴, 完整工單 ID, 斷點 D, auto-session, worker_auto_close, --set-role, 分頁標題, 範圍權杖, worktree, 合併工單, Codex, $ct-exec, plugin, marketplace, ct@control-tower, 落點檢查, Landing Zone, 跨專案協調, HANDOVER, ADVISORY, 除錯防線, 品質閘門, 範圍守護, BUG, PLAN, EXP, 研究型工單, Renew, 反序寫入, 歸檔, 遷移引擎, 知識管線, Playbook, 三區學習, FIELDGUIDE, *import, *onboard, 決策日誌, 機器可讀摘要, 塔台面板, 契約 v2, 待你決定, 待辦分頁, bat_contract, 結案判準, 不回歸閘, 方法論轉接, pstack, 推薦項, 放棄, inbox_features, 多選, menu_open, 選單交接, Antigravity, agy, *clear, 收工, 塔台檔, 產出文件, deliverables, 大小預算, 讀檔上限, API 額度, CT_RUN_MODE. Not ct-help or beginner mode."
 ---
-<!-- control-tower-guide-version: 6.15.0 -->
+<!-- control-tower-guide-version: 6.16.0 -->
 
 # BMad Control Tower Interactive Learning Guide
 
-An interactive visual guide to the Control Tower ecosystem, written against **BMad Control Tower v6.15.0（正式版 MINOR，取代 6.14.0 成為穩定版）**.
-6.15.0 (the current stable release) is a stable MINOR that replaces 6.14.0, prompted by public issue #3: a project that mostly dispatches and closes work orders
+An interactive visual guide to the Control Tower ecosystem, written against **BMad Control Tower v6.16.0（正式版 MINOR，取代 6.15.0 成為穩定版）**.
+6.16.0 (the current stable release) is a stable MINOR that replaces 6.15.0, from a monthly review of usage records. The hot-file budget only looked at
+what BAT can read, so once BAT reported a 4 MiB limit, `_tower-state.md` could outgrow what the Tower reads in one go (Claude Code's Read stops at 256 KB)
+with no hint; the biggest part was 〈立即待辦〉 piling up every dispatch and closeout. Now `_tower-state.md` (200 KB) and `_decision-log.md` (400 KB) also have
+a Tower read budget, and the smaller of it and the BAT-tier budget applies, so the startup hint appears whatever limit BAT reports (BAT's 🔴 limit is
+unchanged; decision-log condensation now always aims at about 200 KB). 〈立即待辦〉 holds only this session's entries plus a one-line summary per past session
+(time, CT version, runtime, the first 8 characters of the session id, the decision range; at most 30 lines); open items live in frontmatter `todo` and
+§ ⏳ 待處理事項, and the startup panel's 立即待辦 now comes from `todo`. The `*clear`／收工 checklist gains S1 (never blocking): this session's entries are
+copied verbatim to `_ct-workorders/_archive/tower-state/<start>_<end>-immediate-todo.md` (a new file past 200 KB) and folded into one line; 近期完成 20 rows,
+進度快照 40 lines, 本 Session 決策日誌 30 lines. Workers' two most common questions are handled up front: a work order may list 〈允許的連帶修改〉 (files outside
+`affects_files` that may follow this change, with a condition and a limit), and a yolo question titled `[需要使用者動手]` (log in, enter a key, switch on a
+device, test on hardware; no options, always blocking) becomes a `user_actions` item `A-n`; after `A-n：完成`／`失敗`／`略過` the Tower answers the Worker
+with one sentence, through the usual channels, BAT contract unchanged. Small fixes: copy-paste commands for CT scripts (Git Bash `cygpath -m`, PowerShell
+`$HOME\…`, Codex and agy paths; never hand `~` or `/c/…` to Windows python), times always `%:z` (`+08:00`; the `v2-menu-open` message now names both
+commands, judgement unchanged), the full commit form in `ct-exec` (options before `--`, `git add` new files first, no commit without a change, and for an
+executable new file `git add --chmod=+x` then commit without paths, since `--only` drops the bit), Glob/Read instead of shell probes for `AGENTS.md`／`CLAUDE.md`,
+`*insights tools` lists CT skills' synced copies (`anthropic-skills:<n>`, `<n>:<n>`) only as duplicates, prefixed work orders archive to `_archive/workorders/`,
+and the never-defined `pinned_items` exemption is gone. No new key; contract v1, `bat_contract` 2 unchanged; BAT need not be upgraded. Not verified yet:
+S1 in a real Tower, the `[需要使用者動手]` flow with a real Worker, 〈允許的連帶修改〉 in a real work order, the budget hint at a real startup.
+Teach it from `references/preview-read-limit-budget.md` § 6.16.0 起：塔台讀取預算, `references/three-layer-arch.md` (Tower State), `references/preview-tower-wrapup-clear.md`
+(S1) and `references/work-order-lifecycle.md` (提問與連帶修改); changes: CT `CHANGELOG.md` [6.16.0], install guide § 2.90.
+6.15.0 (the previous stable release) is a stable MINOR that replaces 6.14.0, prompted by public issue #3: a project that mostly dispatches and closes work orders
 and rarely runs `*sync` never saw the archive hint (only at the end of `*sync`, and `auto_archive_prompt` is `off` by default), so `_ct-workorders/` grew to
 thousands of files and every read got slower. New key `archive_hint_threshold` (`0`–`10000`, default `300`, `0` = off; independent of `auto_archive_prompt`):
 when the hot zone holds more work orders than the threshold and at least a third of that number can be archived, the startup panel prints one `📦` line
@@ -24,7 +44,7 @@ read in one batch (bash and PowerShell given). Also fixed: `ABANDONED` was missi
 template gains an 「未計價」 line. Contract v1 and `bat_contract` 2 unchanged; BAT need not be upgraded. Not verified yet: a real hot zone of thousands at
 startup, and the redispatch-once stop in a real BAT. Teach it from `references/advanced-patterns.md` § 歸檔操作 and `bat-integration.md` (範圍權杖與分頁角色);
 changes: CT `CHANGELOG.md` [6.15.0], install guide § 2.89.
-6.14.0 (the previous stable release) is a stable MINOR that replaces 6.13.0, finalized from the 6.14.0-pre.1 preview after real Claude Code Workers ran it
+6.14.0 is a stable MINOR that replaces 6.13.0, finalized from the 6.14.0-pre.1 preview after real Claude Code Workers ran it
 in scratch BMAD-METHOD 7.3.0 and 6.12.4 projects. It follows BMAD-METHOD 7.3.0 in the `bmad7` adapter (0.2.1): the execution layer for `feature`, `bugfix`
 and `refactor` is Amelia, `bmad-agent-dev` (unattended `bmad-agent-dev auto`); the deprecated `bmad-build` and `bmad-build-auto` still run when a work order
 names them, and the dispatch summary flags them. The Worker passes `workflow.commit=none` so CT's commit rules still decide what is committed, and
@@ -373,7 +393,7 @@ This guide itself is packaged as a standalone skill (zip) and, from v5.14.0 (sta
 - User asks why a guardrail exists: Landing Zone Check, summary authority rule, single authoritative definition, versioning
 - User asks about cross-project coordination (five types incl. HANDOVER/ADVISORY), mono-repo, nested independent repos under one Tower (v5.14.3; v6 since v6.0.0-beta.7), or multi-tower
 - User asks about CT's relationship with BMad-Method (external bmad-guide), ECC (Level 1 retired in v6.0.0-beta.10), or mem0 (Level 3; v6.0.0-beta.10 needs a local-rules exception), or about external enhancement plugin governance (one learning mechanism), or how the Tower finds bmad-guide (zip or plugin install; v5.14.1, v6 through adapter probes since v6.0.0-beta.6)
-- User asks about BUG/PLAN/EXP, archive (6.15.0+: the hot-zone hint, `archive_hint_threshold`, W5), migration, knowledge pipeline, Playbooks, or `*evolve`
+- User asks about BUG/PLAN/EXP, archive (6.15.0+: the hot-zone hint, `archive_hint_threshold`, W5; 6.16.0+: 〈立即待辦〉 archived at wrap-up, S1), migration, knowledge pipeline, Playbooks, or `*evolve`
 - User asks how Claude Code Workflow fits CT (Skill / Playbook / Workflow split, `ct-evolve --workflow`, why there is no dispatch matching yet, the `workflow_integration` switch, Worker authorization, `*insights workflow`)
 - User asks about Worker safety (scope guard, three-strikes, onion detector, duration alert, reverse-order closeout)
 - User asks how to install CT: zip manual install vs the plugin marketplace (v5.14.0; v6 since 6.0.0; pre-releases ship no plugin), migrating between them, which copy wins when both exist, auto-update, Codex + BAT
@@ -517,6 +537,10 @@ install guide § 2.87 and `references/preview-api-credit-worker.md` (upgrading f
 6.15.0 is a stable MINOR with no new chapter: teach the hot-zone hint from `references/advanced-patterns.md` § 歸檔操作 (why two conditions, why a separate key),
 the `RECOVERY_PENDING` stop from `bat-integration.md`, and the rest from CT `CHANGELOG.md` [6.15.0] and install guide § 2.89 (upgrading from 6.14.0:
 `control-tower`, `ct-insights` and `ct-help` content changes; the new key needs no setting).
+6.16.0 is a stable MINOR with no new chapter: teach the Tower read budget from `references/preview-read-limit-budget.md` § 6.16.0 起：塔台讀取預算,
+the 〈立即待辦〉 rule and S1 from `references/three-layer-arch.md` and `references/preview-tower-wrapup-clear.md`, the two question kinds from
+`references/work-order-lifecycle.md`, and the rest from CT `CHANGELOG.md` [6.16.0] and install guide § 2.90 (upgrading from 6.15.0: `control-tower`,
+`ct-exec`, `ct-insights` and `ct-help` content changes; no new key).
 Which methodologies to adopt (and why Superpowers is not recommended) → § 方法論不是一定要引入：各家定位; mattpocock/skills → § 在 CT 專案使用 mattpocock/skills; P3 findings → § 實測 P3. Never present a methodology as recommended beyond its positioning there.
 For the old Level 2 (external bmad-guide) still read `integration.md` § Level 2, then the Beta chapter's § 從 Level 2 到方法論轉接.
 For env detection also read `bat-integration.md` § 兩組環境變數，兩個角色 (listing names only is the same as in 5.12.7+; the bash `compgen -e` form and one-variable-per-command are v6-only, not in 5.x).

@@ -240,6 +240,11 @@ X1–X4 對兩軌都適用；X5 不算 Workflow 訊號，把工單轉去 Playboo
 - 直譯器名稱依平台（Windows 多半是 `python`，macOS／Linux 多半是 `python3`），一律帶 `-X utf8 -I -B`（v6.0.2+：`-I` 會忽略
   `PYTHONIOENCODING`，主控台是 cp950 這類編碼時，沒有 `-X utf8` 就印不出中文）。Windows 上從 Git Bash 呼叫時，Windows 版 Python 讀不到
   `/c/...` 形式的路徑（Git Bash 可能設有 `MSYS_NO_PATHCONV=1`，不會自動轉換），腳本路徑先轉成 Windows 形式（`cygpath -m` 或 `cygpath -w`）；`_ct-workorders` 這類相對路徑不受影響。找不到 Python 3：說明原因，改依本節條文人工判定那幾張；不安裝套件、不改用其他腳本。
+- **可以照抄的寫法**（v6.16.0+；🔴 Windows 上腳本路徑不能寫 `~` 或 `/c/…` 直接交給 python，會讀成 `<目前磁碟>:\c\…` 而找不到檔）。以手動安裝的 Claude Code 為例，
+  `<ct-insights>` 是 `$HOME/.claude/skills/ct-insights`：Git Bash `python -X utf8 -I -B "$(cygpath -m "$HOME/.claude/skills/ct-insights/scripts/ct-workflow-prefilter.py")" _ct-workorders`；
+  PowerShell `python -X utf8 -I -B "$HOME\.claude\skills\ct-insights\scripts\ct-workflow-prefilter.py" _ct-workorders`。Codex 換成 `.codex\skills`、Antigravity CLI 換成
+  `.gemini\config\skills`，plugin 安裝用該 plugin 的 `skills/ct-insights`；`ct-session-stats.py` 同樣寫法，只換檔名。
+  寫法與實測同 `control-tower/references/memory-protocol.md` § YAML frontmatter 字串寫法與寫入後自檢 › 寫入後自檢〈可以照抄的指令〉。
 - 三個 `workflow_integration` 值下都可以跑（0 workflow token）；值的定義在 `control-tower/references/tower-config.md` § 可用選項。
 - 守門擋的是 **Workflow 工具**。Worker 自己用一般 Agent 工具開唯讀子代理平行讀取，不受 X2 守門限制（例：專案 A T0081
   同時有即時問答與 5 個唯讀子代理），但要依 `ct-exec/SKILL.md` § Workflow And Sub-Agents 記在回報區。
@@ -582,7 +587,7 @@ CT repo 內不是塔台也歸不到工單 → `other(CT repo)`（JSON 鍵 `other
 
 | 結果 | 報告區 | 條件（依此順序判定） |
 |---|---|---|
-| `keep` 不建議 | 不建議區 | CT 自己的 skill（`control-tower`、`control-tower-guide`、`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-help`、`ct-fieldguide`、`ct-adapter-*`，plugin 形式 `ct:*`、`ct-guide:*`；`anthropic-skills:ct-*` 這類同步副本不算）；`--keep` 指定的名稱或 plugin；**核心內建工具**（腳本常數 `TOOLS_CORE_BUILTIN`：`Skill`、`ToolSearch`、`Agent`、`Task`、`Read`、`Write`、`Edit`、`Bash`、`PowerShell`、`Grep`、`Glob`、`AskUserQuestion`、`SendMessage`、`ListAgents`；關掉後 CT 或 Claude Code 基本操作會壞，一律 `keep`，理由「核心工具：CT／Claude Code 運作必需」，v6.0.0-beta.12 T0423） |
+| `keep` 不建議 | 不建議區 | CT 自己的 skill（`control-tower`、`control-tower-guide`、`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-help`、`ct-fieldguide`、`ct-adapter-*`，plugin 形式 `ct:*`、`ct-guide:*`）。CT skill 的**副本**（v6.16.0+：claude.ai 同步的 `anthropic-skills:<名稱>` 與同步 plugin 形式 `<名稱>:<名稱>`，例 `ct-exec:ct-exec`、`control-tower:control-tower`）視為同一個 skill：有使用者層或本 repo 專案層的本體一起載入時判 `duplicate`（只列「重複」，不列「沒用到可移除」，見下方〈另列問題〉）；沒有本體可配對時判 `keep`（理由「CT skill 的同步副本，沒有可配對的本體」）；`--keep` 指定的名稱或 plugin；**核心內建工具**（腳本常數 `TOOLS_CORE_BUILTIN`：`Skill`、`ToolSearch`、`Agent`、`Task`、`Read`、`Write`、`Edit`、`Bash`、`PowerShell`、`Grep`、`Glob`、`AskUserQuestion`、`SendMessage`、`ListAgents`；關掉後 CT 或 Claude Code 基本操作會壞，一律 `keep`，理由「核心工具：CT／Claude Code 運作必需」，v6.0.0-beta.12 T0423） |
 | `other_repo` 由該 repo 處理 | 不建議區（跨 repo） | 其他 repo 的專案層項目 |
 | `in_use_by_type` 某類型在用 | 不建議區，標「〈組〉在用」 | 任一組 `used` ≥ 3 |
 | `no_lever` 無可用手段 | 不建議區，寫「目前只能在〈層〉處理」 | 層級是內建 skill（只有 `disableBundledSkills` 整批）、內建 agent、執行環境注入、內建整合、不明 |
@@ -633,7 +638,7 @@ JSON 的 `lever.location` 只能是固定集合：`project_settings`、`project_
 
 | 問題 | 偵測 | 報告內容與處理 |
 |---|---|---|
-| **同名重複 skill** | 使用者層或目前 repo 專案層的 `<n>`，與 `anthropic-skills:<n>` 都在期間內載入 | 列兩邊版號、各自使用 session、同步副本每輪字元；**版號不同時標 ⚠️**（模型可能挑到舊版）。建議關使用次數少的那份，平手關同步副本；關同步副本用完整前綴名 |
+| **同名重複 skill** | 使用者層或目前 repo 專案層的 `<n>`，與 `anthropic-skills:<n>` 都在期間內載入；`<n>` 是 CT skill 時（v6.16.0+）另認同步 plugin 形式 `<n>:<n>`（一個副本一組） | 列兩邊版號、各自使用 session、同步副本每輪字元；**版號不同時標 ⚠️**（模型可能挑到舊版）。建議關使用次數少的那份，平手關同步副本；關同步副本用完整前綴名（`<n>:<n>` 是 plugin，關法是 `enabledPlugins` → `"<n>@synced": false`，見上方〈套用手段〉）。CT 本體一律 `keep`，所以建議關的一定是副本 |
 | **連線失敗的 MCP server** | 載入 ≥ 5 session 且失敗率 ≥ 50% | 列失敗率、層級與對應手段；註明「每輪 0 token，省的是啟動時的連線嘗試與失敗通知」「本機服務沒開造成的，要用時開服務即可，不一定要移除」 |
 | **skill 清單被截** | 貼著上限的 session ≥ 50% | 列比例、`C`、只剩名稱的 skill 數中位數、最常被截的通用名稱（專案專屬名稱只給數量）；處理指向重複 skill 與建議表的 skill（關掉後說明補回） |
 

@@ -2,7 +2,7 @@
 name: ct-exec
 description: "Control Tower Worker skill for executing a work order end to end from any sub-session. Use when the user invokes $ct-exec or /ct-exec with a T#### work order, asks a worker to start or resume scoped execution, or needs the full lifecycle of reading the work order, marking IN_PROGRESS, implementing only the listed scope, validating, writing the report, committing when required, and notifying Tower or providing a fallback completion message."
 ---
-<!-- ct-exec-version: 6.15.0 -->
+<!-- ct-exec-version: 6.16.0 -->
 
 # ct-exec
 
@@ -20,7 +20,7 @@ Rules for every runtime (Claude Code, Codex, Antigravity CLI; v6.5.0+):
 
 - **Time values come from the system.** Every time value written into a file, a commit, a work order or a report (`started_at`, `updated_at`,
   `completed_at`, 「提問時間」, interaction-log times, dates in file names) is taken from a command run at that moment (bash
-  `date "+%Y-%m-%dT%H:%M:%S%z"`; PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`). Never work it out from an earlier value, from the order
+  `date "+%Y-%m-%dT%H:%M:%S%:z"`; PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`). Never work it out from an earlier value, from the order
   of events, or from memory: a guessed time drifts further with each entry. A time the user states is written as given.
 - Not every runtime loads the same user-level rule files (for example Antigravity CLI does not read `CLAUDE.md`), so the rules this skill needs are
   written here; where this file refers to a tool by its Claude Code name (Write, Edit, Monitor, AskUserQuestion), use the runtime's equivalent.
@@ -32,6 +32,8 @@ Rules for every runtime (Claude Code, Codex, Antigravity CLI; v6.5.0+):
 1. Parse `$ARGUMENTS` for a work order id or path.
 2. Locate the file under `_ct-workorders/` (under `$CT_HOME/_ct-workorders/` when `CT_HOME` is set; see § Worktree Isolation); if multiple match, stop and ask for the exact target (`CT_RUN_MODE=print`: do not ask, § Mode And Environment › Run mode item 5).
 3. Read project instructions first when present: `AGENTS.md`, `_ct-workorders/_local-rules.md`, and product guidance such as `CLAUDE.md`.
+   Find which of them exist with the Glob tool (or the runtime's file search) and read those with Read; do not probe with `cat`／`ls`／`[ -f … ] && …`,
+   which exit non-zero when a file is missing and show as 「1 failed」 (v6.16.0+). In a shell, end such a probe with `|| true`.
 4. Read the complete work order, including frontmatter, body metadata table, execution steps, validation gates, exclusions, and report template.
    Note the `## 塔台補充（…）` headings already there: they are the baseline of § Tower Addenda Check (v6.0.0-beta.11+).
 5. Record the real current time with timezone before editing.
@@ -367,7 +369,11 @@ Show a short task summary: id, title, current status, scope, key files, explicit
 
 Follow the work order literally:
 
-- Stay within `affects_files`, execution steps, and exclusions.
+- Stay within `affects_files`, execution steps, and exclusions. v6.16.0+: a work order may also list 〈允許的連帶修改〉 under
+  `affects_files` (files outside it that may follow this work order's change, each with its condition and limit). Change those files only
+  within the listed condition, list each one under 〈產出摘要〉 as 「連帶修改」 (`檔:行` and why), and commit them with the `affects_files`
+  paths; anything outside the list or its condition is still a scope question. Rules: `../control-tower/references/work-order-template.md`
+  § 填寫〈允許的連帶修改〉指引.
 - Load only the documents required by the work order and project guidance.
 - For frontend/UI work in this repo family, read the relevant FIELDGUIDE and design standards before editing.
 - Preserve unrelated dirty files; never revert user changes.
@@ -402,6 +408,16 @@ waits: no BAT channel, no work order wait, straight to the fallback (§ Mode And
   work order, decision log or project conventions, where a wrong guess means rework.
 - Write each question as `#### Q-n` under `### 待塔台決策` at the top of `## 回報區` (question, options incl. 「其他」, your
   recommendation and reason, impact, whether it blocks later steps). Do not pre-write any answer line.
+- **Needs the user to act** (v6.16.0+): when the work cannot go on until the user does something only they can do (log in in a browser tab,
+  enter a key in a tool, switch on a device, test on real hardware), ask a question of that type: title `#### Q-n：[需要使用者動手] <what the user
+  must do>`, then the lines 「要使用者做什麼」 (the steps; never a token or key value) and 「做完怎麼判斷」 (a visible result), 影響範圍, and
+  阻塞：是. No options and no recommendation; it always blocks. On the BAT channel, `question` starts with the same `Q-n：[需要使用者動手]`,
+  `options` is `[]` and `blocking` is `true`; the channels, the fallback and the BAT contract are the same as for any question. The Tower
+  turns it into a `user_actions` item `A-n` and answers with one sentence (done／failed／skipped); when done, check 「做完怎麼判斷」 yourself
+  before going on; failed or skipped → finish what does not depend on it, otherwise stop as the work order's stop conditions say
+  (`BLOCKED` or `PARTIAL`). Q-n numbering is shared with ordinary questions; 〈完成狀態〉 gets one line
+  `- **提問**：一般 <N> 題、需要使用者動手 <M> 題` when any question was asked. Format and Tower handling: authority § Worker 端 第 1–2 點,
+  § 塔台端 第 2 點. Do not use it for things you can do yourself, or for a choice the user must make (that is an ordinary question).
 - Before sending `<工單 ID> 提問`, check (v5.6.1):
   - frontmatter has `tower_question: open` — required on both paths, waiting in place or going straight to the fallback
     (`worker_question_timeout = 0`);
@@ -787,6 +803,18 @@ Commit rules:
 - Commit only when the work order or policy requires or recommends it.
 - Commit message must include the work order id.
 - Use `git commit --only` or precise staging when unrelated dirty files exist.
+- **Command form** (v6.16.0+; measured in a scratch repo, Git for Windows, `core.filemode=false`):
+  - `git commit --only -m "<message>" -- <path…>`: every option (`--only`, `-m`, `-q`) goes **before** `--`; anything after `--` is a path,
+    so `git commit --only -- <path> -m "…"` fails with `pathspec '-m' did not match any file(s) known to git`.
+  - A **new** (untracked) file: `git add -- <new file>` first; without it the commit fails with `pathspec '<file>' did not match any file(s) known to git`.
+  - **Nothing to commit**: check first with `git diff --quiet -- <path…> && git diff --cached --quiet -- <path…>` (both exit `0` = no change; a
+    new file needs the `git add` above before this check). No change → do not commit; write 「無變更」 for that commit in the report. A commit
+    with nothing to commit exits `1`, and that is not a failure to retry.
+  - A new file that must be **executable** on Windows: `--only` and any commit that names paths rebuild the entry from the working tree and
+    drop the bit (both commit `100644`). Use `git add --chmod=+x -- <file>`, check that `git diff --cached --name-only` lists only this commit's
+    paths, then `git commit -m "<message>"` **without paths** (it commits the index as staged); afterwards `git ls-files -s -- <file>` and
+    `git ls-tree HEAD -- <file>` must both show `100755`. If other paths are staged, stop and record it; never unstage someone else's files.
+  - The Tower writes its own files the same way: `../control-tower/references/tower-config.md` § `auto_commit` 與塔台檔.
 - Never push unless the work order explicitly says the user authorized push.
 - If commit cannot be made, record why and continue closeout only when policy allows.
 - Until a commit has actually succeeded (exit `0`, the hash shows in `git log`), never write it in the report or 〈Commit〉 as committed;
@@ -855,7 +883,19 @@ For v1 work orders:
   Already-parseable old values are not rewritten.
 - v6.0.1+: after every frontmatter write (Phase 1 start, `tower_question`, Phase 4 closeout) check the file before committing it:
   `python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py <work order>` (`<control-tower>` = the installed `control-tower` skill,
-  usually `../control-tower` next to this skill). Not found → an available YAML parser (PyYAML, node `yaml`/`js-yaml`), printing only
+  usually `../control-tower` next to this skill). Copy one of these as is (v6.16.0+; the Windows rows were run as written and exit `0` on a passing file):
+
+  | Runtime and shell | Command |
+  |---|---|
+  | Claude Code, Git Bash (Windows) | `python -X utf8 -I -B "$(cygpath -m "$HOME/.claude/skills/control-tower/scripts/check-frontmatter.py")" <work order>` |
+  | Claude Code, PowerShell | `python -X utf8 -I -B "$HOME\.claude\skills\control-tower\scripts\check-frontmatter.py" <work order>` |
+  | Codex (manual install) | `python -X utf8 -I -B "$HOME\.codex\skills\control-tower\scripts\check-frontmatter.py" <work order>` (PowerShell; in Git Bash wrap the path in `$(cygpath -m "…")` as above) |
+  | Antigravity CLI | `python -X utf8 -I -B "$HOME\.gemini\config\skills\control-tower\scripts\check-frontmatter.py" <work order>` (PowerShell 7) |
+  | macOS／Linux shells | `python3 -X utf8 -I -B "$HOME/.claude/skills/control-tower/scripts/check-frontmatter.py" <work order>` (`.codex/skills` for Codex) |
+
+  🔴 Never hand a path written with `~` or `/c/…` straight to python on Windows: python reads it as `<current drive>:\c\…` and fails with
+  `can't open file`. A plugin install keeps the script under the plugin's `skills/control-tower/scripts/`. The work order path itself is
+  repo-relative (`_ct-workorders/<file>`) and needs no conversion. Not found → an available YAML parser (PyYAML, node `yaml`/`js-yaml`), printing only
   the problem and line; none either → at least list the frontmatter lines with a backslash inside double quotes and fix them by hand.
   Commands for both fallbacks are in the authority. A failure is fixed and re-checked at once; never commit a file that fails.
   Output and report lines name only file, line and problem type, never the file text.

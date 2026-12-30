@@ -277,6 +277,7 @@ _playbooks/
 這和 append-only 不衝突：紀錄沒有被刪除或改寫，只是換了存放位置，索引仍指得到它。
 格式與步驟以 CT `decision-log-system.md` § 格式規則、§ 收斂 為準。
 v6.11.0 起，BAT 回報讀檔上限（`ctReadLimitBytes`）時預算改成上限 × 0.75、收斂目標改成預算的一半，索引表仍保留全部決策；見 `preview-read-limit-budget.md`。
+v6.16.0 起決策日誌另有塔台讀取預算 400 KB（與上面的預算取小），所以收斂目標一律約 200 KB；見同章 § 6.16.0 起：塔台讀取預算。
 
 ### `_archive/` 冷區
 
@@ -304,7 +305,7 @@ v5.13.0／v6.0.0-beta.3 起兩個索引的格式有唯一權威（CT `bug-plan-s
 塔台跨 session 的決策狀態摘要，設計目標是**塔台啟動瞬間就能掃完**。標準區段：
 
 ```markdown
-## 🌅 起手式（Quick Recovery）   ← 立即待辦 + 近期完成 + 快速連結
+## 🌅 起手式（Quick Recovery）   ← 立即待辦（6.16.0+：本 session 的紀錄＋過去 session 一行摘要）+ 近期完成 + 快速連結
 ## 📦 基本資訊                    ← 專案名稱 + 里程碑 + 塔台版本
 ## 🔢 編號追蹤                    ← 各類單據的下一個編號（EXP 依 TOPIC 分開計數）
 ## 📊 進度快照                    ← 當前 sprint／milestone 狀態
@@ -320,6 +321,18 @@ v5.13.0／v6.0.0-beta.3 起兩個索引的格式有唯一權威（CT `bug-plan-s
 **首次建立**：新專案首次啟動塔台時，以標準模板建立。
 **恢復驗證**：重啟時檢查各必要區段，缺少的提示補齊。YOLO 歷程在非 YOLO 模式下不存在，不算缺失。
 **更新時機**：處理工單回報後、做出決策後、派發緊急工單後、使用者說「存檔」時、session 即將結束時。
+
+**〈立即待辦〉只是 session 紀錄，收工時封存（6.16.0）**：塔台每次開工都整份讀這個檔。以前每個 session 的派工、收單、決策都逐筆堆在〈立即待辦〉，
+一個月就能長到三百多 KB，超過塔台一次讀得完的大小（Claude Code 的 Read 一次 256 KB）。所以 6.16.0 起：
+
+- 〈立即待辦〉只放**本 session** 的逐筆紀錄，加上過去每個 session **一行摘要**（時間、CT 版號、runtime、session id 前 8 碼、記的決策號範圍），一行摘要最多 30 行。
+- **未完成的事不放這裡**：一律寫在 frontmatter `todo` 與 § ⏳ 待處理事項（要使用者決定或執行的在 `awaiting_user`／`user_actions`）；開工面板的「立即待辦」也改從 `todo` 取。
+- **收工封存**：`*clear`／收工 清單的 S1 把本 session 的紀錄**原文照搬**到 `_ct-workorders/_archive/tower-state/<起日>_<迄日>-immediate-todo.md`
+  （照時間排、超過 200 KB 換新檔），原處折成一行。S1 不擋收尾：沒封存只是檔變大，交接仍在 `todo` 與待處理事項裡。
+- 其他段落也有上限：近期完成摘要 20 列、進度快照 40 行、本 Session 決策日誌 30 行，超過刪最舊的（正本在工單檔、PLAN 檔與決策日誌）。
+- 為什麼是「原文照搬」而不是摘要：紀錄是事後追查用的，摘要會丟掉細節；搬到冷區後塔台開工不必讀它，要查時再打開封存檔或看 git 歷史。
+
+權威：CT `memory-protocol.md` § 標準區段結構〈段落上限與收工封存〉；收尾清單見 `preview-tower-wrapup-clear.md`。
 
 **機器可讀摘要（v5.13.0；v6 自 6.0.0-pre.1 起）**：`_tower-state.md` 開頭多一段 YAML frontmatter（`schema_kind: tower-state`、`summary_version: 1`、
 `updated_at`、`session`、`next_ids`、`todo`），塔台每次寫這個檔都同步更新。本文是寫給塔台自己讀的，格式可以隨專案調整；

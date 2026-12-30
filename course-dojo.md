@@ -38,7 +38,7 @@ const codeRepo = theme.value.courseCodeRepoUrl
 **題目**：寫 `T0001`（可用 1-05 的草稿），在第二個 Claude Code 終端用 `/ct-exec T0001` 執行。這一章還沒裝 BAT，手動派工正是重點。Worker 填完回報區後，塔台收單、`*sync`、記決策 `D001`。
 
 1. **終端 A（塔台）**：在 repo 根啟動 Claude Code，執行 `/control-tower`；下一個工單編號應是 `T0001`。
-2. **開單**：`repo` 與 `created_at` 都要跑指令取得（Git Bash `basename "$(git rev-parse --show-toplevel)"`、`date "+%Y-%m-%dT%H:%M:%S%z"`；PowerShell `Split-Path -Leaf (git rev-parse --show-toplevel)`、`Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`）；驗收條件都要是指令能驗的。
+2. **開單**：`repo` 與 `created_at` 都要跑指令取得（Git Bash `basename "$(git rev-parse --show-toplevel)"`、`date "+%Y-%m-%dT%H:%M:%S%:z"`；PowerShell `Split-Path -Leaf (git rev-parse --show-toplevel)`、`Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`）；驗收條件都要是指令能驗的。
 3. **終端 B（Worker）**：同一個資料夾開另一個 Claude Code，`/ct-exec T0001`。Worker 依序做落點檢查、`IN_PROGRESS`、建檔、`go test`、產品 commit、回報區、`DONE`、工單 commit，最後給你一句要貼回塔台的完成訊息。
 4. **收單**：把完成訊息貼給塔台。塔台逐條核對驗收證據、`*sync`、把這次的決定記成 `D001`、更新 tower-state。
 5. **錄重播**：把驗證步驟寫成 VHS tape，確認任何時候都能重現。

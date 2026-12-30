@@ -20,7 +20,7 @@ const towerRows = [
   ['*config', '檢視或修改塔台設定', '[選項] [值] [--save project|global]、reset [選項]、methodology', 'v3.2.0（methodology：6.0.0；user_inbox：6.1.0；pending_reminder：6.2.0；clear_threshold_pct：6.6.0；methodology 可寫 bmad7：6.7.0；project-prefix 也用在題號：6.8.0；archive_hint_threshold：6.15.0）'],
   ['*help', '不離開塔台查使用說明', '[主題]：commands、workflow、config、workorder、status、tips、methodology', 'v3.2.0（methodology：6.0.0）'],
   ['*sync', '以工單檔為事實來源，校準塔台記憶、工單與 sprint-status.yaml', '—', 'v3.2.0'],
-  ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0（不是 git repo 的專案、收工流程外層：6.7.0）'],
+  ['*clear', '換新對話或收工前的收尾清單，逐項附證據，全過才說可以 clear／可以收工', '也可以說「準備 clear」「收工」「收尾」；「收工 push」', 'v6.6.0（不是 git repo 的專案、收工流程外層：6.7.0；S1 收工封存：6.16.0）'],
   ['*pause', '凍結進行中的工單，處理緊急任務', '[原因]', 'v3.2.0'],
   ['*resume', '恢復被暫停的工單', '[工單編號]', 'v3.2.0'],
   ['*bug', '登記 BUG 單（6.0.0 起預設啟用）', '[標題]', 'v4.0.0'],
@@ -293,7 +293,7 @@ const towerRows = [
 - **語法**：`*sync`
 - **做什麼**：列出所有工單（6.15.0 起含帶前綴的 `<前綴>-T*.md`、只算工單本體，報告附檔不算；與開工時、熱區數量提醒同一個數法），讀每張的 metadata，交叉比對**塔台記憶、工單檔、`sprint-status.yaml`** 三方，以工單檔為唯一事實來源修正差異，顯示同步摘要。啟用了 BUG／PLAN 時一併掃描並重建 `_bug-tracker.md` 與 `_backlog.md`；不掃冷區。`auto_archive_prompt: on` 時，結尾提示歸檔候選數量。
 - **v5.13.0 起多做的事**（都只多印一行，不阻擋）：
-  - 量熱檔大小（`_tower-state.md`、`_decision-log.md`、`_bug-tracker.md`、`_backlog.md` 等，以及熱區單據檔），超過 400 KB 預算或 BAT 的 512 KiB 讀檔上限時提示，並指出怎麼收斂（見[觀測與改進 › BAT 塔台面板為什麼會空](/deep/features/observability#bat-panel)）。v6.11.0+：沿用開工時的預算級別、不另查，提示行帶出是哪一級（BAT 回報上限時預算例 3 MiB；未回報時照舊 400 KB；見[觀測與改進 › 兩級預算](/deep/features/observability#budget-tiers)）。
+  - 量熱檔大小（`_tower-state.md`、`_decision-log.md`、`_bug-tracker.md`、`_backlog.md` 等，以及熱區單據檔），超過 400 KB 預算或 BAT 的 512 KiB 讀檔上限時提示，並指出怎麼收斂（見[觀測與改進 › BAT 塔台面板為什麼會空](/deep/features/observability#bat-panel)）。v6.11.0+：沿用開工時的預算級別、不另查，提示行帶出是哪一級（BAT 回報上限時預算例 3 MiB；未回報時照舊 400 KB；見[觀測與改進 › 兩級預算](/deep/features/observability#budget-tiers)）。v6.16.0+：`_tower-state.md`、`_decision-log.md` 另與塔台讀取預算（200 KB、400 KB）取小，不論 BAT 回報多大的上限，超過就提示（例「超過塔台讀取預算 400 KB」；見[觀測與改進 › 塔台讀取預算](/deep/features/observability#tower-read-budget)）。
   - 啟用 BUG 追蹤時，未結 BUG 張數或久未更新的天數超過門檻（`bug_review_open_threshold`、`bug_review_stale_days`），就建議照結案判準逐張核對（見 [BUG 結案判準](/deep/features/record-types#bug-closing)）。
   - 決策日誌的格式驗證多檢查 BAT 讀不讀得到（表頭 `ID`、每列以 `|` 開頭與結尾、標題格式）和檔案大小。
   - 索引格式照新規則重建；舊索引在下一次 `*sync` 時換成新格式。塔台改了 BUG／PLAN 狀態，同一批就重建索引，不等下一次 `*sync`。
@@ -304,20 +304,20 @@ const towerRows = [
 - **v6.8.0+：自檢另報題號前綴與空清單**：狀態檔頂層 `id_prefix` 寫錯（`v2-id-prefix`）或寫在 `next_ids` 底下（`v2-id-prefix-misplaced`）照舊只回報；`v2-id-prefix-ignored`（有 `id_prefix` 但 `inbox_features` 沒有 `prefix`）與 `v2-empty-list`（清單寫成 `[]`）只是提示（見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）。
 - **v6.10.0+：自檢另報工單的產出文件**：第 6 步的 frontmatter 自檢另報工單的 `deliverables`（錯誤：形狀、路徑、長度、`series` 格式、不認得的鍵）與 `deliverables-empty-list`（提示：寫成 `[]` 或空值），照舊只回報、不修、不阻擋（見[工單系統 › 自檢新代碼](/deep/features/work-orders#deliverables-check)）。
 - **v6.6.0+：結束時的門檻提醒**：同步結果摘要之後，塔台讀得到自己的 context 用量而且超過門檻（`clear_threshold_pct`，或 BAT 的門檻設定）時，建議換新一次：「適合換新對話，說 *clear 我就收尾」。只建議、不跑收尾清單、不說「可以 clear」；只有 Claude Code 塔台，讀不到用量就什麼都不說（見[塔台收尾清單 › context 門檻提醒](/deep/features/tower-wrapup#threshold)）。
-- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2；結束時的門檻提醒：6.6.0；自檢報題號前綴與空清單：6.8.0；自檢報工單的產出文件：6.10.0）
+- **起始版本**：v3.2.0（多類型掃描：v4.0.0；大小提示、未結 BUG 提示：v5.13.0；frontmatter 自檢：6.0.2；待決完整列出：6.2.0；自檢報重複的鍵：6.4.0；自檢報縮排錯誤與可疑的鍵名：6.5.2；結束時的門檻提醒：6.6.0；自檢報題號前綴與空清單：6.8.0；自檢報工單的產出文件：6.10.0；塔台讀取預算：6.16.0）
 - **權威出處**：`control-tower/references/work-order-system.md` § sprint-status.yaml 同步；`control-tower/references/bug-plan-system.md` § 索引格式、§ 未結 BUG 清理提示；`control-tower/references/decision-log-system.md` § 格式驗證；`control-tower/references/memory-protocol.md` § BAT 塔台面板讀取契約 › 大小預算；`control-tower/references/archive-system.md` § 與 `*sync` 的協作；6.0.2 起 `control-tower/references/work-order-system.md` § 主方法論 tracker 同步 › 同步流程（第 6 步）；6.6.0 起 `control-tower/references/session-wrapup.md` § context 門檻提醒（結束時的門檻提醒）
 
 ### `*clear` {#clear}
 
 - **語法**：`*clear`。也可以直接說「準備 clear」「換新對話」（clear 出口）或「收工」「收尾」（收工出口）；「收工 push」＝收工並在 commit 之後 push；「等 T#### 回報後再 clear」＝帶前置條件。
-- **做什麼**：換新對話或收工前的收尾清單。C0～C6 擋住（你的前置條件、背景子代理與 Workflow 都已回報、決策與待決落檔、交接回查正本、討論到一半的方向與口頭偏好落檔、`_tower-state.md` 更新並自檢、塔台檔 commit），W1～W5 只提示（進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數、context 用量，以及 6.15.0 起的熱區數量提醒）；每一項一行「✅／❌＋證據」，塔台能補的先補再重跑。擋住項全過才說「可以 clear」（下面接 `/clear`、`/control-tower` 兩行；Codex、Antigravity CLI 塔台是開新對話後輸入啟動指令）或「可以收工」（不印 `/clear`、不呼叫 BAT）。前置條件還沒滿足時只回一行、不跑後面任何一項。
+- **做什麼**：換新對話或收工前的收尾清單。C0～C6 擋住（你的前置條件、背景子代理與 Workflow 都已回報、決策與待決落檔、交接回查正本、討論到一半的方向與口頭偏好落檔、`_tower-state.md` 更新並自檢、塔台檔 commit），S1 不擋（6.16.0 起：本 session 的〈立即待辦〉紀錄原文搬到 `_ct-workorders/_archive/tower-state/`、原處折成一行摘要，做不到時寫一行原因，見[〈立即待辦〉與收工封存](/deep/features/tower-wrapup#s1)），W1～W5 只提示（進行中的工單、未答的 Worker 提問與待決、本機領先 origin 的 commit 數、context 用量，以及 6.15.0 起的熱區數量提醒）；每一項一行「✅／❌＋證據」，塔台能補的先補再重跑。擋住項全過才說「可以 clear」（下面接 `/clear`、`/control-tower` 兩行；Codex、Antigravity CLI 塔台是開新對話後輸入啟動指令）或「可以收工」（不印 `/clear`、不呼叫 BAT）。前置條件還沒滿足時只回一行、不跑後面任何一項。
 - **在 BAT 裡**：Claude Code 塔台、BAT `0.8.2-pre.5` 以上並在 BAT 設定開啟自動換新時，清單全過後交給 BAT 倒數換新（`--new-conversation --now`）；倒數期間在塔台分頁打任何字，或按倒數橫幅的「取消」，都會取消。其他情況一律印手動兩行、不重試。
 - **不是 git repo 的專案**（6.7.0 起）：專案資料夾不是 git repo 時，C6 改成列出本次寫過的塔台檔（路徑＋大小或修改時間）與驗證證據，仍是擋住項，列不出來就不通過；W3 寫「不是 git repo」，收工出口不 push（見[不是 git repo 的專案](/deep/features/tower-wrapup#non-git)）。
 - **塔台檔的 commit**（6.9.0 起）：平日的塔台檔 commit 由 `auto_commit` 管。`on` 時每則回覆結束前已經 commit，C6 通常只剩收尾這次寫的檔；`ask` 在 C6 一起 commit（不另外再問）；`off` 在 C6 列出待 commit 的檔、不通過。commit 失敗不重試，一行照實回報（見[塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)）。
 - **專案擴充**：`_ct-workorders/_local-rules.md` 可以加「收尾檢查」條目（額外的檢查項、專案自訂的待決清單），只能加、不能取消或放寬 C0～C6。6.7.0 起：本地規則裡含「收工」字樣的流程是外層，CT 清單放在它的最後一步。
 - **不做**：塔台自己覺得該換新時只說「適合換新對話，說 *clear 我就收尾」，不跑清單、不說「可以 clear」；context 門檻提醒也只建議、不換新。
-- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起；不是 git repo 的專案、收工流程外層：6.7.0；塔台檔的 commit 歸 `auto_commit`：6.9.0）
-- **權威出處**：`control-tower/references/session-wrapup.md`（唯一權威）；BAT 自動換新 `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）
+- **起始版本**：v6.6.0（BAT 自動換新：BAT `0.8.2-pre.5` 起；不是 git repo 的專案、收工流程外層：6.7.0；塔台檔的 commit 歸 `auto_commit`：6.9.0；S1 收工封存：6.16.0）
+- **權威出處**：`control-tower/references/session-wrapup.md`（唯一權威）；6.16.0 起 S1 的封存規則在 `control-tower/references/memory-protocol.md` § 標準區段結構〈段落上限與收工封存〉；BAT 自動換新 `control-tower/references/auto-session.md` § 塔台換新對話（`--new-conversation`）
 - **相關**：[塔台收尾清單 `*clear` 與 context 門檻提醒](/deep/features/tower-wrapup)、[`*sync`](#sync)、[`*config`](#config)
 
 ### `*pause [原因]` {#pause}
@@ -371,14 +371,15 @@ const towerRows = [
   | `*archive --restore T0001` | 從冷區取回到熱區 |
 
 - **做什麼**：最終態、而且超過 `archive_days` 天的單據才是候選；還被進行中的單據引用的會被豁免。工單的最終態是 `DONE`、`FIXED`、`FAILED`、`ABANDONED`、`PARTIAL`（`ABANDONED` 6.15.0 起才列入，之前這類工單永遠不會成為候選；`PARTIAL` 歸檔前要先覆核）。
+- **帶前綴的工單**（6.16.0 起寫明）：`<前綴>-T####-*.md` 也搬到 `_archive/workorders/`，檔名照舊。
 - **熱區數量提醒**（6.15.0 起）：熱區工單數 N 多於 `archive_hint_threshold`（預設 `300`），而且其中的候選數 M 有門檻的三分之一以上（預設 `100`）時，塔台在兩個時機各印一行建議，不自動執行、不開選單、不寫進待辦清單：
   - **開工**：塔台狀態面板在「立即待辦」之前印「📦 熱區已有 N 張工單，其中 M 張可歸檔；建議執行 *archive，減少掃描範圍與 token 消耗。」，同一個 session 只判斷一次。
   - **`*clear`／收工**：收尾清單的 W5 重新數一次，只提示、不影響「可以 clear」「可以收工」（見 [`*clear`](#clear)）。
   - **N 怎麼數**：熱區根目錄的 `T*.md` 與帶前綴的 `<前綴>-T*.md`，只算工單本體：frontmatter `schema_kind` 不是 `workorder` 的報告附檔、沒有 frontmatter 的檔不算。開工時與 `*sync` 第 1 步也改用這個數法（之前只列 `T*.md`）。
-  - **M 怎麼數**：照歸檔的既有規則——最終態（`PARTIAL` 要先覆核，不算）、完成超過 `archive_days` 天（看 `completed_at`，沒有就看 `created_at`）、沒有被進行中工單或塔台狀態檔的起手式、待處理事項、進度快照、`pinned_items` 提到。跨專案工單要看對方，提醒不檢查，所以 M 可能比 `*archive --dry-run` 列出的多一點；確切清單以 `*archive --dry-run` 為準。
+  - **M 怎麼數**：照歸檔的既有規則——最終態（`PARTIAL` 要先覆核，不算）、完成超過 `archive_days` 天（看 `completed_at`，沒有就看 `created_at`）、沒有被進行中工單或塔台狀態檔的起手式、待處理事項、進度快照提到（6.16.0 起不再讀從來沒有定義的 `pinned_items`；要留在熱區的單據寫進 § ⏳ 待處理事項或 § 📊 進度快照）。跨專案工單要看對方，提醒不檢查，所以 M 可能比 `*archive --dry-run` 列出的多一點；確切清單以 `*archive --dry-run` 為準。
   - 已結案的工單只讀 frontmatter，只有進行中工單讀全文，一次批次讀完；Claude Code、Codex、Antigravity CLI 塔台都照得做。
   - 關閉：`archive_hint_threshold: 0`。和 `auto_archive_prompt` 互不影響（後者仍只管 `*sync` 結尾的提示）。
-- **起始版本**：v4.0.0（熱區數量提醒、`ABANDONED` 列入工單最終態：6.15.0）
+- **起始版本**：v4.0.0（熱區數量提醒、`ABANDONED` 列入工單最終態：6.15.0；帶前綴工單的歸檔位置、移除 `pinned_items` 豁免：6.16.0）
 - **權威出處**：`control-tower/references/archive-system.md` § `*archive` 命令；6.15.0 起 § 熱區數量提醒（唯一權威）、§ 最終態與日期欄位來源；`control-tower/references/tower-config.md` § 可用選項（`archive_hint_threshold`）
 
 ### `*evolve` {#evolve}
@@ -425,8 +426,8 @@ const towerRows = [
 #### `*insights tools` {#insights-tools}
 
 - **語法**：`*insights tools`、`*insights tools --all-projects`、`*insights tools --keep bmad-guide`、`*insights tools --since 2026-10-06 --until 2026-11-05`
-- **做什麼**：用本機 Claude Code 的 session 紀錄，找出每一輪都載入、卻很少或從來沒用到的 skill、plugin、MCP server、agent 類型與內建工具，依工單類型分組，每項寫明層級（專案、使用者、claude.ai 帳號）與要改的設定。**只建議、不改設定**；套用與否由你決定，改完開新 session 才生效。v6.1.1+：讀的 session 紀錄與使用者設定位置預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`、`$CLAUDE_CONFIG_DIR`、`$CLAUDE_CONFIG_DIR/.claude.json`，沒設時 `~/.claude/…`）；報告裡顯示的設定位置字串（例 `~/.claude/settings.json`）照舊。v6.5.0+：不出 Antigravity CLI 的工具清單建議。
-- **起始版本**：6.0.0
+- **做什麼**：用本機 Claude Code 的 session 紀錄，找出每一輪都載入、卻很少或從來沒用到的 skill、plugin、MCP server、agent 類型與內建工具，依工單類型分組，每項寫明層級（專案、使用者、claude.ai 帳號）與要改的設定。**只建議、不改設定**；套用與否由你決定，改完開新 session 才生效。v6.1.1+：讀的 session 紀錄與使用者設定位置預設跟隨 `CLAUDE_CONFIG_DIR`（設了就讀 `$CLAUDE_CONFIG_DIR/projects`、`$CLAUDE_CONFIG_DIR`、`$CLAUDE_CONFIG_DIR/.claude.json`，沒設時 `~/.claude/…`）；報告裡顯示的設定位置字串（例 `~/.claude/settings.json`）照舊。v6.5.0+：不出 Antigravity CLI 的工具清單建議。v6.16.0+：CT skill 的同步副本（claude.ai 同步的 `anthropic-skills:<名稱>`，與同步 plugin 形式 `<名稱>:<名稱>`，例 `ct-exec:ct-exec`）視為同一個 skill：有本體時只列在「同名重複」，不再列成「沒用到、建議停用」；沒有本體可配對時不建議。重複表另寫同步 plugin 的關法（`enabledPlugins` 寫 `"<名稱>@synced": false`）。
+- **起始版本**：6.0.0（同步副本只列重複：6.16.0）
 - **權威出處**：`ct-insights/references/analysis-rules.md` § 工具清單建議
 
 ### `*fieldguide` {#fieldguide}
@@ -539,7 +540,7 @@ yolo 下塔台另外也接受 `T#### 失敗`。不是這些格式的訊息，會
 - `control-tower/SKILL.md` § Built-In Commands
 - `ct-help/SKILL.md` § Command Families
 - 各 skill 的 `SKILL.md`（`ct-exec`、`ct-done`、`ct-status`、`ct-evolve`、`ct-insights`、`ct-fieldguide`、`control-tower-guide`）
-- CT 安裝與使用指南 § 13. Config 速查表（v6.15.0）、§ 14. 命令速查表（v6.15.0）
+- CT 安裝與使用指南 § 13. Config 速查表（v6.16.0）、§ 14. 命令速查表（v6.16.0）
 - `control-tower/references/tower-config.md` § `*config` 命令、§ 可用選項（表下註明 `gp-prefix` 不是選項）
 - `control-tower/references/multi-tower-protocol.md` § `gp-prefix` 設定（唯一權威定義）
 - `control-tower/references/fieldguide-commands.md`

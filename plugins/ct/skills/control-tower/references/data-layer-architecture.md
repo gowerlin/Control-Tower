@@ -298,6 +298,18 @@ ct-insights 統計的專案級產出，屬於 **Layer 3**：跟著專案、進�
 | Antigravity CLI 的紀錄（v6.5.0+） | 🔴 不讀、不複製 agy 的 `~/.gemini/antigravity-cli/log/`、`brain/`（log 有明文的帳號 email）；6.5.0 不統計 agy session |
 | 不用的路徑 | 不放 `~/.claude/**`（不跟著專案；原始紀錄本來就在那裡、會被清掉） |
 
+#### `_ct-workorders/_archive/`（v6.16.0 補寫）
+
+冷區，屬於 **Layer 3**：跟著專案、進版控。各子目錄只列在這裡，格式與誰搬的規則各在權威段：
+
+| 子目錄 | 內容 | 誰搬、何時 | 權威 |
+|---|---|---|---|
+| `workorders/`、`bugs/`、`plans/` | 歸檔的工單（含 EXP）、BUG、PLAN | 塔台 `*archive` | [archive-system.md](archive-system.md) § 歸檔目錄結構 |
+| `decisions/` | 決策日誌收斂搬出的詳細紀錄 `_decision-log-D###-D###.md` | 塔台（或指定的工單）收斂時；不經 `*archive` | [decision-log-system.md](decision-log-system.md) § 收斂 |
+| `tower-state/`（v6.16.0+） | 〈立即待辦〉逐筆紀錄的封存檔 `<起日>_<迄日>-immediate-todo.md`（原文照搬） | 塔台收工時（收尾清單 S1）；不經 `*archive` | [memory-protocol.md](memory-protocol.md) § 標準區段結構〈段落上限與收工封存〉 |
+
+- 🔴 `*sync`、熱區數量提醒、歸檔候選掃描、遷移都**不掃描** `_archive/**`（[archive-system.md](archive-system.md) § *sync 跳過冷區、§ 掃描排除）；BAT 塔台面板也不讀。
+
 ## Layer 2 詳細規格
 
 ### 目錄建立

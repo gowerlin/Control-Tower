@@ -99,6 +99,8 @@
 1. **每次回覆結束前**，把這次回覆寫過的塔台檔 commit 成一個 commit。開工、派工、收單、回答待決、`*sync`、`*pause`／`*resume`、`*config --save project`
    都一樣；這次回覆沒有寫塔台檔就不 commit（不做空 commit）。
 2. **只列這些路徑**：`git commit --only -m "<訊息>" -- <路徑…>`（新檔先 `git add -- <新檔路徑…>`），或其他只帶這些路徑的等價做法。
+   v6.16.0+：完整指令形（選項一律寫在 `--` 前、新檔先 `git add`、沒有變更就不 commit、要可執行位元的新檔）只寫在 `ct-exec/SKILL.md` § Phase 4 › Commit rules
+   〈Command form〉，塔台照同一寫法；這次回覆寫的塔台檔都沒有變更時不 commit（同第 1 點，不做空 commit）。
    🔴 不得 `git add -A`、`git add .`、`git commit -a`，不得夾帶別人的未提交變更（例 子模組指標、使用者正在改的檔、另一個塔台或 Worker 的檔）。
    commit 前照 [memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢 對寫過的檔自檢，不 commit 解析失敗的檔。
 3. **訊息**照 `auto_commit_format`，`{scope}` 寫 `control-tower`，`{description}` 寫這次做了什麼（例 `chore: dispatch T0124 (control-tower)`）。

@@ -60,7 +60,7 @@ v5.0.0 改成在檔頭放 YAML frontmatter，所有讀取端都先讀它：
 
 這是 CT 第一次升主版號（第二次是 6.0.0 的方法論轉接）。原因不是功能變多，而是**事實來源換了位置**。這個改動先在 BAT 專案試跑了 5 個 sprint，才回寫到 CT。沒有 frontmatter 的舊工單仍然讀得到，會改走舊的表格解析並發出警告，不會直接失效。
 
-Worker 端的規則也一樣：frontmatter 是機器的事實來源，清單欄位用 YAML block list，時間戳一律帶時區、加引號，未知的狀態值不得默默當成 `PENDING`。權威定義：`ct-exec/SKILL.md` § Frontmatter Rules。
+Worker 端的規則也一樣：frontmatter 是機器的事實來源，清單欄位用 YAML block list，時間戳一律帶時區、加引號（6.16.0 起取時間的範例一律是 `date "+%Y-%m-%dT%H:%M:%S%:z"`，PowerShell `Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"`，輸出 `+08:00` 這種帶冒號的時區；舊值 `+0800` 照舊可讀），未知的狀態值不得默默當成 `PENDING`。權威定義：`ct-exec/SKILL.md` § Frontmatter Rules。
 
 ### 字串寫法與寫入後自檢（v6.0.1+） {#yaml-strings}
 
@@ -69,6 +69,7 @@ frontmatter 是給機器讀的，一個值寫壞，壞掉的是**整份** frontm
 - **含反斜線的值用單引號**（單引號不處理跳脫，只有 `'` 要寫成 `''`，例 `'%USERPROFILE%\Documents\proj'`），或把路徑改成正斜線；**雙引號裡不寫反斜線**。時間戳照舊用雙引號。
 - **自由文字一律加引號**：含 `: `、` #`，或以反引號、`*`、`&`、`[` 這類 YAML 指示字元開頭的值，不加引號會被當成語法。
 - **寫完自檢再 commit**：塔台與 Worker 每次寫完 frontmatter，先跑 `python -X utf8 -I -B <control-tower>/scripts/check-frontmatter.py <檔>`（只用 Python 標準函式庫）；找不到腳本就用環境裡現成的 YAML 解析器，再沒有至少 grep 雙引號裡的反斜線。失敗當場修正，**不得 commit 解析失敗的檔**。檢查的輸出只有檔名、行號與問題類型，不印檔案原文。
+- **照抄的自檢指令（6.16.0 起）**：CT 的規則檔與 `ct-exec` 寫出每個 runtime 可以照抄的寫法，例如 Claude Code 在 Windows 的 Git Bash 是 `python -X utf8 -I -B "$(cygpath -m "$HOME/.claude/skills/control-tower/scripts/check-frontmatter.py")" <檔>`，PowerShell 是 `python -X utf8 -I -B "$HOME\.claude\skills\control-tower\scripts\check-frontmatter.py" <檔>`；Codex 手動安裝把 `.claude\skills` 換成 `.codex\skills`，Antigravity CLI 是 `$HOME\.gemini\config\skills\…`（PowerShell 7），macOS／Linux 用 `python3` 與正斜線路徑。Windows 上不能把寫成 `~/…` 或 `/c/…` 的路徑直接交給 python：它會讀成 `<目前磁碟>:\c\…` 而找不到檔。plugin 安裝的腳本在 plugin 的 `skills/control-tower/scripts/` 底下。
 - **舊檔不追改**：已經能正確解析的舊 frontmatter 不改寫；解析失敗的在下一次寫入時修。要一次盤點，可以對 `_ct-workorders/` 跑同一支腳本（加 `-r` 含子目錄）。
 - **重複的鍵（v6.4.0+）**：同一層出現兩次同一個鍵（頂層、巢狀、清單的單筆內與 `{ }` 單行寫法都算）時，BAT 會整份讀不到；PyYAML 對重複的鍵不報錯、靜默取後面那個，所以以前的自檢擋不下來。6.4.0 起 `check-frontmatter.py` 報 `duplicate-key`，寫出鍵名與兩處行號，**有沒有 PyYAML 都擋**。處理方式是把兩段**合成一個鍵**；要加項目時改原本那個鍵，不要再寫一個同名的鍵。換版後對既有檔報這個問題，那份檔本來就讀不到，照兩處行號合併後再跑一次自檢。工單、BUG／PLAN／EXP 等 frontmatter 一樣適用。
 - **縮排錯誤與可疑的鍵名（v6.5.2+）**：編輯時把暫存字串黏在清單項目 `  - id:` 前面、沒有換行，那一行就變成頂層的鍵，下一行反而縮排更深。PyYAML 會報錯，但預設的 Python 常常沒有 PyYAML；6.5.1 只用標準函式庫時判 PASS，BAT 卻整份讀不到（待辦分頁看不到清單）。6.5.2 起 `check-frontmatter.py` 另報兩種問題，**有沒有 PyYAML 都擋**，訊息只寫行號、不印原文：

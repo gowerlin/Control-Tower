@@ -81,7 +81,7 @@ BMad Guide 裝在同一層：Claude Code 是 `~/.claude/skills/bmad-guide/`，Co
 
 ## 確認現行版號 {#check-version}
 
-版號寫在每個 `SKILL.md` 正文的第一個註解（例如 `<!-- control-tower-version: 6.15.0 -->`），frontmatter 不放版號。下面是 zip 手動安裝的查法；用 plugin 安裝的看 `plugin list --json`，見[確認 plugin 版號](#plugin-version)。
+版號寫在每個 `SKILL.md` 正文的第一個註解（例如 `<!-- control-tower-version: 6.16.0 -->`），frontmatter 不放版號。下面是 zip 手動安裝的查法；用 plugin 安裝的看 `plugin list --json`，見[確認 plugin 版號](#plugin-version)。
 
 ::: code-group
 
@@ -100,6 +100,27 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 :::
 
 8 行的版號應該一致。v5.0.2 以前的舊版把版號放在 frontmatter 的 `version:`。
+
+## 從 6.15.0 升級到 6.16.0 {#upgrade-6160}
+
+6.16.0 是 v6 的第十六個 MINOR：**塔台的兩個熱檔另有「塔台讀取預算」（`_tower-state.md` 200 KB、`_decision-log.md` 400 KB），〈立即待辦〉只留本 session 的紀錄、收工時封存；工單可以事先寫〈允許的連帶修改〉，Worker 要你動手時改用固定的「需要使用者動手」題型；另有自檢指令、時區、commit 指令、探測寫法、工具清單建議等小修**。這一版依每月使用紀錄分析的結果：BAT 能讀 4 MiB 之後，狀態檔長到塔台一次讀不完也不會提示，塔台只好分段讀、用臨時腳本改檔，常常出錯；Worker 最常問塔台的兩類問題，一類塔台開單時就看得出來，另一類其實是要你做事。這一版沒有預覽版。6.15.0 成為上一個穩定版，發行檔仍在 Release `ct-v6.15.0`（見[更版紀錄 v6.15.0](/versions/releases#v6-15-0)）。
+
+- **只換 skill 檔，不需要遷移**：命令、設定鍵、狀態檔與工單的 frontmatter 欄位都和 6.15.0 相同，**沒有新設定鍵**；已經很長的〈立即待辦〉在第一次收工時才封存，不必先整理。zip 手動安裝照下面的[四步](#upgrade)（`OLD=6.15.0`、`VER=6.16.0`），**三端各做一次**：Claude Code、Codex，以及有裝 agy 端的 Antigravity CLI（`~/.gemini/config/skills/`，見[用 Antigravity CLI（agy）](#agy)）；有裝 CT Guide 的，一併換成 Guide 6.16.0（agy 端沒有 Guide）。
+- **8 個 skill 一起換**（8 個 `SKILL.md` 的版號註解都變了）。內容有改的是 `control-tower`（`SKILL.md`、`references/memory-protocol.md`、`references/decision-log-system.md`、`references/session-wrapup.md`、`references/work-order-template.md`、`references/work-order-system.md`、`references/yolo-mode.md`、`references/tower-config.md`、`references/archive-system.md`、`references/data-layer-architecture.md`、`references/context-hygiene.md`、`references/fieldguide-commands.md`、`scripts/check-frontmatter.py`；另有版號：`references/version-governance.md`、`references/methodology-adapters.md`、`references/adapters/bmad.yaml`）、`ct-exec`（`SKILL.md`）、`ct-insights`（`references/analysis-rules.md`、`scripts/ct-session-stats.py`）與 `ct-help`（`SKILL.md`）；其餘只改版號註解。有用 `ct-adapter-pstack` 的一併換成 6.16.0 的 zip（`adapter_version` 仍是 0.2.7，只改版號），沒裝的不必裝。
+- **塔台讀取預算**：開工與 `*sync` 量檔時，`_tower-state.md` 另與 200 KB、`_decision-log.md` 另與 400 KB 取小，所以不論 BAT 回報多大的上限，超過就印一行收斂提示（例「⚠️ _decision-log.md 711,376 bytes，超過塔台讀取預算 400 KB，建議收斂」）。BAT 讀不到的 🔴 門檻不變（見[觀測與改進 › 塔台讀取預算](/deep/features/observability#tower-read-budget)）。
+- **升級後可能多一行提示**：狀態檔超過 200 KB 或決策日誌超過 400 KB 的專案，即使在 BAT 回報 4 MiB 的環境，升級後開工也會看到這一行。狀態檔收工一次就會變小（下一點）；決策日誌照提示收斂，收斂目標一律約 200 KB。
+- **〈立即待辦〉與收工封存**：〈立即待辦〉只放本 session 的紀錄與過去每個 session 一行摘要（最多 30 行），未完成的事寫在 frontmatter `todo` 與 § ⏳ 待處理事項；開工面板的「立即待辦」改從 `todo` 取（〈立即待辦〉還是舊寫法的檔照舊顯示，第一次收工時才改）。`*clear`／收工 的清單多一項不擋的 **S1**：本 session 的逐筆紀錄原文搬到 `_ct-workorders/_archive/tower-state/`、原處折成一行摘要（見[塔台收尾清單 › 〈立即待辦〉與收工封存](/deep/features/tower-wrapup#s1)）。近期完成摘要、進度快照、本 Session 決策日誌另有上限（20 列、40 行、30 行）。
+- **工單的〈允許的連帶修改〉**（選填）：塔台開單時看得出本單會牽動 `affects_files` 以外的哪些檔，就事先寫出檔類、可以改的條件與限度；Worker 只在條件內改、在回報列「連帶修改」，不必再問（見[工單系統 › 允許的連帶修改](/deep/features/work-orders#allowed-edits)）。
+- **「需要使用者動手」題型**（yolo）：Worker 要你登入、填金鑰、開裝置或實機實測才能繼續時，題目標題以 `[需要使用者動手]` 開頭、不給選項；塔台不代決，轉成「待你執行」的 `A-n` 並顯示「⏸ YOLO PAUSED — Worker 需要你動手」，你回 `A-n：完成`／`A-n：失敗 <說明>`／`A-n：略過` 即可（見[Worker 向塔台提問 › 需要你動手的題](/deep/features/worker-questions#user-action)）。
+- **小修**：自檢等 CT 腳本寫出可以照抄的指令（Windows 上不能把寫成 `~/…` 或 `/c/…` 的路徑直接交給 python，見[字串寫法與寫入後自檢](/deep/principles/files-as-truth#yaml-strings)）；取時間一律 `date "+%Y-%m-%dT%H:%M:%S%:z"`（輸出 `+08:00`）；commit 的完整指令形（選項寫在 `--` 前、新檔先 `git add`、沒有變更不 commit、Windows 上新檔的可執行位元）；讀 `AGENTS.md`、`CLAUDE.md` 改用 Glob／Read，不再顯示「1 failed」；`*insights tools` 不再把 CT skill 的同步副本列成建議停用（見[指令參考大全 › `*insights tools`](/reference/commands#insights-tools)）。
+- **修正**：帶前綴的工單（例 `XX-T####-*.md`）歸檔時也放 `_archive/workorders/`；刪掉歸檔豁免裡從來沒有定義的 `pinned_items`，要留在熱區的單據寫進 § ⏳ 待處理事項或 § 📊 進度快照（原本就豁免，見[指令參考大全 › `*archive`](/reference/commands#archive)）。
+- **BAT 不必升級**：需要的 BAT 與 6.15.0 相同（見[相容版本對照](/versions/compatibility)）；「需要使用者動手」沿用既有的提問通道與 `A-n` 回答格式。
+- **契約版本不變**：方法論轉接仍是 `ct-methodology-adapter/v1`、沒有新欄位；`bat_contract` 仍是 `2`、`summary_version` 仍是 `1`、`inbox_features` 的值與 6.15.0 相同。`ct_version` 在下一次寫入時自動變成 `"6.16.0"`。
+- **新規則從換版後新開的 session 起生效**：已經開著的塔台照舊用 6.15.0 的規則。
+- **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.15.0 升到 6.16.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.16.0`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 換。
+- **已經驗過的**：用合成的狀態檔（315,729 bytes，〈立即待辦〉36 個 session）照規則跑一次第一次收工封存，狀態檔變成 7,738 bytes、逐筆紀錄分成 2 個封存檔（各 ≤ 200 KB、每段逐位元組相同），封存前量檔會印塔台讀取預算的提示、封存後不印；照抄的自檢指令在 Windows 的 Claude Code（Git Bash、PowerShell 7）、Codex、Antigravity CLI 都 exit 0；commit 的指令形在暫存 repo 實跑；`*insights tools` 在一台開發機實跑，建議停用從 62 項降到 52 項，CT skill 的副本沒有一項留在建議表；刪掉 `pinned_items` 後的熱區數法在 bash、pwsh 7、Windows PowerShell 5.1 都和預期相同。
+- **還沒驗的**：收工封存沒有在真實塔台跑過；「需要使用者動手」題型沒有在真實 Worker 實跑；〈允許的連帶修改〉沒有在真實工單用過；塔台讀取預算的提示沒有在真實塔台開工時印過；照抄的自檢指令的 macOS／Linux 寫法沒有實跑。6.15.0 的兩項已知未驗照舊（見[從 6.14.0 升級到 6.15.0](#upgrade-6150)）。
+- **要退回 6.15.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.15.0 的發行檔仍在 Release `ct-v6.15.0`。狀態檔與工單的 frontmatter 欄位沒有改；已經封存到 `_archive/tower-state/` 的紀錄留在原處（6.15.0 不讀它），開工面板的「立即待辦」又改回取〈立即待辦〉這一段。
 
 ## 從 6.14.0 升級到 6.15.0 {#upgrade-6150}
 
@@ -121,6 +142,8 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **還沒驗的**：熱區數量提醒沒有在真的大熱區（上千張工單）專案開工時實跑，上千張時的讀取時間沒有量過；`RECOVERY_PENDING`「回答後只重派一次、仍被擋就停下」沒有實機遇過。6.14.0 的已知未驗照舊（見[功能總覽 › BMAD v7 › 已知未驗](/features#unverified)）。
 - **要退回 6.14.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.14.0 的發行檔仍在 Release `ct-v6.14.0`。狀態檔與工單的格式沒有改；退回後不再有熱區數量提醒（寫了 `archive_hint_threshold` 也不讀），`ABANDONED` 的工單又不會成為歸檔候選。
 
+從 6.14.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
+
 ## 從 6.13.0 升級到 6.14.0 {#upgrade-6140}
 
 6.14.0 是 v6 的第十四個 MINOR：**對應 BMAD-METHOD v7.3.0，`bmad7` 的執行層改派 Amelia（`bmad-agent-dev`）；v6 的 spec 流程一張執行工單可以涵蓋多個 story**。BMAD-METHOD 7.3.0 把建置、除錯、重構、測試與審查統一交給開發 agent Amelia，無人值守寫成 `bmad-agent-dev auto`；原本的 `bmad-build`、`bmad-build-auto` 改成已棄用、叫名字仍可執行，建置紀錄改寫成 result 檔（`*-result.md`），停下的原因（`blocked_reason`）改成自由文字，Amelia 預設還會自己 commit。6.14.0 的 `bmad7` 照 7.3.0 改了路由、監看檔、狀態對應與退役名單，Worker 叫 Amelia 時帶 `workflow.commit=none`，commit 仍由 CT 的規則負責；這些已在 BMAD-METHOD 7.3.0 的暫存專案以真的 Claude Code Worker 驗收（見[功能總覽 › BMAD v7](/features#bmad7)）。**只影響用方法論轉接的專案**：沒用方法論的專案沒有差別。這一版先出過預覽版 6.14.0-pre.1（沒有發布），驗收後定稿。6.13.0 成為上一個穩定版，發行檔仍在 Release `ct-v6.13.0`（見[更版紀錄 v6.13.0](/versions/releases#v6-13-0)）。
@@ -140,7 +163,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **還沒驗的**：`FAILED` 那一列沒有實際觸發過；Amelia 改檔之後才 `blocked` 的重派、7.0～7.2 的專案、Antigravity CLI 與 Codex Worker、`ORCHESTRATE` 與審查深度 `high`、票證在外部 tracker 的專案、從 v6 遷移的舊 plan 由 Amelia 續跑、舊的互動 `bmad-build`，以及 v6 多個 story 結果不同時的彙總，都沒有以真 Worker 跑過（見[功能總覽 › BMAD v7 › 已知未驗](/features#unverified)）。6.13.0 的已知未驗照舊。
 - **要退回 6.13.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.13.0 的發行檔仍在 Release `ct-v6.13.0`。狀態檔與工單的格式沒有改；退回後 `bmad7` 又照 7.2.1 的路由派 `bmad-build`／`bmad-build-auto`（在 7.3.0 的專案上已棄用、仍可執行）。
 
-從 6.13.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.13.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.12.1 升級到 6.13.0 {#upgrade-6130}
 
@@ -160,7 +183,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **還沒驗的**：Fable、Haiku 的 API 額度 Worker 係數只依官方價格比與紙上核對，沒有實機派過 Fable 或 Haiku 的 API Worker，實際花費與預算的比例（尤其 Haiku 長 prompt 時）沒有量過。6.12.0 的已知未驗照舊（見[API 額度 Worker › 已知未驗](/deep/features/api-credit-worker#unverified)）。
 - **要退回 6.12.1**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.12.1 的發行檔仍在 Release `ct-v6.12.1`。狀態檔與工單的格式沒有改；退回後報告不再列出未計價模型、Haiku 5.5 長 prompt 又照低價估算，API 額度 Worker 回到 Sonnet 0.5、其他 1 的係數與舊預算表。
 
-從 6.12.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.12.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.12.0 升級到 6.12.1 {#upgrade-6121}
 
@@ -177,7 +200,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **還沒驗的**：本機還沒有 Opus 5.6、Sonnet 5.6 的 session，session 紀錄實際寫入的模型字串沒有實測；依官方文件推論是不帶日期的 `claude-opus-5-6`、`claude-sonnet-5-6`，若出現其他寫法，那些 token 會計入 `unpriced_tokens`。6.12.0 的已知未驗照舊（見[API 額度 Worker › 已知未驗](/deep/features/api-credit-worker#unverified)）。
 - **要退回 6.12.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.12.0 的發行檔仍在 Release `ct-v6.12.0`。狀態檔與工單的格式沒有改；退回後 Opus 5.6 等模型的 session 又會記成未計價。
 
-從 6.12.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.12.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.11.0 升級到 6.12.0 {#upgrade-6120}
 
@@ -193,7 +216,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.12.0 的預覽版升級**：6.12.0-pre.1、pre.2 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.2 多了兩點：BAT 版號寫成 `0.8.4-pre.6`（pre.2 時 BAT 還沒發版）；依實機驗收補的五處說明（`--max-budget-usd` 是軟上限、塔台個別覆寫預算不低於 USD 1、BAT 派工時不檢查剩餘額度、`auth-token` 只看會傳進 Worker 分頁的變數、Worker 沒有 commit 的隔離工單免合併）。判斷表、預算、派工與處置的做法不變，用 pre.2 跑過的專案不必改什麼；從 pre.1 升級另加 pre.2 的塔台端。
 - **要退回 6.11.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.11.0 的發行檔仍在 Release `ct-v6.11.0`。工單上的 `credit` 等欄位留著沒關係（舊版不讀）；退回後塔台一律派訂閱 Worker。
 
-從 6.11.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.11.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.10.1 升級到 6.11.0 {#upgrade-6110}
 
@@ -209,7 +232,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.11.0 的預覽版升級**：6.11.0-pre.1 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.1 多了兩點：BAT 版號寫成 `0.8.4-pre.1`；五處條文釐清（讀取契約表「總覽」列、「無法讀取」附的上限數字隨 BAT、宣告還原的範圍、400 KB 級的收斂範圍可以延伸到最新的決策、封存檔名寫整段範圍）。取值、門檻與收斂的做法不變，用 pre.1 跑過的專案不必改什麼。
 - **要退回 6.10.1**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.10.1 的發行檔仍在 Release `ct-v6.10.1`。狀態檔與決策日誌的格式沒有改；退回後塔台照 6.10.1 的 400 KB 預算量檔，超過的熱檔照舊印收斂提示。
 
-從 6.10.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.10.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.10.0 升級到 6.10.1 {#upgrade-6101}
 
@@ -224,7 +247,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.10.0 升到 6.10.1，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.10.1`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 換。
 - **要退回 6.10.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.10.0 的發行檔仍在 Release `ct-v6.10.0`。狀態檔與決策日誌的格式沒有改。
 
-從 6.10.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.10.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.9.0 升級到 6.10.0 {#upgrade-6100}
 
@@ -240,11 +263,11 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.10.0 的預覽版升級**：6.10.0-pre.1 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.1 多了五處修正：BAT 讀到超長或格式不符欄位的行為改成實際行為（截斷，不是丟掉）；`series` 同一路徑要一致；`..`／`~` 只擋路徑段（放寬，`a..b.md` 這類檔名現在可以）；`ct-exec` 英文摘要補「沒給的 `series`／分類／版次不自己加、每筆寫一句 `summary`」；`ct-exec` Commit rules 補「commit 沒成功前不寫成已提交」。用 pre.1 寫好的工單不必改。
 - **要退回 6.9.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.9.0 的發行檔仍在 Release `ct-v6.9.0`。已寫進工單的 `deliverables` 不必刪，6.9.0 不讀它。
 
-從 6.9.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.9.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.8.1 升級到 6.9.0 {#upgrade-690}
 
-6.9.0 是 v6 的第九個 MINOR：**`auto_commit` 也管塔台自己寫的檔**。6.8.1 以前 `auto_commit` 只管塔台直接處理的小變動，塔台寫狀態檔、決策日誌、工單之後要不要 commit 沒有寫；6.9.0 起，`auto_commit: on` 時塔台每次回覆結束前，把這次寫過的塔台檔 commit 成一個 commit（只列這些路徑，與產品小變動分開兩個 commit，產品先），預設 `ask` 與 `off` 平日不逐次 commit、照收尾清單 C6 處理（見[塔台收尾清單 › 塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)）。由預覽版 6.9.0-pre.1 定稿，Claude Code、Codex、Antigravity CLI 三種塔台已自動驗收。6.8.1 成為上一個穩定版，發行檔仍在 Release `ct-v6.8.1`（見[更版紀錄 v6.8.1](/versions/releases#v6-8-1)）。
+6.9.0 是 v6 的第九個 MINOR：**`auto_commit` 也管塔台自己寫的檔**。6.8.1 以前 `auto_commit` 只管塔台直接處理的小變動，塔台寫狀態檔、決策日誌、工單之後要不要 commit 沒有寫；6.9.0 起，`auto_commit: on` 時塔台每次回覆結束前，把這次寫過的塔台檔 commit 成一個 commit（只列這些路徑，與產品小變動分開兩個 commit，產品先），預設 `ask` 與 `off` 平日不逐次 commit、照收尾清單 C6 處理（見[塔台收尾清單 › 塔台檔的 commit](/deep/features/tower-wrapup#auto-commit)）。由預覽版 6.9.0-pre.1 定稿，Claude Code、Codex、Antigravity CLI 三種塔台已自動驗收。6.8.1 成為上一個穩定版，發行檔仍在 Release `ct-v6.8.1`（見[演進史 › 版本一覽 v6.8.1](/versions/evolution#all-versions)）。
 
 - **只換 skill 檔，不需要遷移、不需要改設定**：設定鍵與預設值（`auto_commit` 仍是 `ask`）、狀態檔與工單格式、命令、`check-frontmatter.py` 的檢查與代碼都和 6.8.1 相同。zip 手動安裝照下面的[四步](#upgrade)（`OLD=6.8.1`、`VER=6.9.0`），**三端各做一次**：Claude Code、Codex，以及有裝 agy 端的 Antigravity CLI（`~/.gemini/config/skills/`，見[用 Antigravity CLI（agy）](#agy)）；有裝 CT Guide 的，一併換成 Guide 6.9.0（agy 端沒有 Guide）。
 - **8 個 skill 一起換**（8 個 `SKILL.md` 的版號註解都變了）。規則有改的是 `control-tower`（`references/tower-config.md`、`SKILL.md`、`references/work-order-system.md`、`references/session-wrapup.md`、`references/yolo-mode.md`、`references/memory-protocol.md`、`references/version-governance.md`、`adapters/bmad.yaml` 的註解）與 `ct-help`，其他 6 個只改版號。`ct-adapter-pstack` 只改版號，沒裝的不必裝。
@@ -257,7 +280,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.9.0 的預覽版升級**：6.9.0-pre.1 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.1 只多了三處措辭（commit 失敗時產品檔與塔台檔各寫一行、不是 git repo 時順帶一句「略過 commit」可以接受、`SKILL.md` 摘要補上「產品先、塔台檔後、不合併」），行為相同。
 - **要退回 6.8.1**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.8.1 的發行檔仍在 Release `ct-v6.8.1`。狀態檔與決策日誌的格式沒有改；已經產生的 commit 留在歷史裡。
 
-從 6.8.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.8.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.8.0 升級到 6.8.1 {#upgrade-681}
 
@@ -272,7 +295,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.8.0 升到 6.8.1，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.8.1`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 換。
 - **要退回 6.8.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.8.0 的發行檔仍在 Release `ct-v6.8.0`。狀態檔與決策日誌的格式沒有改。
 
-從 6.8.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.8.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.7.0 升級到 6.8.0 {#upgrade-680}
 
@@ -289,7 +312,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.8.0 的預覽版升級**：6.8.0-pre.1 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.1 只多了空清單提示與 BAT 版號的說明，前綴的規則與 pre.1 相同。
 - **要退回 6.7.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.7.0 的發行檔仍在 Release `ct-v6.7.0`。`_tower-state.md` 與決策日誌的格式沒有改；6.7.0 的塔台不認得頂層 `id_prefix`，下一次寫入時就不再寫，文字回到短形。
 
-從 6.7.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.7.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.6.0 升級到 6.7.0 {#upgrade-670}
 
@@ -310,7 +333,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.7.0 的預覽版升級**：6.7.0-pre.1～pre.4 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。相對 pre.4 只多了收尾清單的非 git 例外、專案收工流程是外層、決策編號的寫法。用 `methodology_adapters_path` 載入了自己的 `bmad7` 副本的，放法是 `<路徑>/bmad7/adapter.yaml`、`maintainer.kind: project-local`，並把本版 `bmad7.yaml` 合進副本（`adapter_version` 0.1.2）。
 - **要退回 6.6.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.6.0 的發行檔仍在 Release `ct-v6.6.0`。`_tower-state.md` 與決策日誌的格式沒有改；設了 `methodology: bmad7` 的專案，退回前先改回 `auto` 或 `none`（6.6.0 沒有 `bmad7`）。
 
-從 6.6.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.6.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.5.2 升級到 6.6.0 {#upgrade-660}
 
@@ -327,7 +350,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **從 6.6.0 的預覽版升級**：6.6.0-pre.1、pre.2 只打包、沒有發布；裝過的一樣只換 skill 檔，`OLD` 寫已裝的版號。規則與 pre.2 相同，從 pre.1 升級時多了門檻提醒。
 - **要退回 6.5.2**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.5.2 的發行檔仍在 Release `ct-v6.5.2`。`_tower-state.md` 與決策日誌的格式沒有改。
 
-從 6.5.2 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.5.2 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.5.1 升級到 6.5.2 {#upgrade-652}
 
@@ -342,7 +365,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.5.1 升到 6.5.2，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.5.2`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 換。
 - **要退回 6.5.1**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.5.1 的發行檔仍在 Release `ct-v6.5.1`。
 
-從 6.5.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.5.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.5.0 升級到 6.5.1 {#upgrade-651}
 
@@ -356,7 +379,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.5.0 升到 6.5.1，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.5.1`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 換。
 - **要退回 6.5.0**：zip 手動安裝照[回退](#rollback)還原備份（三端各做一次）；6.5.0 的發行檔仍在 Release `ct-v6.5.0`。
 
-從 6.5.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.5.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.4.0 升級到 6.5.0 {#upgrade-650}
 
@@ -374,7 +397,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.4.0 升到 6.5.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.5.0`（見[確認 plugin 版號](#plugin-version)）。agy 沒有 plugin 版，用 zip 另裝。
 - **要退回 6.4.0**：zip 手動安裝照[回退](#rollback)還原備份；6.4.0 的發行檔仍在 Release `ct-v6.4.0`。agy 端之前沒有 CT 的，回退就是刪掉 `~/.gemini/config/skills/` 底下的 8 個 CT 目錄。工單裡已寫的 Codex、agy session id 不影響 6.4.0。
 
-從 6.4.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.4.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.3.0 升級到 6.4.0 {#upgrade-640}
 
@@ -391,7 +414,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.3.0 升到 6.4.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.4.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.3.0**：zip 手動安裝照[回退](#rollback)還原備份；6.3.0 的發行檔仍在 Release `ct-v6.3.0`。`_tower-state.md` 多出的 `menu` 與 `menu_open` 不影響 6.3.0（讀者會忽略不認得的值），6.3.0 的塔台下一次寫入就不再寫 `menu_open`。
 
-從 6.3.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.3.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.2.0 升級到 6.3.0 {#upgrade-630}
 
@@ -408,7 +431,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.2.0 升到 6.3.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.3.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.2.0**：zip 手動安裝照[回退](#rollback)還原備份；6.2.0 的發行檔仍在 Release `ct-v6.2.0`。`_tower-state.md` 多出的 `multi` 不影響 6.2.0（讀者會忽略不認得的值），但 6.2.0 的塔台會照文字處理放棄附的文字。
 
-從 6.2.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.2.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.1.1 升級到 6.2.0 {#upgrade-620}
 
@@ -425,7 +448,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.1.1 升到 6.2.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.2.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.1.1**：zip 手動安裝照[回退](#rollback)還原備份；6.1.1 的發行檔仍在 Release `ct-v6.1.1`。`_tower-state.md` 多出的 `inbox_features`、`recommended` 不影響 6.1.1。
 
-從 6.1.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.1.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.1.0 升級到 6.1.1 {#upgrade-611}
 
@@ -439,7 +462,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.1.0 升到 6.1.1，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.1.1`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.1.0**：zip 手動安裝照[回退](#rollback)還原備份；6.1.0 的發行檔仍在 Release `ct-v6.1.0`。
 
-從 6.1.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.1.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.0.2 升級到 6.1.0 {#upgrade-610}
 
@@ -456,7 +479,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **用 plugin 的**：marketplace 更新後，把 `ct@control-tower`（有裝的話連同 `ct-guide@control-tower`）從 6.0.2 升到 6.1.0，指令見 [Claude Code](#plugin-claude)、[Codex](#plugin-codex)；開新 session 後用 `plugin list --json` 確認 `version` 是 `6.1.0`（見[確認 plugin 版號](#plugin-version)）。
 - **要退回 6.0.2**：zip 手動安裝照[回退](#rollback)還原備份；6.0.2 的發行檔仍在 Release `ct-v6.0.2`。`_tower-state.md` 多出的 v2 欄位不影響 6.0.2。
 
-從 6.0.2 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.0.2 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.0.1 升級到 6.0.2 {#upgrade-602}
 
@@ -471,7 +494,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **BAT 不必升級**：塔台面板讀取契約 v1 與 BAT helper 的參數都不變，最低版本仍是 `>= 0.7.0-pre.7`（見[相容版本對照](/versions/compatibility)）。
 - **要退回 6.0.1**：zip 手動安裝照[回退](#rollback)還原備份；6.0.1 的發行檔仍在 Release `ct-v6.0.1`。
 
-從 6.0.1 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.0.1 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 6.0.0 升級到 6.0.1 {#upgrade-601}
 
@@ -484,7 +507,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **BAT 不必升級**：塔台面板讀取契約 v1 不變，最低版本仍是 `>= 0.7.0-pre.7`（見[相容版本對照](/versions/compatibility)）。
 - **要退回 6.0.0**：zip 手動安裝照[回退](#rollback)還原備份；6.0.0 的發行檔仍在 Release `ct-v6.0.0`。
 
-從 6.0.0 直接升到 6.15.0 也照這一節（`VER=6.15.0`），再加上[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 6.0.0 直接升到 6.16.0 也照這一節（`VER=6.16.0`），再加上[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 ## 從 5.15.0 升級到 6.0.0 {#upgrade-600}
 
@@ -499,7 +522,7 @@ grep -h -o "[a-z-]*-version: [0-9.]*" ~/.gemini/config/skills/{control-tower,ct-
 - **BAT 不必升級**：最低版本仍是 `>= 0.7.0-pre.7`，派工命令不變（見[相容版本對照](/versions/compatibility)）。
 - **要退回 5.15.0**：zip 手動安裝照[回退](#rollback)還原備份；5.15.0 的發行檔仍在 Release `ct-v5.15.0`。
 
-從 5.15.0 直接升到 6.15.0 也照這一節，再加上[從 6.0.0 升級到 6.0.1](#upgrade-601)、[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140) 與[從 6.14.0 升級到 6.15.0](#upgrade-6150) 的幾點。
+從 5.15.0 直接升到 6.16.0 也照這一節，再加上[從 6.0.0 升級到 6.0.1](#upgrade-601)、[從 6.0.1 升級到 6.0.2](#upgrade-602)、[從 6.0.2 升級到 6.1.0](#upgrade-610)、[從 6.1.0 升級到 6.1.1](#upgrade-611)、[從 6.1.1 升級到 6.2.0](#upgrade-620)、[從 6.2.0 升級到 6.3.0](#upgrade-630) 、[從 6.3.0 升級到 6.4.0](#upgrade-640) 、[從 6.4.0 升級到 6.5.0](#upgrade-650)、[從 6.5.0 升級到 6.5.1](#upgrade-651)、[從 6.5.1 升級到 6.5.2](#upgrade-652)、[從 6.5.2 升級到 6.6.0](#upgrade-660)、[從 6.6.0 升級到 6.7.0](#upgrade-670)、[從 6.7.0 升級到 6.8.0](#upgrade-680)、[從 6.8.0 升級到 6.8.1](#upgrade-681)、[從 6.8.1 升級到 6.9.0](#upgrade-690) 、[從 6.9.0 升級到 6.10.0](#upgrade-6100) 、[從 6.10.0 升級到 6.10.1](#upgrade-6101)、[從 6.10.1 升級到 6.11.0](#upgrade-6110)、[從 6.11.0 升級到 6.12.0](#upgrade-6120)、[從 6.12.0 升級到 6.12.1](#upgrade-6121)、[從 6.12.1 升級到 6.13.0](#upgrade-6130)、[從 6.13.0 升級到 6.14.0](#upgrade-6140)、[從 6.14.0 升級到 6.15.0](#upgrade-6150) 與[從 6.15.0 升級到 6.16.0](#upgrade-6160) 的幾點。
 
 試用過預發行版（Beta、RC）的：從 6.0.0-rc.1 升級只換 skill 檔案，規則與設定都沒變。各預發行版的改動保留在「實驗功能」的[方法論轉接](/preview/methodology-adapters)專章。
 
@@ -616,14 +639,14 @@ done
 
 ## 用 plugin marketplace 安裝（v5.14.0 起） {#plugin}
 
-v5.14.0 起，CT 也可以用 Claude Code 與 Codex 的 plugin marketplace 安裝，之後的更新交給 Agent CLI。zip 手動安裝照舊支援，同一個 Agent 上兩種擇一。v6 系列從正式版 6.0.0 起上架；從 5.15.0 升到 6.0.0 的注意事項見[從 5.15.0 升級到 6.0.0](#upgrade-600)，從 6.0.0 升到 6.0.1 見[從 6.0.0 升級到 6.0.1](#upgrade-601)，從 6.0.1 升到 6.0.2 見[從 6.0.1 升級到 6.0.2](#upgrade-602)，從 6.0.2 升到 6.1.0 見[從 6.0.2 升級到 6.1.0](#upgrade-610)，從 6.1.0 升到 6.1.1 見[從 6.1.0 升級到 6.1.1](#upgrade-611)，從 6.1.1 升到 6.2.0 見[從 6.1.1 升級到 6.2.0](#upgrade-620)，從 6.2.0 升到 6.3.0 見[從 6.2.0 升級到 6.3.0](#upgrade-630)，從 6.3.0 升到 6.4.0 見[從 6.3.0 升級到 6.4.0](#upgrade-640)，從 6.4.0 升到 6.5.0 見[從 6.4.0 升級到 6.5.0](#upgrade-650)，從 6.5.0 升到 6.5.1 見[從 6.5.0 升級到 6.5.1](#upgrade-651)，從 6.5.1 升到 6.5.2 見[從 6.5.1 升級到 6.5.2](#upgrade-652)，從 6.5.2 升到 6.6.0 見[從 6.5.2 升級到 6.6.0](#upgrade-660)，從 6.6.0 升到 6.7.0 見[從 6.6.0 升級到 6.7.0](#upgrade-670)，從 6.7.0 升到 6.8.0 見[從 6.7.0 升級到 6.8.0](#upgrade-680)，從 6.8.0 升到 6.8.1 見[從 6.8.0 升級到 6.8.1](#upgrade-681)，從 6.8.1 升到 6.9.0 見[從 6.8.1 升級到 6.9.0](#upgrade-690)，從 6.9.0 升到 6.10.0 見[從 6.9.0 升級到 6.10.0](#upgrade-6100)，從 6.10.0 升到 6.10.1 見[從 6.10.0 升級到 6.10.1](#upgrade-6101)，從 6.10.1 升到 6.11.0 見[從 6.10.1 升級到 6.11.0](#upgrade-6110)，從 6.11.0 升到 6.12.0 見[從 6.11.0 升級到 6.12.0](#upgrade-6120)，從 6.12.0 升到 6.12.1 見[從 6.12.0 升級到 6.12.1](#upgrade-6121)，從 6.12.1 升到 6.13.0 見[從 6.12.1 升級到 6.13.0](#upgrade-6130)，從 6.13.0 升到 6.14.0 見[從 6.13.0 升級到 6.14.0](#upgrade-6140)，從 6.14.0 升到 6.15.0 見[從 6.14.0 升級到 6.15.0](#upgrade-6150)。
+v5.14.0 起，CT 也可以用 Claude Code 與 Codex 的 plugin marketplace 安裝，之後的更新交給 Agent CLI。zip 手動安裝照舊支援，同一個 Agent 上兩種擇一。v6 系列從正式版 6.0.0 起上架；從 5.15.0 升到 6.0.0 的注意事項見[從 5.15.0 升級到 6.0.0](#upgrade-600)，從 6.0.0 升到 6.0.1 見[從 6.0.0 升級到 6.0.1](#upgrade-601)，從 6.0.1 升到 6.0.2 見[從 6.0.1 升級到 6.0.2](#upgrade-602)，從 6.0.2 升到 6.1.0 見[從 6.0.2 升級到 6.1.0](#upgrade-610)，從 6.1.0 升到 6.1.1 見[從 6.1.0 升級到 6.1.1](#upgrade-611)，從 6.1.1 升到 6.2.0 見[從 6.1.1 升級到 6.2.0](#upgrade-620)，從 6.2.0 升到 6.3.0 見[從 6.2.0 升級到 6.3.0](#upgrade-630)，從 6.3.0 升到 6.4.0 見[從 6.3.0 升級到 6.4.0](#upgrade-640)，從 6.4.0 升到 6.5.0 見[從 6.4.0 升級到 6.5.0](#upgrade-650)，從 6.5.0 升到 6.5.1 見[從 6.5.0 升級到 6.5.1](#upgrade-651)，從 6.5.1 升到 6.5.2 見[從 6.5.1 升級到 6.5.2](#upgrade-652)，從 6.5.2 升到 6.6.0 見[從 6.5.2 升級到 6.6.0](#upgrade-660)，從 6.6.0 升到 6.7.0 見[從 6.6.0 升級到 6.7.0](#upgrade-670)，從 6.7.0 升到 6.8.0 見[從 6.7.0 升級到 6.8.0](#upgrade-680)，從 6.8.0 升到 6.8.1 見[從 6.8.0 升級到 6.8.1](#upgrade-681)，從 6.8.1 升到 6.9.0 見[從 6.8.1 升級到 6.9.0](#upgrade-690)，從 6.9.0 升到 6.10.0 見[從 6.9.0 升級到 6.10.0](#upgrade-6100)，從 6.10.0 升到 6.10.1 見[從 6.10.0 升級到 6.10.1](#upgrade-6101)，從 6.10.1 升到 6.11.0 見[從 6.10.1 升級到 6.11.0](#upgrade-6110)，從 6.11.0 升到 6.12.0 見[從 6.11.0 升級到 6.12.0](#upgrade-6120)，從 6.12.0 升到 6.12.1 見[從 6.12.0 升級到 6.12.1](#upgrade-6121)，從 6.12.1 升到 6.13.0 見[從 6.12.1 升級到 6.13.0](#upgrade-6130)，從 6.13.0 升到 6.14.0 見[從 6.13.0 升級到 6.14.0](#upgrade-6140)，從 6.14.0 升到 6.15.0 見[從 6.14.0 升級到 6.15.0](#upgrade-6150)，從 6.15.0 升到 6.16.0 見[從 6.15.0 升級到 6.16.0](#upgrade-6160)。
 
 | 項目 | 內容 |
 |---|---|
 | marketplace | `control-tower`，放在本站的公開 repo <code>{{ mkt }}</code> |
 | plugin | `ct`：CT 的 8 個 skill，一定一起裝；`ct-guide`：CT Guide，可不裝；`bmad-guide`：[BMad Guide Skill](/guide/bmad-guide)（BMad-Method v6），可不裝；`bmad7-guide`：[bmad7-guide](/guide/bmad7-guide)（BMad-Method v7，6.7.0 起），可不裝 |
 | 版號 | `ct` 的版號 = CT 版號，`ct-guide` 的版號 = CT Guide 版號；`bmad-guide`、`bmad7-guide` 的版號跟 BMad-Method 走（例如 6.12.4、7.3.0），不跟 CT。內容就地補正而版號沒變時，plugin 版號另加後綴（例如 `bmad-guide` 目前是 `6.12.4{{ bmadGuide.pluginVersionSuffix }}`） |
-| 預發行版 | 不上架：v6 的 beta、rc 照舊用 zip 手動安裝；v6 從正式版 6.0.0 起上架（目前 `ct`、`ct-guide` 6.15.0；agy 沒有 plugin 版，用 zip 手動安裝） |
+| 預發行版 | 不上架：v6 的 beta、rc 照舊用 zip 手動安裝；v6 從正式版 6.0.0 起上架（目前 `ct`、`ct-guide` 6.16.0；agy 沒有 plugin 版，用 zip 手動安裝） |
 
 ::: warning 從 zip 手動安裝改用 plugin：先移除手動安裝
 同名的手動安裝還留在 `skills/` 裡時，`/ct-exec`、`$ct-exec` 都會用手動那份，plugin 版不生效，而且看不出差別。所以先照[升級：四步](#upgrade)的 Step 1 把 8 個 skill（有裝 CT Guide、BMad Guide、bmad7-guide 的話加上 `control-tower-guide`、`bmad-guide`、`bmad7-guide`）備份到 `skill-backups/`、逐檔確認備份完整，再把它們從 `~/.claude/skills/`（Codex：`~/.codex/skills/`）**移**到備份目錄，不要直接刪除。之後才裝 plugin。
@@ -833,7 +856,7 @@ CT 不預先判斷你的 BAT 是哪一版：照常呼叫，失敗時依結束碼
 
 ## 延伸閱讀 {#further}
 
-- CT 安裝與使用指南 § 4. 安裝（4.1 安裝／升級（現行流程，含〈用 plugin marketplace 安裝／升級〉）、4.2 Agent CLI 選擇、4.3 Skill 架構（v6.15.0）；〈Antigravity CLI（agy）端〉）、§ 2.56、§ 2.57、§ 2.65、§ 2.66、§ 2.67、§ 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76、§ 2.77、§ 2.78、§ 2.79、§ 2.80、§ 2.81、§ 2.82、§ 2.83、§ 2.84、§ 2.85、§ 2.86、§ 2.87、§ 2.88、§ 2.89
+- CT 安裝與使用指南 § 4. 安裝（4.1 安裝／升級（現行流程，含〈用 plugin marketplace 安裝／升級〉）、4.2 Agent CLI 選擇、4.3 Skill 架構（v6.16.0）；〈Antigravity CLI（agy）端〉）、§ 2.56、§ 2.57、§ 2.65、§ 2.66、§ 2.67、§ 2.69、§ 2.70、§ 2.71、§ 2.72、§ 2.73、§ 2.74、§ 2.75、§ 2.76、§ 2.77、§ 2.78、§ 2.79、§ 2.80、§ 2.81、§ 2.82、§ 2.83、§ 2.84、§ 2.85、§ 2.86、§ 2.87、§ 2.88、§ 2.89、§ 2.90
 - `control-tower/references/version-governance.md` § 安裝／升級流程（含 plugin 安裝／升級）、§ 版號事實來源
 - `control-tower/references/data-layer-architecture.md` § 寫入規則（Q1～Q4：Layer 1 路徑（含 plugin 安裝路徑）、備份落點、唯一例外）
 - `control-tower/references/auto-session.md` § BAT 內部終端路由（Better Agent Terminal），派工指令的權威；§ 依安裝方式的 skill 呼叫字串

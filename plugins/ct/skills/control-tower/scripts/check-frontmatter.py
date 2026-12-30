@@ -62,6 +62,8 @@ v6.12.0 起另檢查工單的 API 額度欄位 credit／api_max_budget_usd／api
   v2-multi              （v6.3.0 起）awaiting_user 的 multi 不是布林（只收不加引號的 true／false；加了引號、yes／no 都算錯）
   v2-menu-open          （v6.4.0 起）menu_open 不是物件；ids 不是 1～4 筆的清單、有一筆不是 "U-n"、重複或不在 awaiting_user 裡；
                         opened_at 不是帶冒號時區的日期時間（例 "2026-11-28T12:23:00+08:00"）。區塊與 { } 單行寫法都檢查
+                        （v6.16.0 起 opened_at 的訊息附取時間的指令：bash date "+%Y-%m-%dT%H:%M:%S%:z"、
+                        PowerShell Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"；只改訊息，判斷不變）
   v2-id-prefix          （v6.8.0 起）頂層 id_prefix 不是字串，或不符合 ^[A-Z]{2,4}$（例：小寫 "xx"、5 個字母、沒加引號的 NO
                         會被 YAML 1.1 讀成布林、空值）；沒有前綴時不寫這個鍵
   v2-id-prefix-misplaced（v6.8.0 起）id_prefix 寫在 next_ids 底下；要寫在 frontmatter 頂層（與 inbox_features 同層），
@@ -483,6 +485,9 @@ V2_BOOL_RE = re.compile(r'^(?:true|True|TRUE|false|False|FALSE)$')
 IDEO_COMMA = chr(0x3001)  # 「、」；v6.3.0+ 多個推薦代號的分隔
 MENU_IDS_MAX = 4  # v6.4.0+：menu_open.ids 1～4 筆（原生選單一次最多 4 題）
 MENU_TZ_RE = re.compile(r'[+-][0-9]{2}:[0-9]{2}$')  # v6.4.0+：menu_open.opened_at 的時區要帶冒號（+08:00）
+# v6.16.0+：只是訊息文字（判斷不變）——附上取時間的指令；%z 產生的 +0800 不符合
+MENU_TIME_HINT = ('；取值用 bash date "+%Y-%m-%dT%H:%M:%S%:z" 或 PowerShell Get-Date -Format "yyyy-MM-ddTHH:mm:ssK"'
+                  '（%z 會產生沒有冒號的 +0800，不符合）')
 ID_PREFIX_RE = re.compile(r'^[A-Z]{2,4}$')  # v6.8.0+：頂層 id_prefix（與工單前綴同一條規則）
 # v6.10.0+：工單 deliverables（權威 work-order-template.md § deliverables）
 DELIV_MAX = 20
@@ -1193,14 +1198,14 @@ def check_menu_open(top, at, rep):
                     rep.add(*ipos, 'v2-menu-open', 'menu_open.ids 的編號要同時在 awaiting_user 裡')
                 seen.add(v)
     if 'opened_at' not in fields:
-        rep.add(*pos, 'v2-menu-open', 'menu_open 缺少 opened_at')
+        rep.add(*pos, 'v2-menu-open', 'menu_open 缺少 opened_at' + MENU_TIME_HINT)
     else:
         sub = fields['opened_at'][0]
         v = _str_value(sub)
         m = V2_DATE_RE.match(v) if v is not None and _is_yaml_string(sub) else None
         if not m or m.group(4) is None or not MENU_TZ_RE.search(v) or not _valid_date(v):
             rep.add(*where(fields['opened_at']), 'v2-menu-open',
-                    'menu_open.opened_at 要是帶冒號時區的日期時間（例 "2026-11-28T12:23:00+08:00"）')
+                    'menu_open.opened_at 要是帶冒號時區的日期時間（例 "2026-11-28T12:23:00+08:00"）' + MENU_TIME_HINT)
     if 'menu' not in _features(top):
         rep.warn(*pos, 'v2-menu-open-ignored',
                  'inbox_features 沒有 "menu"，讀者不理會 menu_open（只提示；CT 6.4.0 起 inbox_features 要含 "menu"）')

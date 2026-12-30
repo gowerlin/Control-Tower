@@ -41,7 +41,8 @@ commit hash、工單編號與狀態、子代理名稱，不寫「應該沒問題
 | C1 | 本 session 開的背景子代理、Workflow 都已回報，結論已寫進工單或 `_tower-state.md` | 擋住 | 依本 session 自己的紀錄（開了哪些、哪些回報了、結論寫到哪個檔）；runtime 沒有子代理與 Workflow 時寫「不適用」 |
 | C2 | 本 session 的決策都已寫進 `_decision-log.md`；要使用者決定或執行的事都已進 `awaiting_user`／`user_actions`（以及本地規則指定的待決清單，見 § 專案擴充） | 擋住 | 對照本 session 的對話與決策日誌最新幾筆；缺的先補（照 [decision-log-system.md](decision-log-system.md) 與 [memory-protocol.md](memory-protocol.md) § 契約 v2 欄位） |
 | C3 | **交接回查正本**：§ 🌅 起手式（含本 session 的條目）、frontmatter `todo`、§ ⏳ 待處理事項 裡寫「等使用者」、或引用 `U-n`／`A-n`／工單狀態的句子，逐項對照正本（`awaiting_user`、`user_actions`、`_decision-log.md`、工單 frontmatter `status`）；已結的改寫或移除。**不照抄上一份交接** | 擋住 | 回報寫「回查 N 項、改 M 項」，改了的列出編號與正本（例「U-12 已於 D1030 定案，移除『等使用者』」） |
-| C4 | 討論到一半的方向、使用者口頭交代的偏好，寫進 `_tower-state.md`（§ 🌅 起手式 或 § ⏳ 待處理事項）。要寫成本地規則必須使用者同意；還沒同意先記在 `_tower-state.md` | 擋住 | 寫在哪一節、哪幾句；沒有就寫「本 session 沒有」 |
+| C4 | 討論到一半的方向、使用者口頭交代的偏好，寫進 `_tower-state.md`（§ ⏳ 待處理事項；v6.16.0+ 不寫進〈立即待辦〉，它收工時會被封存）。要寫成本地規則必須使用者同意；還沒同意先記在 `_tower-state.md` | 擋住 | 寫在哪一節、哪幾句；沒有就寫「本 session 沒有」 |
+| S1 | 〈立即待辦〉收工封存（v6.16.0+）：本 session 的逐筆紀錄原文搬到 `_archive/tower-state/`、原處折成一行摘要，其他段刪到上限以內 | 不擋（做不到時一行說明，不影響判定） | 規則只在 [memory-protocol.md](memory-protocol.md) § 標準區段結構〈段落上限與收工封存〉。寫「S1 ✅ 封存 <N> 行到 `<封存檔>`；〈立即待辦〉折成一行摘要」；做不到寫「S1 ⚠️ 未封存：<原因>」。在 C4（與本地規則的 L 項）之後、C5 之前做，封存檔在 C6 一起 commit |
 | C5 | `_tower-state.md` 已照 [memory-protocol.md](memory-protocol.md) § 塔台行為〈Session 結束前〉更新（本 session 條目、進度快照、frontmatter 摘要同步），並跑寫入後自檢 | 擋住 | `scripts/check-frontmatter.py` exit `0`（[memory-protocol.md](memory-protocol.md) § YAML frontmatter 字串寫法與寫入後自檢） |
 | C6 | 塔台檔案已 commit（只 add 這次寫的塔台檔路徑，不 `git add -A`）。**專案資料夾不是 git repo** 時改判「本次寫過的塔台檔都列出來、有驗證證據」（v6.7.0+，見下方 § C6：專案不是 git repo） | 擋住 | commit hash。`auto_commit` 照設定：`on`、`ask` → commit（使用者說 `*clear`／收工 就是要求收尾，`ask` 不另外再問）；`off` → 改成列出待 commit 的檔案、請使用者決定，這時本項**不通過**。不是 git repo → 每個塔台檔的路徑＋大小或修改時間，加驗證證據；列不出來就**不通過**。v6.9.0+：塔台檔的範圍、平日的 commit（`on` 每則回覆結束前就 commit，這裡通常只剩收尾這次寫的檔；`ask`、`off` 平日不逐次 commit，都在這裡處理）與 commit 失敗的寫法只在 [tower-config.md](tower-config.md) § `auto_commit` 與塔台檔 |
 | W1 | 進行中的工單（`IN_PROGRESS`、已派工未回報） | 只提示 | 列工單編號與狀態。CT 是檔案驅動：Worker 照常回報到同一個塔台分頁，新塔台照常收單，所以不擋；但使用者在 C0 說要等它時改由 C0 擋 |
@@ -50,7 +51,8 @@ commit hash、工單編號與狀態、子代理名稱，不寫「應該沒問題
 | W4 | context 用量（v6.6.0+） | 只提示（不影響判定） | 照 § context 用量來源（`ctx-bridge/1`）讀一次：讀得到寫「W4 ℹ️ context 已用 N%（生效視窗 W）」；讀不到（含 Codex、Antigravity CLI 塔台）寫「W4 — 沒有用量來源」。與 `clear_threshold_pct` 無關，`0` 時也照寫 |
 | W5 | 熱區數量提醒（v6.15.0+） | 只提示（不影響判定） | 重新數一次（不沿用開工的數字）；條件、數法與寫法只在 [archive-system.md](archive-system.md) § 熱區數量提醒。成立寫「W5 ⚠️ 📦 熱區已有 N 張工單，其中 M 張可歸檔；…」，不成立寫「W5 ✅ 熱區 N 張，未達提醒條件」，`archive_hint_threshold` 是 `0` 寫「W5 — 熱區數量提醒已關閉」。不自動 `*archive`、不寫待辦清單 |
 
-- 順序的理由：C1～C4 會補檔案，C5 把補好的狀態寫進 `_tower-state.md`，C6 把它們一起 commit。
+- 順序的理由：C1～C4 會補檔案，S1（v6.16.0+）把本 session 的〈立即待辦〉紀錄封存，C5 把補好的狀態寫進 `_tower-state.md`，C6 把它們一起 commit。
+  S1 是 C 系列中唯一不擋的項：沒封存只讓狀態檔變大，新塔台照樣讀得到交接（交接在 `todo` 與 § ⏳ 待處理事項）。
 - **塔台能自己補的先補**：C2～C6 通常塔台當場就能補齊（寫決策日誌、改交接句子、更新狀態檔、commit）。補完後從 C1 起整份重跑一次再下判定；
   C0、C1 塔台補不了（要等條件或子代理），只能列出來等。
 - 這是 Tower 的動作：只寫 Tower 私有狀態檔與工單（`SKILL.md` § Hard Boundaries），不改產品檔。
@@ -91,6 +93,7 @@ C1 ✅ 本 session 沒有開背景子代理
 C2 ✅ D1042～D1044 已記；U-61 已進 awaiting_user
 C3 ✅ 回查 5 項、改 2 項（U-58 已於 D1043 定案，移除「等使用者」；T0619 已 DONE，起手式改寫）
 C4 ✅ 使用者交代「Portal 下週再推」→ § ⏳ 待處理事項
+S1 ✅ 封存 14 行到 _archive/tower-state/2026-12-30_2027-01-04-immediate-todo.md；〈立即待辦〉折成一行摘要
 C5 ✅ _tower-state.md 已更新；check-frontmatter.py exit 0
 C6 ✅ commit 1a2b3c4
 W1 ⚠️ T0622 IN_PROGRESS：Worker 照常回報到這個分頁，新塔台收單
@@ -143,9 +146,9 @@ W5 ✅ 熱區 123 張，未達提醒條件
 - 待決清單：`<相對於 repo 根目錄的路徑>`
 ```
 
-- 擋住的額外項目排在 C4 之後、C5 之前，依規則裡的順序編號 `L1`、`L2`…；它們補的檔案一起在 C5／C6 寫入與 commit。只提示的排在 W5 之後，同樣編號。
+- 擋住的額外項目排在 C4 之後、S1（v6.16.0+）與 C5 之前，依規則裡的順序編號 `L1`、`L2`…；它們補的檔案一起在 C5／C6 寫入與 commit。只提示的排在 W5 之後，同樣編號。
 - `待決清單` 的路徑在 C2 一起查（裡面要使用者決定的事，也要在 `awaiting_user` 或那份清單裡）；路徑不存在 → C2 寫一行提示，不因此擋住。
-- 本地規則沒有寫「收尾檢查」條目 → 只跑 C0～C6、W1～W5。
+- 本地規則沒有寫「收尾檢查」條目 → 只跑 C0～C6、S1、W1～W5。
 - 專案自訂的收工流程（本地規則裡含「收工」字樣的流程，v6.7.0+）是**外層**：照那份流程做，本清單放在它的最後一步執行，判定與出口仍照本檔。
   本地規則仍不得取消或放寬 C0～C6。
 

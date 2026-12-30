@@ -1513,6 +1513,7 @@ NOTE_TEXT = {
     "builtin_agent_lever": "Claude Code 內建 agent 類型，沒有經過驗證的逐項關閉手段",
     "unknown_layer": "層級不明，未出建議",
     "ct_skill": "CT 自己的 skill，直接讀檔使用計不到",
+    "ct_skill_copy": "CT skill 的同步副本，沒有可配對的本體；照 CT skill 不建議",
     "keep_arg": "`--keep` 指定",
     "core_tool": "核心工具：CT／Claude Code 運作必需",
     "local_service": "要用時開服務即可，不一定要移除",
@@ -2216,6 +2217,18 @@ def write_codes_map(path, roots, codes, repo_cfgs, current_key, since, until):
         f.write("\n".join(lines) + "\n")
 
 
+def _ct_copy_base(name):
+    """v6.16.0+：CT skill 的副本 → 本體名稱；不是副本回 None。
+    副本兩種：claude.ai 同步的 `anthropic-skills:<n>`，與同步 plugin 形式 `<n>:<n>`（例 `ct-exec:ct-exec`）。
+    CT 自己的 plugin 形式 `ct:*`、`ct-guide:*` 是正式安裝，不是副本（由 _is_keep 判 keep）。"""
+    if ":" not in name:
+        return None
+    pre, base = name.split(":", 1)
+    if not (base in CT_SKILLS or base.startswith("ct-adapter-")):
+        return None
+    return base if pre in ("anthropic-skills", base) else None
+
+
 def _is_keep(name, plugin, keep):
     base = name.split(":", 1)[1] if plugin and ":" in name else name
     if plugin in CT_PLUGINS:
@@ -2306,26 +2319,35 @@ def assemble_tools(tu: ToolsUsage, ctx: ToolsContext, args, since, until, end_da
     by_name = {(e["kind"], e["name"]): e for e in items}
     issues = []
     dup_close = set()
+    ct_paired = set()
     for e in items:
         if e["kind"] != "skill" or e["layer_detail"] not in ("user", "project_current"):
             continue
-        syn = by_name.get(("skill", "anthropic-skills:" + e["name"]))
-        if not syn:
-            continue
-        v_this = e["version"]
-        v_syn = syn["version"]
-        mism = bool(v_this and v_syn and "<unknown>" not in (v_this, v_syn) and v_this != v_syn)
-        close = syn["name"]
-        if syn["used_sessions"] > e["used_sessions"] and not _is_keep(e["name"], None, keep):
-            close = e["name"]
-        dup_close.add(close)
-        issues.append({"kind": "duplicate", "names": [e["name"], syn["name"]],
-                       "layers": {e["name"]: e["layer"], syn["name"]: "claude_ai"},
-                       "versions": {e["name"]: v_this or "<unknown>", syn["name"]: v_syn or "<unknown>"},
-                       "version_mismatch": mism,
-                       "used_sessions": {e["name"]: e["used_sessions"], syn["name"]: syn["used_sessions"]},
-                       "synced_chars_per_turn": syn["chars_per_turn"], "close": close})
-        e["notes"].append("has_duplicate")
+        # v6.16.0+：CT skill 另認同步 plugin 形式 `<n>:<n>`（同一個 skill 的副本，只列重複、不列可移除）
+        cands = ["anthropic-skills:" + e["name"]]
+        if _ct_copy_base(e["name"] + ":" + e["name"]):
+            cands.append(e["name"] + ":" + e["name"])
+        for cname in cands:
+            syn = by_name.get(("skill", cname))
+            if not syn:
+                continue
+            v_this = e["version"]
+            v_syn = syn["version"]
+            mism = bool(v_this and v_syn and "<unknown>" not in (v_this, v_syn) and v_this != v_syn)
+            close = syn["name"]
+            if syn["used_sessions"] > e["used_sessions"] and not _is_keep(e["name"], None, keep):
+                close = e["name"]
+            dup_close.add(close)
+            ct_paired.add(syn["name"])
+            issues.append({"kind": "duplicate", "names": [e["name"], syn["name"]],
+                           "layers": {e["name"]: e["layer"],
+                                      syn["name"]: "claude_ai" if cname.startswith("anthropic-skills:") else syn["layer"]},
+                           "versions": {e["name"]: v_this or "<unknown>", syn["name"]: v_syn or "<unknown>"},
+                           "version_mismatch": mism,
+                           "used_sessions": {e["name"]: e["used_sessions"], syn["name"]: syn["used_sessions"]},
+                           "synced_chars_per_turn": syn["chars_per_turn"], "close": close})
+            if "has_duplicate" not in e["notes"]:
+                e["notes"].append("has_duplicate")
     # 判定（§ 5.1；優先序：keep → other_repo → in_use_by_type → no_lever → duplicate → insufficient_data → recommend → consider）
     for e in items:
         kind = e["kind"]
@@ -2348,6 +2370,8 @@ def assemble_tools(tu: ToolsUsage, ctx: ToolsContext, args, since, until, end_da
             e["saving_per_turn"] = dict(e["tokens_per_turn"]) if e["verdict"] == "needs_user_decision" else _tok3(0)
             continue
         k = _is_keep(e["name"], e["plugin"], keep)
+        if not k and kind == "skill" and _ct_copy_base(e["name"]) and e["name"] not in ct_paired:
+            k = "ct_skill_copy"  # v6.16.0+：沒有本體可配對的 CT 副本照 CT skill 不建議（不列「沒用到可移除」）
         if k:
             e["verdict"] = "keep"
             e["notes"].append(k)
@@ -2684,7 +2708,8 @@ def render_tools_md(rep: dict) -> str:
     dups = [i for i in issues if i["kind"] == "duplicate"]
     if dups:
         out += [f"同名重複 skill（{len(dups)} 組；處理：`.claude/settings.json` → `skillOverrides` → "
-                "`\"anthropic-skills:<name>\": \"off\"`，🔴 不可用裸名）", "",
+                "`\"anthropic-skills:<name>\": \"off\"`，🔴 不可用裸名；同步 plugin 形式 `<name>:<name>` 改關 plugin："
+                "`enabledPlugins` → `\"<name>@synced\": false`）", "",
                 "| 名稱 | 這一層版號 | 同步版號 | 這一層使用 | 同步版使用 | 同步版每輪字元 | 建議關 |", "|---|---|---|---|---|---|---|"]
         for i in dups:
             a, b = i["names"]

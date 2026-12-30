@@ -49,7 +49,7 @@
 
 `on` 的 commit 有幾條固定寫法：
 
-- **只列這次寫過的塔台檔路徑**（`git commit --only -- <路徑…>`），不 `git add -A`、不夾帶別人的未提交變更（例 子模組指標、使用者正在改的檔）。
+- **只列這次寫過的塔台檔路徑**（`git commit --only -- <路徑…>`；6.16.0 起完整指令形是 `git commit --only -m "<訊息>" -- <路徑…>`，選項寫在 `--` 前、新檔先 `git add`、沒有變更就不 commit，見 CT `ct-exec/SKILL.md` § Commit rules），不 `git add -A`、不夾帶別人的未提交變更（例 子模組指標、使用者正在改的檔）。
 - 訊息照 `auto_commit_format`，`{scope}` 寫 `control-tower`，例 `chore: dispatch T0124 (control-tower)`。
 - **同一則回覆也改了產品小變動，就是兩個 commit**：產品檔一個（照原規則）、塔台檔一個；先產品檔，塔台檔最後（狀態檔可以記下產品 commit 的 hash）。
   兩者**不放在同一個 commit**；這一點 6.9.0 也寫進了 `SKILL.md` 的摘要，只讀摘要的塔台也看得到。

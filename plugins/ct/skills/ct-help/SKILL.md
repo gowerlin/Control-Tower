@@ -2,7 +2,7 @@
 name: ct-help
 description: "Control Tower help skill for explaining the Tower and Worker ecosystem, commands, prefixes, workflow, BAT and YOLO concepts, methodology adapters, state files, onboarding, and common confusion. Use when the user invokes $ct-help or /ct-help, is new to Control Tower, asks how to use ct-exec, ct-done, ct-status, ct-evolve, ct-fieldguide, or asks what a Tower command means."
 ---
-<!-- ct-help-version: 6.15.0 -->
+<!-- ct-help-version: 6.16.0 -->
 
 # ct-help
 
@@ -28,7 +28,7 @@ Control Tower separates coordination from execution:
 
 Common records:
 
-- `_ct-workorders/T*.md`: work orders
+- `_ct-workorders/T*.md`: work orders (v6.16.0+: prefixed `<PREFIX>-T*.md` too, work order bodies only; the count is defined only in `../control-tower/references/archive-system.md` § 熱區數量提醒 › `N` 怎麼數)
 - `_ct-workorders/_tower-state.md`: Tower recovery state
 - `_ct-workorders/_decision-log.md`: decisions
 - `_ct-workorders/_learnings.md`: project learnings
